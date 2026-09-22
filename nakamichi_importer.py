@@ -43,7 +43,8 @@ from PyQt6.QtCore import (
     QPropertyAnimation, QEasingCurve
 )
 from PyQt6.QtGui import (
-    QPainter, QPen, QBrush, QColor, QFont, QPainterPath, QLinearGradient, QIcon
+    QPainter, QPen, QBrush, QColor, QFont, QPainterPath, QLinearGradient, QIcon,
+    QShortcut, QKeySequence
 )
 
 ### =====================================================================
@@ -322,7 +323,9 @@ class EQCurveWidget(QWidget):
             return pad_top + ((db_max - clamped) / db_range) * plot_h
 
         db_lines = [12, 6, 0, -6, -12, -18]
-        font_axis = QFont("Segoe UI", 8, QFont.Weight.Bold)
+        # Osa nese čísla → monospace pro přesné zarovnání (skill §3)
+        font_axis = QFont("Consolas", 8, QFont.Weight.Bold)
+        font_axis.setStyleHint(QFont.StyleHint.Monospace)
         painter.setFont(font_axis)
 
         for db in db_lines:
@@ -389,6 +392,7 @@ class EQCurveWidget(QWidget):
         font_node = QFont("Segoe UI", 7, QFont.Weight.Bold)
         painter.setFont(font_node)
 
+        last_label_x: Optional[float] = None
         for filt in self.filters:
             if not filt.get('enabled', True):
                 continue
@@ -403,9 +407,12 @@ class EQCurveWidget(QWidget):
                 painter.setBrush(QBrush(accent_c))
                 painter.drawEllipse(QPointF(fx, fy), 4.5, 4.5)
 
-                offset_y = -13 if g >= 0 else 7
-                painter.setPen(accent_c)
-                painter.drawText(QRectF(fx - 15, fy + offset_y, 30, 14), Qt.AlignmentFlag.AlignCenter, f"#{b_num}")
+                # Popisky čísel pásem nesmějí překrývat sousedy (husté pásmo u výšek)
+                if last_label_x is None or abs(fx - last_label_x) >= 26.0:
+                    offset_y = -13 if g >= 0 else 7
+                    painter.setPen(accent_c)
+                    painter.drawText(QRectF(fx - 15, fy + offset_y, 30, 14), Qt.AlignmentFlag.AlignCenter, f"#{b_num}")
+                    last_label_x = fx
             except ValueError:
                 continue
 
@@ -644,6 +651,7 @@ QFrame#step_box {{ background-color: {C['surface']}; border: 1px solid {C['borde
 /* ---------------- Texty ---------------- */
 QLabel#title {{ font-size: 17px; font-weight: bold; color: {C['text']}; }}
 QLabel#card_title {{ font-size: 11px; font-weight: bold; color: {C['accent']}; }}
+QLabel#start_title {{ font-size: 11px; font-weight: bold; color: {C['ok']}; }}
 QLabel#card_subtitle {{ font-size: 10px; color: {C['muted']}; }}
 QLabel#label_normal {{ font-size: 11px; color: {C['body']}; }}
 QLabel#chip {{
@@ -721,9 +729,10 @@ QPushButton#btn_accent {{ background-color: {C['accent']}; color: {C['ink']}; bo
 QPushButton#btn_accent:hover {{ background-color: {C['accent_hover']}; color: #ffffff; }}
 QPushButton#btn_accent:pressed {{ background-color: #0369a1; color: #ffffff; }}
 QPushButton#btn_accent:disabled {{ background-color: {C['elevated']}; color: {C['dim']}; }}
-QPushButton#btn_purple {{ background-color: {C['purple']}; color: #ffffff; border: none; }}
+QPushButton#btn_purple {{ background-color: {C['purple']}; color: #ffffff; border: none; padding: 12px; font-size: 11px; border-radius: 10px; }}
 QPushButton#btn_purple:hover {{ background-color: {C['purple_hover']}; }}
 QPushButton#btn_purple:pressed {{ background-color: #6d28d9; }}
+QPushButton#btn_purple:disabled {{ background-color: {C['elevated_2']}; color: {C['dim']}; }}
 QPushButton#btn_start {{
     background-color: {C['ok']}; color: #ffffff; border: none;
     font-size: 12px; padding: 12px; border-radius: 10px;
@@ -840,9 +849,12 @@ class NakamichiMainWindow(QMainWindow):
 
     def _init_window_state(self):
         self._settings = QSettings("Studio", "NakamichiDSP")
-        # Šířka okna podle aktivního pohledu: import = široký graf, export = úzký
+        # Velikost okna podle pohledu: import = široký graf, export = úzký sloupec
         self._view_widths = {0: 920, 1: 660}
-        self._default_height = 780
+        # Minimální výška pohledu, aby šly karty vidět bez scrollování
+        # (naměřeno: chrome 182 + import 740 / export 781, zaokrouhleno na 8)
+        self._view_min_heights = {0: 928, 1: 968}
+        self._default_height = 928
 
     def _restore_window_state(self):
         try:
@@ -888,6 +900,7 @@ class NakamichiMainWindow(QMainWindow):
         self.active_profile_idx = 0
 
     def _load_config(self):
+        self._pending_settings = {}
         if not os.path.exists(self._config_file):
             return
         try:
@@ -900,6 +913,7 @@ class NakamichiMainWindow(QMainWindow):
             calib = data.get('calibration_points', [])
             if len(calib) == 4:
                 self.calibrated_points = [Point.from_dict(p) for p in calib]
+            self._pending_settings = data.get('settings', {}) or {}
         except Exception as e:
             print(f"Chyba při čtení config: {e}")
 
@@ -916,6 +930,9 @@ class NakamichiMainWindow(QMainWindow):
                     'delay_ms': self.spin_delay.value() if hasattr(self, 'spin_delay') else 100,
                     'nav_mode': "mouse" if hasattr(self, 'rb_mouse') and self.rb_mouse.isChecked() else "keyboard",
                     'tab_mode': self.combo_tab_mode.currentText() if hasattr(self, 'combo_tab_mode') else "Po filtrech (F1->Q1->G1)",
+                    'clear_mode': self.combo_clear.currentText() if hasattr(self, 'combo_clear') else "CTRL+A a Backspace (Nejjistější)",
+                    'enter_after': self.chk_enter.isChecked() if hasattr(self, 'chk_enter') else True,
+                    'lock_axis': self.chk_lock_axis.isChecked() if hasattr(self, 'chk_lock_axis') else True,
                 }
             }
             with open(self._config_file, 'w', encoding='utf-8') as f:
@@ -941,14 +958,14 @@ class NakamichiMainWindow(QMainWindow):
         self.content_wrap = QWidget()
         self.content_wrap.setObjectName("content")
         main_layout = QVBoxLayout(self.content_wrap)
-        main_layout.setContentsMargins(16, 12, 16, 12)
-        main_layout.setSpacing(10)
+        main_layout.setContentsMargins(16, 16, 16, 16)
+        main_layout.setSpacing(8)
 
         # -------------------------------------------------------------
         # 1. HORNÍ LIŠTA (kompaktní řádek)
         # -------------------------------------------------------------
         top_bar = QHBoxLayout()
-        top_bar.setSpacing(10)
+        top_bar.setSpacing(8)
 
         lbl_title = QLabel("🎛️ NAKAMICHI DSP — AUTO-EQ")
         lbl_title.setObjectName("title")
@@ -969,7 +986,7 @@ class NakamichiMainWindow(QMainWindow):
         self.tabs_container = QWidget()
         self.tabs_container.setObjectName("tabs_bar")
         tabs_inner = QHBoxLayout(self.tabs_container)
-        tabs_inner.setContentsMargins(8, 6, 8, 6)
+        tabs_inner.setContentsMargins(8, 8, 8, 8)
         tabs_inner.setSpacing(8)
 
         lbl_chan = QLabel("KANÁL:")
@@ -1007,15 +1024,15 @@ class NakamichiMainWindow(QMainWindow):
         view_switch = QFrame()
         view_switch.setObjectName("tabs_bar")
         vs_layout = QHBoxLayout(view_switch)
-        vs_layout.setContentsMargins(6, 6, 6, 6)
-        vs_layout.setSpacing(6)
+        vs_layout.setContentsMargins(8, 8, 8, 8)
+        vs_layout.setSpacing(8)
 
         self.view_buttons: List[QPushButton] = []
         self.view_group = QButtonGroup(self)
         self.view_group.setExclusive(True)
         view_defs = [
-            ("📥 Import a analýza", "Import REW souborů, grafy EQ křivek a tabulka pásem kanálů"),
-            ("📤 Export do DSP", "Vše pro zápis filtrů do DSP softwaru"),
+            ("📥 Import a analýza", "Import REW souborů, grafy EQ křivek a tabulka pásem kanálů  [Ctrl+1]"),
+            ("📤 Export do DSP", "Vše pro zápis filtrů do DSP softwaru  [Ctrl+2]"),
         ]
         for view_idx, (vtext, vtip) in enumerate(view_defs):
             vbtn = QPushButton(vtext)
@@ -1029,6 +1046,13 @@ class NakamichiMainWindow(QMainWindow):
             vs_layout.addWidget(vbtn)
         vs_layout.addStretch()
         self.view_buttons[0].setChecked(True)
+
+        # Klávesové zkratky pohledu (skill §7: ovládání klávesnicí)
+        sc_import = QShortcut(QKeySequence("Ctrl+1"), self)
+        sc_import.activated.connect(lambda: self._set_view(0))
+        sc_export = QShortcut(QKeySequence("Ctrl+2"), self)
+        sc_export.activated.connect(lambda: self._set_view(1))
+
         main_layout.addWidget(view_switch)
 
         # -------------------------------------------------------------
@@ -1042,14 +1066,14 @@ class NakamichiMainWindow(QMainWindow):
         self.page_analyze = QWidget()
         pa_layout = QVBoxLayout(self.page_analyze)
         pa_layout.setContentsMargins(0, 0, 0, 0)
-        pa_layout.setSpacing(12)
+        pa_layout.setSpacing(16)
 
         # KARTA 1: Výběr souboru
         self.card_file = QFrame()
         self.card_file.setObjectName("card")
         cf_layout = QVBoxLayout(self.card_file)
-        cf_layout.setContentsMargins(16, 14, 16, 14)
-        cf_layout.setSpacing(10)
+        cf_layout.setContentsMargins(16, 16, 16, 16)
+        cf_layout.setSpacing(8)
 
         cf_head = QHBoxLayout()
         lbl_cf1 = QLabel("📁 REW SOUBOR PRO KANÁL")
@@ -1065,7 +1089,7 @@ class NakamichiMainWindow(QMainWindow):
         cf_row.setSpacing(8)
         self.edit_file_path = QLineEdit("Zatím nenačten žádný soubor...")
         self.edit_file_path.setReadOnly(True)
-        btn_browse = QPushButton("Procházet...")
+        btn_browse = QPushButton("Procházet…")
         btn_browse.setObjectName("btn_accent")
         btn_browse.setToolTip("Vyberte REW export (*.txt) pro aktivní kanál")
         btn_browse.clicked.connect(self.load_single_file)
@@ -1083,8 +1107,8 @@ class NakamichiMainWindow(QMainWindow):
         self.card_graph = QFrame()
         self.card_graph.setObjectName("card")
         cg_layout = QVBoxLayout(self.card_graph)
-        cg_layout.setContentsMargins(16, 14, 16, 14)
-        cg_layout.setSpacing(10)
+        cg_layout.setContentsMargins(16, 16, 16, 16)
+        cg_layout.setSpacing(8)
 
         cg_head = QHBoxLayout()
         lbl_cg = QLabel("📈 FREKVENČNÍ ODEZVA EKVALIZÉRU (EQ CURVE)")
@@ -1104,8 +1128,8 @@ class NakamichiMainWindow(QMainWindow):
         self.card_table = QFrame()
         self.card_table.setObjectName("card")
         ct_layout = QVBoxLayout(self.card_table)
-        ct_layout.setContentsMargins(16, 14, 16, 14)
-        ct_layout.setSpacing(10)
+        ct_layout.setContentsMargins(16, 16, 16, 16)
+        ct_layout.setSpacing(8)
 
         ct_head = QHBoxLayout()
         lbl_ct = QLabel("🎚️ PÁSMA EKVALIZÉRU A STATISTIKY")
@@ -1132,19 +1156,19 @@ class NakamichiMainWindow(QMainWindow):
         self.page_write = QWidget()
         pw_layout = QVBoxLayout(self.page_write)
         pw_layout.setContentsMargins(0, 0, 0, 0)
-        pw_layout.setSpacing(12)
+        pw_layout.setSpacing(16)
         pw_inner = QWidget()
         pw_inner.setMaximumWidth(660)
         pw_inner_layout = QVBoxLayout(pw_inner)
         pw_inner_layout.setContentsMargins(0, 0, 0, 0)
-        pw_inner_layout.setSpacing(12)
+        pw_inner_layout.setSpacing(16)
 
         # KARTA 4: Parametry DSP
         self.card_dsp = QFrame()
         self.card_dsp.setObjectName("card")
         cd_layout = QVBoxLayout(self.card_dsp)
-        cd_layout.setContentsMargins(16, 14, 16, 14)
-        cd_layout.setSpacing(10)
+        cd_layout.setContentsMargins(16, 16, 16, 16)
+        cd_layout.setSpacing(8)
 
         cd_head = QHBoxLayout()
         lbl_cd = QLabel("⚙️ PARAMETRY DSP HARDWARE")
@@ -1187,9 +1211,6 @@ class NakamichiMainWindow(QMainWindow):
         grid_dsp.addWidget(lbl_del, 2, 0)
         grid_dsp.addWidget(self.spin_delay, 2, 1)
 
-        self.chk_comma = QCheckBox("Změnit desetinnou tečku na čárku ',' (CZ Windows)")
-        grid_dsp.addWidget(self.chk_comma, 3, 0, 1, 2)
-
         cd_layout.addLayout(grid_dsp)
         pw_inner_layout.addWidget(self.card_dsp)
 
@@ -1197,8 +1218,8 @@ class NakamichiMainWindow(QMainWindow):
         self.card_mode = QFrame()
         self.card_mode.setObjectName("card")
         cm_layout = QVBoxLayout(self.card_mode)
-        cm_layout.setContentsMargins(16, 14, 16, 14)
-        cm_layout.setSpacing(10)
+        cm_layout.setContentsMargins(16, 16, 16, 16)
+        cm_layout.setSpacing(8)
 
         cm_head = QHBoxLayout()
         lbl_cm = QLabel("🎯 ZPŮSOB ZÁPISU & KALIBRACE")
@@ -1221,29 +1242,58 @@ class NakamichiMainWindow(QMainWindow):
         cm_layout.addWidget(self.rb_mouse)
         cm_layout.addWidget(self.rb_kb)
 
-        # PŘIDÁNO: Nastavení chování klávesnice (Z dspskript_final)
+        # Řádky chování při zápisu (formulář: štítek vpravo od vstupu)
         kb_layout = QHBoxLayout()
-        kb_layout.setContentsMargins(20, 0, 0, 0)
         lbl_tab = QLabel("Chování TAB:")
         lbl_tab.setObjectName("label_normal")
         lbl_tab.setFixedWidth(170)
+        lbl_tab.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        lbl_tab.setToolTip("Platí jen pro režim A (klávesnice) — pořadí procházení TAB")
+        self.lbl_tab = lbl_tab
         self.combo_tab_mode = ComboPopup()
         self.combo_tab_mode.addItems(["Po filtrech (F1->Q1->G1)", "Po sloupcích (Freq->Gain->Q)"])
         self.combo_tab_mode.setMinimumWidth(250)
+        self.combo_tab_mode.setToolTip("Platí jen pro režim A (klávesnice) — pořadí procházení TAB")
+        # Výchozí režim = myš → TAB sekence se zatím nepoužívá (skill §5: disable)
+        self.lbl_tab.setEnabled(False)
+        self.combo_tab_mode.setEnabled(False)
         kb_layout.addWidget(lbl_tab)
         kb_layout.addWidget(self.combo_tab_mode)
         kb_layout.addStretch()
         cm_layout.addLayout(kb_layout)
 
-        # Kalibrační blok pro myš
+        clr_row = QHBoxLayout()
+        lbl_clr = QLabel("Mazání hodnoty:")
+        lbl_clr.setObjectName("label_normal")
+        lbl_clr.setFixedWidth(170)
+        lbl_clr.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        self.combo_clear = ComboPopup()
+        self.combo_clear.addItems(["CTRL+A a Backspace (Nejjistější)", "Dvojklik", "Nic (jen kliknout)"])
+        self.combo_clear.setMinimumWidth(250)
+        clr_row.addWidget(lbl_clr)
+        clr_row.addWidget(self.combo_clear)
+        clr_row.addStretch()
+        cm_layout.addLayout(clr_row)
+
+        # Formát a potvrzování psaných hodnot (platí pro oba režimy)
+        self.chk_comma = QCheckBox("Změnit desetinnou tečku na čárku ',' (CZ Windows)")
+        self.chk_enter = QCheckBox("Po zapsání každé hodnoty stisknout ENTER")
+        self.chk_enter.setChecked(True)
+        self.chk_lock_axis = QCheckBox("🔒 Zamknout osu (zabrání uhýbání myši)")
+        self.chk_lock_axis.setChecked(True)
+        cm_layout.addWidget(self.chk_comma)
+        cm_layout.addWidget(self.chk_enter)
+        cm_layout.addWidget(self.chk_lock_axis)
+
+        # Kalibrace myši — akce hned před spuštěním (v režimu klávesnice se skryje)
         self.calib_box = QFrame()
         self.calib_box.setObjectName("card_alt")
         cb_layout = QVBoxLayout(self.calib_box)
         cb_layout.setContentsMargins(12, 12, 12, 12)
-        cb_layout.setSpacing(10)
+        cb_layout.setSpacing(8)
 
         steps_row = QHBoxLayout()
-        steps_row.setSpacing(6)
+        steps_row.setSpacing(4)
         self.step_widgets: List[QLabel] = []
         step_titles = ["1. Freq 1", "2. Q 1", "3. Gain 1", "4. Freq 2"]
         for stitle in step_titles:
@@ -1269,24 +1319,6 @@ class NakamichiMainWindow(QMainWindow):
         self.btn_calibrate.clicked.connect(self.start_calibration)
         cb_layout.addWidget(self.btn_calibrate)
 
-        clr_row = QHBoxLayout()
-        lbl_clr = QLabel("Mazání hodnoty:")
-        lbl_clr.setObjectName("label_normal")
-        lbl_clr.setFixedWidth(170)
-        self.combo_clear = ComboPopup()
-        self.combo_clear.addItems(["CTRL+A a Backspace (Nejjistější)", "Dvojklik", "Nic (jen kliknout)"])
-        self.combo_clear.setMinimumWidth(250)
-        clr_row.addWidget(lbl_clr)
-        clr_row.addWidget(self.combo_clear)
-        cb_layout.addLayout(clr_row)
-
-        self.chk_enter = QCheckBox("Po zapsání každé hodnoty stisknout ENTER")
-        self.chk_enter.setChecked(True)
-        self.chk_lock_axis = QCheckBox("🔒 Zamknout osu (zabrání uhýbání myši)")
-        self.chk_lock_axis.setChecked(True)
-        cb_layout.addWidget(self.chk_enter)
-        cb_layout.addWidget(self.chk_lock_axis)
-
         cm_layout.addWidget(self.calib_box)
         pw_inner_layout.addWidget(self.card_mode)
 
@@ -1294,13 +1326,12 @@ class NakamichiMainWindow(QMainWindow):
         self.card_start = QFrame()
         self.card_start.setObjectName("card")
         cs_layout = QVBoxLayout(self.card_start)
-        cs_layout.setContentsMargins(16, 14, 16, 14)
-        cs_layout.setSpacing(10)
+        cs_layout.setContentsMargins(16, 16, 16, 16)
+        cs_layout.setSpacing(8)
 
         cs_head = QHBoxLayout()
         lbl_cs = QLabel("🚀 SPUŠTĚNÍ AUTOMATIZACE")
-        lbl_cs.setObjectName("card_title")
-        lbl_cs.setStyleSheet(f"color: {C['ok']};")
+        lbl_cs.setObjectName("start_title")
         cs_head.addWidget(lbl_cs)
         cs_head.addStretch()
         cs_layout.addLayout(cs_head)
@@ -1313,7 +1344,6 @@ class NakamichiMainWindow(QMainWindow):
 
         self.btn_start_all = QPushButton("🎛️ ASISTENT: VŠECHNY")
         self.btn_start_all.setObjectName("btn_purple")
-        self.btn_start_all.setStyleSheet("padding: 12px; font-size: 11px; border-radius: 10px;")
         self.btn_start_all.clicked.connect(self.start_automation_all)
 
         btn_grid.addWidget(self.btn_start_active, 1)
@@ -1329,7 +1359,7 @@ class NakamichiMainWindow(QMainWindow):
         self.status_box = QFrame()
         self.status_box.setObjectName("status_console")
         sb_l = QVBoxLayout(self.status_box)
-        sb_l.setContentsMargins(12, 10, 12, 10)
+        sb_l.setContentsMargins(12, 8, 12, 8)
         self.lbl_status = QLabel("Připraveno. Vyberte kanál nebo načtěte soubory.")
         self.lbl_status.setStyleSheet(f"color: {C['accent']}; font-weight: bold; font-size: 11px;")
         self.lbl_status.setWordWrap(True)
@@ -1362,6 +1392,7 @@ class NakamichiMainWindow(QMainWindow):
         self.view_stack.addWidget(self.write_scroll)
         main_layout.addWidget(self.view_stack, 1)
 
+        self._apply_pending_settings()
         root.addWidget(self.content_wrap, 1)
 
     def _set_view(self, idx: int, animate: bool = True):
@@ -1373,20 +1404,25 @@ class NakamichiMainWindow(QMainWindow):
 
     def _resize_for_view(self, idx: int, animate: bool = True):
         target_w = self._view_widths.get(idx, 920)
+        # Výška: nikdy menší, než kolik pohled potřebuje (růst), nikdy přes obrazovku
+        target_h = max(self.height(), self._view_min_heights.get(idx, 928))
+        screen = self.screen()
+        if screen is not None:
+            target_h = min(target_h, max(self.minimumHeight(), screen.availableGeometry().height() - 40))
         if animate and self.isVisible():
             try:
-                self._width_anim.stop()
+                self._size_anim.stop()
             except AttributeError:
                 pass
             anim = QPropertyAnimation(self, b"size", self)
             anim.setDuration(240)
             anim.setStartValue(self.size())
-            anim.setEndValue(QSize(target_w, self.height()))
+            anim.setEndValue(QSize(target_w, target_h))
             anim.setEasingCurve(QEasingCurve.Type.OutCubic)
-            self._width_anim = anim
+            self._size_anim = anim
             anim.start()
         else:
-            self.resize(target_w, self.height())
+            self.resize(target_w, target_h)
 
     def _update_badge(self, text: str, color: str):
         self.badge_status.setText(text)
@@ -1521,20 +1557,26 @@ class NakamichiMainWindow(QMainWindow):
         filters = prof.filters
         self.table_filters.setRowCount(len(filters))
         if filters:
+            font_num = QFont("Consolas", 10)
+            font_num.setStyleHint(QFont.StyleHint.Monospace)
             for row_idx, filt in enumerate(filters):
                 item_band = QTableWidgetItem(str(filt['band']))
                 item_band.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                item_band.setFont(font_num)
                 item_freq = QTableWidgetItem(f"{filt['freq']} Hz")
                 item_freq.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                item_freq.setFont(font_num)
 
                 gain_val = float(filt['gain'])
                 gain_col = QColor(COLORS['ok']) if gain_val >= 0 else QColor(COLORS['err'])
                 item_gain = QTableWidgetItem(f"{filt['gain']} dB")
                 item_gain.setForeground(gain_col)
                 item_gain.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                item_gain.setFont(font_num)
 
                 item_q = QTableWidgetItem(str(filt['q']))
                 item_q.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                item_q.setFont(font_num)
 
                 item_status = QTableWidgetItem("Aktivní" if filt.get('enabled', True) else "Vypnuto")
                 item_status.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -1561,9 +1603,40 @@ class NakamichiMainWindow(QMainWindow):
 
     def _on_mode_toggled(self):
         is_mouse = self.rb_mouse.isChecked()
-        self.calib_box.setVisible(is_mouse)
+        self.calib_box.setVisible(is_mouse)          # kalibrace patří jen k myši
+        self.chk_lock_axis.setEnabled(is_mouse)      # zamčení osy = pohyb myši
+        self.lbl_tab.setEnabled(not is_mouse)        # TAB sekence = jen klávesnice
+        self.combo_tab_mode.setEnabled(not is_mouse)
         self.check_ready()
         self.save_config()
+
+    def _apply_pending_settings(self):
+        """Obnoví uložená nastavení widgetů (načtená v _load_config)."""
+        s = getattr(self, '_pending_settings', None) or {}
+        if not s:
+            return
+        try:
+            if 'max_filters' in s:
+                self.spin_max_filters.setValue(int(s['max_filters']))
+            if 'delay_ms' in s:
+                self.spin_delay.setValue(int(s['delay_ms']))
+            if 'order' in s:
+                self.combo_order.setCurrentText(str(s['order']))
+            if 'tab_mode' in s:
+                self.combo_tab_mode.setCurrentText(str(s['tab_mode']))
+            if 'clear_mode' in s:
+                self.combo_clear.setCurrentText(str(s['clear_mode']))
+            if 'use_comma' in s:
+                self.chk_comma.setChecked(bool(s['use_comma']))
+            if 'enter_after' in s:
+                self.chk_enter.setChecked(bool(s['enter_after']))
+            if 'lock_axis' in s:
+                self.chk_lock_axis.setChecked(bool(s['lock_axis']))
+            # režim nakonec — přepne enable/viditelnost a uloží i ostatní hodnoty
+            if str(s.get('nav_mode', 'mouse')) == 'keyboard':
+                self.rb_kb.setChecked(True)
+        except Exception as e:
+            print(f"Chyba při obnově nastavení: {e}")
 
     def _check_pyautogui(self):
         if not PYAUTOGUI_AVAILABLE:
