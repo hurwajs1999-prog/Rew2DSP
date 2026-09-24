@@ -1,4 +1,4 @@
-### """ Nakamichi DSP Auto-EQ Importer Pro Studio (PyQt6 Edition)
+### """ Rew2DSP (PyQt6 Edition)
 # Profesionální, moderní a čisté grafické rozhraní v PyQt6 pro správu multi-kanálových profilů
 # s integrovanou logikou z dspskript_final (hlídání max. filtrů, volby TABu a skrývání vizuálů).
 ###
@@ -842,7 +842,7 @@ class ComboPopup(QComboBox):
 class NakamichiMainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Nakamichi DSP Auto-EQ Importer Pro Studio")
+        self.setWindowTitle("Rew2DSP")
         self.setMinimumSize(640, 620)
         self.setStyleSheet(QSS_STYLE)
         self._init_window_state()
