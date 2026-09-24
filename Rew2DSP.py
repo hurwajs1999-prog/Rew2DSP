@@ -208,13 +208,20 @@ def calculate_eq_response_curve(filters: List[Dict[str, any]], num_points: int =
 
     return curve
 
-def calculate_mouse_grid(points: List[Point], filter_count: int, lock_axis: bool = True) -> List[Dict[str, Tuple[int, int]]]:
+def calculate_mouse_grid(points: List[Point], filter_count: int, lock_axis: bool = True, max_filters: Optional[int] = None) -> List[Dict[str, Tuple[int, int]]]:
     if len(points) < 4:
-        raise ValueError("Je vyžadováno 4 kalibrační body (F1, Q1, G1, F2).")
+        raise ValueError("Je vyžadováno 4 kalibrační body (F1, Q1, G1, F_max).")
 
-    p_f1, p_q1, p_g1, p_f2 = points[0], points[1], points[2], points[3]
-    vec_band_x = p_f2.x - p_f1.x
-    vec_band_y = p_f2.y - p_f1.y
+    p_f1, p_q1, p_g1, p_flast = points[0], points[1], points[2], points[3]
+
+    # Rozteč pásem se počítá z PRVNÍHO a POSLEDNÍHO pásma (F1..F_last), kde
+    # F_last je frekvence pásma č. max_filters. Starší přístup (F1..F2 = rozteč
+    # pásma 1 a 2) se lineárně sčítal: chyba kliknutí epsilon na pásmo 31 činila
+    # 30*epsilon. Při rozpětí přes celý řádek se chyba šíří jen v rozsahu okolo
+    # jednoho kroku — maximální odchylka je ~epsilon, ne 30*epsilon.
+    span = max(2, (max_filters or filter_count))
+    vec_band_x = (p_flast.x - p_f1.x) / (span - 1)
+    vec_band_y = (p_flast.y - p_f1.y) / (span - 1)
 
     if lock_axis:
         if abs(vec_band_x) >= abs(vec_band_y):
@@ -445,13 +452,20 @@ class CalibrationWorker(QThread):
     calibration_finished = pyqtSignal(list)
     calibration_failed = pyqtSignal(str)
 
+    def __init__(self, max_filters: int = 31, parent=None):
+        super().__init__(parent)
+        self.max_filters = max_filters
+
     def run(self):
         C = COLORS
+        last_band = max(2, self.max_filters)
         prompts = [
             ("1. FREKVENCE 1. PÁSMA", "Najeďte na políčko Frekvence u 1. EQ pásma.\nNehýbejte myší, dokud nezapípá!"),
             ("2. Q (ŠÍŘKA) 1. PÁSMA", "Nyní najeďte na políčko Q u 1. pásma.\nČekejte na pípnutí..."),
             ("3. GAIN (ZISK) 1. PÁSMA", "Nyní najeďte na políčko Gain u 1. pásma.\nČekejte na pípnutí..."),
-            ("4. FREKVENCE 2. PÁSMA", "Klíčový bod: Najeďte na Frekvenci 2. pásma!\n(Pro výpočet rozteče sloupců)")
+            (f"4. FREKVENCE POSLEDNÍHO PÁSMA ({last_band}.)",
+             f"Klíčový bod: Najeďte na Frekvenci posledního ({last_band}.) pásma!\n"
+             "Rozteč sloupců = (F_max - F1) / (max_filters - 1) — chyba kliknutí\nse tak Nerozpočítává přes celý řádek."),
         ]
         points = []
         try:
@@ -522,7 +536,9 @@ class AutomationWorker(QThread):
 
                 # REŽIM MYŠ
                 if self.mode == "mouse":
-                    grid_coords = calculate_mouse_grid(self.calib_points, total_bands, self.lock_axis)
+                    # max_filters = počet pásem v DSP tabulce: rozteč se počítá
+                    # z prvního a posledního pásma, ne z rozestupu pásma 1 a 2.
+                    grid_coords = calculate_mouse_grid(self.calib_points, total_bands, self.lock_axis, self.max_filters)
                     for b_idx, filt in enumerate(active_filters):
                         coords = grid_coords[b_idx]
                         vf = format_val(filt['freq'], self.use_comma)
@@ -927,8 +943,14 @@ class NakamichiMainWindow(QMainWindow):
                 self.profiles = [ChannelProfile.from_dict(p) for p in loaded]
                 self.active_profile_idx = min(data.get('active_profile_idx', 0), len(self.profiles) - 1)
             calib = data.get('calibration_points', [])
-            if len(calib) == 4:
+            # Nové schéma kalibrace = F1, Q1, G1 + FREKVENCE POSLEDNÍHO PÁSMA.
+            # Stará uložená kalibrace (F1..F2 = rozteč 1. a 2. pásma) má jinou
+            # sémantiku — bez přepočtu by se pásma zapsala špatně. Ignorujeme ji
+            # a uživatel po aktualizaci kalibruje znovu (UI ukáže "Nekalibrováno").
+            if len(calib) == 4 and data.get('calibration_scheme') == 'first_last_max':
                 self.calibrated_points = [Point.from_dict(p) for p in calib]
+            else:
+                self.calibrated_points = None
             self._pending_settings = data.get('settings', {}) or {}
         except Exception as e:
             print(f"Chyba při čtení config: {e}")
@@ -939,6 +961,7 @@ class NakamichiMainWindow(QMainWindow):
                 'active_profile_idx': self.active_profile_idx,
                 'profiles': [p.to_dict() for p in self.profiles],
                 'calibration_points': [p.to_dict() for p in self.calibrated_points] if self.calibrated_points else [],
+                'calibration_scheme': 'first_last_max',
                 'settings': {
                     'max_filters': self.spin_max_filters.value() if hasattr(self, 'spin_max_filters') else 31,
                     'use_comma': self.chk_comma.isChecked() if hasattr(self, 'chk_comma') else False,
@@ -1312,7 +1335,8 @@ class NakamichiMainWindow(QMainWindow):
         steps_row = QHBoxLayout()
         steps_row.setSpacing(4)
         self.step_widgets: List[QLabel] = []
-        step_titles = ["1. Freq 1", "2. Q 1", "3. Gain 1", "4. Freq 2"]
+        self.step_tags: List[QLabel] = []
+        step_titles = ["1. Freq 1", "2. Q 1", "3. Gain 1", "4. Freq max."]
         for stitle in step_titles:
             s_box = QFrame()
             s_box.setObjectName("step_box")
@@ -1327,6 +1351,7 @@ class NakamichiMainWindow(QMainWindow):
             lbl_val.setAlignment(Qt.AlignmentFlag.AlignCenter)
             sb_layout.addWidget(lbl_st)
             sb_layout.addWidget(lbl_val)
+            self.step_tags.append(lbl_st)
             self.step_widgets.append(lbl_val)
             steps_row.addWidget(s_box)
         cb_layout.addLayout(steps_row)
@@ -1704,7 +1729,11 @@ class NakamichiMainWindow(QMainWindow):
         self.btn_start_active.setEnabled(False)
         self.btn_start_all.setEnabled(False)
 
-        self.calib_worker = CalibrationWorker()
+        max_f = self.spin_max_filters.value()
+        if hasattr(self, 'step_tags') and len(self.step_tags) == 4:
+            self.step_tags[3].setText(f"4. Freq {max_f}.")
+
+        self.calib_worker = CalibrationWorker(max_filters=max_f)
         self.calib_worker.step_updated.connect(self._on_calib_step_updated)
         self.calib_worker.countdown_updated.connect(self._on_calib_countdown)
         self.calib_worker.calibration_finished.connect(self._on_calib_finished)
