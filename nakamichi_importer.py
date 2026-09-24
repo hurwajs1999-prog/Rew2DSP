@@ -484,7 +484,8 @@ class AutomationWorker(QThread):
     def __init__(self, profiles: List[ChannelProfile], mode: str, order: str,
                  delay_sec: float, max_filters: int, use_comma: bool,
                  calib_points: Optional[List[Point]], clear_method: str,
-                 press_enter: bool, lock_axis: bool, is_wizard: bool, tab_mode: str):
+                 press_enter: bool, lock_axis: bool, is_wizard: bool, tab_mode: str,
+                 countdown_sec: int = 3):
         super().__init__()
         self.profiles = profiles
         self.mode = mode
@@ -498,14 +499,15 @@ class AutomationWorker(QThread):
         self.lock_axis = lock_axis
         self.is_wizard = is_wizard
         self.tab_mode = tab_mode
+        self.countdown_sec = countdown_sec
 
     def run(self):
         C = COLORS
         try:
             total_channels = len(self.profiles)
             for c_idx, prof in enumerate(self.profiles):
-                # Při zápisu všech kanálů dáváme víc času na přepnutí kanálu v DSP (5 s)
-                countdown = 5 if self.is_wizard else 3
+                # Uživatelsky nastavitelná prodleva (3-10 s) před zápisem kanálu
+                countdown = self.countdown_sec
                 for i in range(countdown, 0, -1):
                     self.status_updated.emit(
                         f"⚠️ [{c_idx+1}/{total_channels}] {prof.name}\nPřepněte na tento kanál v Nakamichi DSP! Zápis za: {i} s",
@@ -942,6 +944,7 @@ class NakamichiMainWindow(QMainWindow):
                     'use_comma': self.chk_comma.isChecked() if hasattr(self, 'chk_comma') else False,
                     'order': self.combo_order.currentText() if hasattr(self, 'combo_order') else "Frekvence -> Q -> Gain",
                     'delay_ms': self.spin_delay.value() if hasattr(self, 'spin_delay') else 100,
+                    'countdown_sec': self.spin_countdown.value() if hasattr(self, 'spin_countdown') else 5,
                     'nav_mode': "mouse" if hasattr(self, 'rb_mouse') and self.rb_mouse.isChecked() else "keyboard",
                     'tab_mode': self.combo_tab_mode.currentText() if hasattr(self, 'combo_tab_mode') else "Po filtrech (F1->Q1->G1)",
                     'clear_mode': self.combo_clear.currentText() if hasattr(self, 'combo_clear') else "CTRL+A a Backspace (Nejjistější)",
@@ -1364,6 +1367,21 @@ class NakamichiMainWindow(QMainWindow):
         btn_grid.addWidget(self.btn_start_all, 1)
         cs_layout.addLayout(btn_grid)
 
+        delay_row = QHBoxLayout()
+        delay_row.setSpacing(8)
+        lbl_cd = QLabel("Prodleva před zápisem kanálu (s):")
+        lbl_cd.setObjectName("label_normal")
+        lbl_cd.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        self.spin_countdown = QSpinBox()
+        self.spin_countdown.setRange(3, 10)
+        self.spin_countdown.setSingleStep(1)
+        self.spin_countdown.setValue(5)
+        self.spin_countdown.setFixedWidth(90)
+        delay_row.addWidget(lbl_cd)
+        delay_row.addWidget(self.spin_countdown)
+        delay_row.addStretch()
+        cs_layout.addLayout(delay_row)
+
         self.progressbar = QProgressBar()
         self.progressbar.setValue(0)
         self.progressbar.setTextVisible(True)
@@ -1634,6 +1652,8 @@ class NakamichiMainWindow(QMainWindow):
                 self.spin_max_filters.setValue(int(s['max_filters']))
             if 'delay_ms' in s:
                 self.spin_delay.setValue(int(s['delay_ms']))
+            if 'countdown_sec' in s:
+                self.spin_countdown.setValue(int(s['countdown_sec']))
             if 'order' in s:
                 self.combo_order.setCurrentText(str(s['order']))
             if 'tab_mode' in s:
@@ -1778,7 +1798,8 @@ class NakamichiMainWindow(QMainWindow):
             press_enter=press_enter,
             lock_axis=lock_axis,
             is_wizard=is_wizard,
-            tab_mode=tab_mode
+            tab_mode=tab_mode,
+            countdown_sec=self.spin_countdown.value()
         )
         self.auto_worker.status_updated.connect(self._on_macro_status)
         self.auto_worker.progress_updated.connect(self._on_macro_progress)
