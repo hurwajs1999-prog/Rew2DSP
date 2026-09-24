@@ -1900,9 +1900,23 @@ def main():
     except Exception:
         pass
     app.setStyleSheet(QSS_STYLE)
+    _apply_app_icon(app)
     window = NakamichiMainWindow()
     window.show()
     sys.exit(app.exec())
+
+
+def _apply_app_icon(app):
+    """Nastaví ikonu aplikace (okno + taskbar) z assets/, pokud existuje."""
+    try:
+        from PyQt6.QtGui import QIcon
+        base = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
+        png_path = os.path.join(base, 'assets', 'Rew2DSP_logo.png')
+        if os.path.exists(png_path):
+            app.setWindowIcon(QIcon(png_path))
+    except Exception:
+        pass
+
 
 if __name__ == "__main__":
     main()
