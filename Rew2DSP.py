@@ -88,6 +88,243 @@ def play_sound_beep(freq: int = 1500, duration_ms: int = 200) -> None:
     except Exception:
         pass
 
+### =====================================================================
+### JAZYKOVÁ PODPORA (CZ = zdrojový text, EN = překlad; výchozí: EN)
+### =====================================================================
+LANG = "en"
+
+STRINGS = {
+    # ---- horní lišta / stav ----
+    "● PŘIPRAVENO": "● READY",
+    "● IMPORT OK": "● IMPORT OK",
+    "● KALIBRACE": "● CALIBRATING",
+    "● ZKALIBROVÁNO": "● CALIBRATED",
+    "● CHYBA KALIBRACE": "● CALIBRATION ERROR",
+    "● ZAPISUJI": "● WRITING",
+    "● PŘEPNĚTE KANÁL": "● SWITCH CHANNEL",
+    "● BĚŽÍ": "● RUNNING",
+    "● HOTOVO": "● DONE",
+    "● PŘERUŠENO": "● INTERRUPTED",
+    "Jazyk rozhraní (čeština / angličtina)": "Interface language (Czech / English)",
+
+    # ---- lišta kanálů ----
+    "KANÁL:": "CHANNEL:",
+    "Vyberte reproduktor / kanál, se kterým pracujete": "Select the speaker / channel you are working with",
+    "＋ Přidat": "＋ Add",
+    "Přidat nový kanál / profil": "Add new channel / profile",
+    "✏️ Upravit": "✏️ Edit",
+    "Upravit název / zkratky kanálu (zkratky řídí hromadný import)": "Edit channel name / tags (tags drive bulk import)",
+    "🗑 Smazat": "🗑 Delete",
+    "Smazat aktuálně vybraný kanál": "Delete the currently selected channel",
+    "Upozornění": "Warning",
+    "Nelze smazat jediný zbývající kanál.": "Cannot delete the only remaining channel.",
+    "Smazat kanál": "Delete channel",
+    "Opravdu chcete smazat kanál '{name}'?": "Really delete channel '{name}'?",
+
+    # ---- výchozí kanály ----
+    "🚗 Levý přední (FL)": "🚗 Left Front (FL)",
+    "🚗 Pravý přední (FR)": "🚗 Right Front (FR)",
+    "🔊 Levý zadní (RL)": "🔊 Left Rear (RL)",
+    "🔊 Pravý zadní (RR)": "🔊 Right Rear (RR)",
+    "📢 Středový (Center)": "📢 Center (Center)",
+    "🔊 Subwoofer (SW)": "🔊 Subwoofer (SW)",
+
+    # ---- přepínač pohledů ----
+    "📥 Import a analýza": "📥 Import & analysis",
+    "Import REW souborů, grafy EQ křivek a tabulka pásem kanálů  [Ctrl+1]": "Import REW files, EQ curve graphs and channel band table  [Ctrl+1]",
+    "📤 Export do DSP": "📤 Export to DSP",
+    "Vše pro zápis filtrů do DSP softwaru  [Ctrl+2]": "Everything for writing filters into the DSP software  [Ctrl+2]",
+
+    # ---- karta 1: soubor ----
+    "📁 REW SOUBOR PRO KANÁL": "📁 REW FILE FOR CHANNEL",
+    "Aktivní kanál": "Active channel",
+    "Aktivní: {name}": "Active: {name}",
+    "Zatím nenačten žádný soubor...": "No file loaded yet...",
+    "Procházet…": "Browse…",
+    "Vyberte REW export (*.txt) pro aktivní kanál": "Select a REW export (*.txt) for the active channel",
+    "📂 Hromadný import…": "📂 Bulk import…",
+    "Načte více REW souborů najednou a přiřadí je ke kanálům podle názvu": "Loads multiple REW files at once and assigns them to channels by name/tags",
+    "Vyberte REW soubor pro: {name}": "Select a REW file for: {name}",
+    "Vyberte REW soubory pro všechny kanály najednou": "Select REW files for all channels at once",
+    "Textové soubory (*.txt);;Všechny soubory (*.*)": "Text files (*.txt);;All files (*.*)",
+    "Hromadný import dokončen": "Bulk import finished",
+    "Načteno {count} souborů:\n\n{summary}": "Loaded {count} files:\n\n{summary}",
+    "✓ Hromadný import: Načteno {count} souborů.": "✓ Bulk import: Loaded {count} files.",
+    "⏭ Nepřiřazeno:": "⏭ Not assigned:",
+    "• {file} — v souboru nebyly nalezeny filtry": "• {file} — no filters found in the file",
+    "• {file} — není volný kanál": "• {file} — no free channel",
+
+    # ---- karta 2: graf ----
+    "📈 FREKVENČNÍ ODEZVA EKVALIZÉRU (EQ CURVE)": "📈 EQUALIZER FREQUENCY RESPONSE (EQ CURVE)",
+    "20 Hz – 20 kHz | Logaritmická osa": "20 Hz – 20 kHz | Logarithmic axis",
+
+    # ---- karta 3: tabulka ----
+    "🎚️ PÁSMA EKVALIZÉRU A STATISTIKY": "🎚️ EQ BANDS & STATISTICS",
+    "Pásma: 0 | Rozsah: -- | Gain: --": "Bands: 0 | Range: -- | Gain: --",
+    "Pásma: {n} | Rozsah: {rf}–{rt} Hz | Gain: {lg}/{hg} dB": "Bands: {n} | Range: {rf}–{rt} Hz | Gain: {lg}/{hg} dB",
+    "# Pásmo": "# Band",
+    "Frekvence (Hz)": "Frequency (Hz)",
+    "Zisk (dB)": "Gain (dB)",
+    "Šířka (Q)": "Width (Q)",
+    "Stav": "Status",
+    "Aktivní": "Active",
+    "Vypnuto": "Disabled",
+
+    # ---- karta 4: DSP ----
+    "⚙️ PARAMETRY DSP HARDWARE": "⚙️ DSP HARDWARE PARAMETERS",
+    "Max. počet filtrů (1–31):": "Max. number of filters (1–31):",
+    "Pořadí zadávání:": "Entry order:",
+    "Prodleva / pauza (ms):": "Delay / pause (ms):",
+    "Frekvence -> Q -> Gain": "Frequency -> Q -> Gain",
+    "Frekvence -> Gain -> Q": "Frequency -> Gain -> Q",
+
+    # ---- karta 5: režim a kalibrace ----
+    "🎯 ZPŮSOB ZÁPISU & KALIBRACE": "🎯 WRITE METHOD & CALIBRATION",
+    "Nekalibrováno": "Not calibrated",
+    "🖱️ Režim B: Myš (Fyzické klikání) — DOPORUČENO": "🖱️ Mode B: Mouse (Physical clicking) — RECOMMENDED",
+    "⌨️ Režim A: Klávesnice (Pouze TAB sekvence)": "⌨️ Mode A: Keyboard (TAB sequence only)",
+    "Chování TAB:": "TAB behavior:",
+    "Platí jen pro režim A (klávesnice) — pořadí procházení TAB": "Applies only to Mode A (keyboard) — TAB traversal order",
+    "Po filtrech (F1->Q1->G1)": "By filters (F1->Q1->G1)",
+    "Po řadách (Freq1->Freq2->Freq3)": "By rows (Freq1->Freq2->Freq3)",
+    "Mazání hodnoty:": "Clear value:",
+    "CTRL+A a Backspace (Nejjistější)": "CTRL+A and Backspace (Safest)",
+    "Dvojklik": "Double-click",
+    "Nic (jen kliknout)": "Nothing (just click)",
+    "Změnit desetinnou tečku na čárku ',' (CZ Windows)": "Replace decimal dot with comma ',' (CZ Windows)",
+    "Po zapsání každé hodnoty stisknout ENTER": "Press ENTER after writing each value",
+    "🔒 Zamknout osu (zabrání uhýbání myši)": "🔒 Lock axis (prevents mouse drift)",
+    "🎯 Spustit kalibraci myši (4 body)": "🎯 Run mouse calibration (4 points)",
+    "✓ Zkalibrováno (ΔX:{dx}, ΔY:{dy})": "✓ Calibrated (ΔX:{dx}, ΔY:{dy})",
+
+    # ---- karta 6: spuštění ----
+    "🚀 SPUŠTĚNÍ AUTOMATIZACE": "🚀 RUN AUTOMATION",
+    "▶ ZAPSAT AKTIVNÍ PROFIL": "▶ WRITE ACTIVE PROFILE",
+    "🎛️ ASISTENT: VŠECHNY": "🎛️ WIZARD: ALL",
+    "Prodleva před zápisem kanálu (s):": "Delay before writing channel (s):",
+    "Připraveno. Vyberte kanál nebo načtěte soubory.": "Ready. Select a channel or load files.",
+    "⚠️ NOUZOVÉ ZASTAVENÍ: Trhněte myší do libovolného rohu obrazovky!": "⚠️ EMERGENCY STOP: Flick the mouse into any corner of the screen!",
+    "Žádný profil nemá načtené filtry.": "No profile has filters loaded.",
+    "Asistent zápisu všech kanálů": "Write wizard for all channels",
+    "Varování ohledně počtu filtrů": "Filter count warning",
+
+    # ---- kalibrace ----
+    "1. FREKVENCE 1. PÁSMA": "1. FREQUENCY OF 1ST BAND",
+    "Najeďte na políčko Frekvence u 1. EQ pásma.\nNehýbejte myší, dokud nezapípá!": "Hover over the Frequency field of the 1st EQ band.\nDon't move the mouse until it beeps!",
+    "2. Q (ŠÍŘKA) 1. PÁSMA": "2. Q (WIDTH) OF 1ST BAND",
+    "Nyní najeďte na políčko Q u 1. pásma.\nČekejte na pípnutí...": "Now hover over the Q field of the 1st band.\nWait for the beep...",
+    "3. GAIN (ZISK) 1. PÁSMA": "3. GAIN OF 1ST BAND",
+    "Nyní najeďte na políčko Gain u 1. pásma.\nČekejte na pípnutí...": "Now hover over the Gain field of the 1st band.\nWait for the beep...",
+    "4. FREKVENCE POSLEDNÍHO PÁSMA ({n}.)": "4. FREQUENCY OF LAST BAND ({n}.)",
+    "Klíčový bod: Najeďte na Frekvenci posledního ({n}.) pásma!\nRozteč sloupců = (F_max - F1) / (max_filters - 1) — chyba kliknutí\nse tak Nerozpočítává přes celý řádek.": "Key point: hover over the Frequency of the last ({n}.) band!\nColumn spacing = (F_max - F1) / (max_filters - 1) — the click error\nis no longer accumulated across the whole row.",
+    "Čekám...": "Waiting...",
+    "🎯 {title}\n{desc}\n⏳ Záznam pozice za: {sec} s": "🎯 {title}\n{desc}\n⏳ Recording position in: {sec} s",
+    "✓ ZAZNAMENÁNO: {title}\nSouřadnice: {coord_str}": "✓ RECORDED: {title}\nCoordinates: {coord_str}",
+    "✓ Kalibrace mřížky byla úspěšně uložena!": "✓ Grid calibration was saved successfully!",
+    "Chyba při kalibraci: {err}": "Calibration error: {err}",
+
+    # ---- zápis ----
+    "⚠️ [{where}] {name}\nPřepněte na tento kanál v Nakamichi DSP! Zápis za: {sec} s": "⚠️ [{where}] {name}\nSwitch to this channel in Nakamichi DSP! Writing in: {sec} s",
+    "🔴 ZAPISUJI [{where}]: {name}...": "🔴 WRITING [{where}]: {name}...",
+    "[{where}] {name} | Pásmo {band}/{total}: Fc={f} Hz, Q={q}, Gain={g} dB": "[{where}] {name} | Band {band}/{total}: Fc={f} Hz, Q={q}, Gain={g} dB",
+    "✓ HOTOVO! Všech {total} kanálů bylo úspěšně zapsáno.": "✓ DONE! All {total} channels were written successfully.",
+    "Zápis byl přerušen (Failsafe: Myš v rohu obrazovky).": "The writing was interrupted (Failsafe: mouse in the corner of the screen).",
+    "Chyba při zápisu: {e}": "Write error: {e}",
+    "⚠️ {err}": "⚠️ {err}",
+    "Přerušeno": "Interrupted",
+
+    # ---- hromadný import: wizard ----
+    "Bude postupně zapsáno {count} kanálů:\n{lines}\n\nMezi kanály budete vyzváni k přepnutí kanálu v Nakamichi DSP.\nChcete pokračovat?": "{count} channels will be written one after another:\n{lines}\n\nBetween channels you will be asked to switch the channel in Nakamichi DSP.\nContinue?",
+    "• {name} ({n} filtrů)": "• {name} ({n} filters)",
+    "Následující profily mají více načtených filtrů, než je nastavené maximum DSP ({max_f}):\n\n{names}\n\nChcete pokračovat s tím, že se pro tyto kanály zapíše pouze prvních {max_f} filtrů?": "The following profiles have more filters loaded than the DSP maximum ({max_f}):\n\n{names}\n\nContinue writing only the first {max_f} filters for these channels?",
+
+    # ---- chyby ----
+    "Chyba": "Error",
+    "Knihovna 'pyautogui' není nainstalována.": "The 'pyautogui' library is not installed.",
+    "UPOZORNĚNÍ: 'pyautogui' není nainstalován. Pro automatizaci: pip install pyautogui": "WARNING: 'pyautogui' is not installed. For automation: pip install pyautogui",
+
+    # ---- dialog kanálu ----
+    "Kanál": "Channel",
+    "Název kanálu": "Channel name",
+    "např. Levý přední tweeter": "e.g. Left front tweeter",
+    "Zkratky / aliasy pro hromadný import": "Tags / aliases for bulk import",
+    "např. FLT, TW — soubor s FLT v názvu se přiřadí sem": "e.g. FLT, TW — a file with FLT in its name is matched here",
+    "Zrušit": "Cancel",
+    "Uložit": "Save",
+}
+
+
+def set_language(code: str) -> None:
+    """Přepne jazyk (\"en\" / \"cs\"). Výchozí jazyk je angličtina."""
+    global LANG
+    if code in ("en", "cs"):
+        LANG = code
+
+
+def _t(text: str) -> str:
+    """Přeloží zdrojový (český) text do aktuálního jazyka."""
+    if LANG == "en":
+        return STRINGS.get(text, text)
+    return text
+
+
+def _tf(template: str, *args, **kwargs) -> str:
+    """Přeloží šablonu a aplikuje .format(*args, **kwargs)."""
+    s = _t(template)
+    if args or kwargs:
+        try:
+            return s.format(*args, **kwargs)
+        except (KeyError, IndexError, ValueError):
+            return s
+    return s
+
+
+# Kanonické kódy combo boxů — logika už nesmí záviset na přeloženém textu.
+_NORM_ORDER = {
+    'freq_q_gain': 'freq_q_gain',
+    'freq_gain_q': 'freq_gain_q',
+    'Frekvence -> Q -> Gain': 'freq_q_gain',
+    'Frequency -> Q -> Gain': 'freq_q_gain',
+    'Frekvence -> Gain -> Q': 'freq_gain_q',
+    'Frequency -> Gain -> Q': 'freq_gain_q',
+}
+
+_NORM_TAB_MODE = {
+    'filters': 'filters',
+    'rows': 'rows',
+    'Po filtrech (F1->Q1->G1)': 'filters',
+    'By filters (F1->Q1->G1)': 'filters',
+    'Po řadách (Freq1->Freq2->Freq3)': 'rows',
+    'By rows (Freq1->Freq2->Freq3)': 'rows',
+    'Po sloupcích': 'rows',                 # starší název (testy / staré configy)
+    'Po sloupcích (Freq->Gain->Q)': 'rows',  # starší název
+}
+
+_NORM_CLEAR = {
+    'ctrla': 'ctrla',
+    'dblclick': 'dblclick',
+    'none': 'none',
+    'CTRL+A a Backspace (Nejjistější)': 'ctrla',
+    'CTRL+A and Backspace (Safest)': 'ctrla',
+    'Dvojklik': 'dblclick',
+    'Double-click': 'dblclick',
+    'Nic (jen kliknout)': 'none',
+    'Nothing (just click)': 'none',
+}
+
+
+def _normalize_order(v) -> str:
+    return _NORM_ORDER.get(str(v), 'freq_q_gain')
+
+
+def _normalize_tab_mode(v) -> str:
+    return _NORM_TAB_MODE.get(str(v), 'filters')
+
+
+def _normalize_clear(v) -> str:
+    return _NORM_CLEAR.get(str(v), 'ctrla')
+
+
 class Point:
     def __init__(self, x: float, y: float):
         self.x = float(x)
@@ -168,19 +405,20 @@ def match_batch_target(fname: str, profiles: List[ChannelProfile]) -> Optional[i
     if best_idx is not None:
         return best_idx
 
-    # 2) Pevné vzory (původní logika, klíčová slova bez diakritiky)
+    # 2) Pevné vzory (původní logika; klíčová slova česky i anglicky)
     patterns = [
-        (r'FL|front.*left|lev.*pred', "levy predni"),
-        (r'FR|front.*right|prav.*pred', "pravy predni"),
-        (r'RL|rear.*left|lev.*zad', "levy zadni"),
-        (r'RR|rear.*right|prav.*zad', "pravy zadni"),
-        (r'C|center|stred', "stredovy"),
-        (r'SW|sub|subwoofer', "subwoofer")
+        (r'FL|front.*left|lev.*pred', ("levy predni", "left front", "front left")),
+        (r'FR|front.*right|prav.*pred', ("pravy predni", "right front", "front right")),
+        (r'RL|rear.*left|lev.*zad', ("levy zadni", "left rear", "rear left")),
+        (r'RR|rear.*right|prav.*zad', ("pravy zadni", "right rear", "rear right")),
+        (r'C|center|stred', ("stredovy", "center", "centre")),
+        (r'SW|sub|subwoofer', ("subwoofer", "sub")),
     ]
-    for regex, keyw in patterns:
+    for regex, keyws in patterns:
         if re.search(regex, fname_n, re.IGNORECASE):
             for idx, prof in enumerate(profiles):
-                if keyw in _norm_text(prof.name):
+                norm = _norm_text(prof.name)
+                if any(k in norm for k in keyws):
                     return idx
             break
 
@@ -318,10 +556,14 @@ def generate_keyboard_sequence(filters: List[Dict[str, any]], max_filters: int, 
     # matici: chybějící pásma (méně načtených filtrů než max_filters) se doplní
     # defaultními hodnotami freq=20, q=1, gain=0, jinak by se zbylá pásma
     # v DSP zapsala špatně (hodnoty by se posunuly na nesprávné pozice).
+    order = _normalize_order(order)
+    tab_mode = _normalize_tab_mode(tab_mode)
+    is_rows = (tab_mode == 'rows')
+    is_fqg = (order == 'freq_q_gain')
     master_seq = []
 
-    if "Po řadách" in tab_mode or "Po sloupcích" in tab_mode:
-        keys = ['freq', 'q', 'gain'] if "Q -> Gain" in order else ['freq', 'gain', 'q']
+    if is_rows:
+        keys = ['freq', 'q', 'gain'] if is_fqg else ['freq', 'gain', 'q']
         for k in keys:
             for band_idx in range(max_filters):
                 if band_idx < len(filters):
@@ -339,7 +581,7 @@ def generate_keyboard_sequence(filters: List[Dict[str, any]], max_filters: int, 
                 val_freq = format_val('20', use_comma)
                 val_gain = format_val('0', use_comma)
                 val_q = format_val('1', use_comma)
-            if "Q -> Gain" in order:
+            if is_fqg:
                 master_seq.extend([val_freq, val_q, val_gain])
             else:
                 master_seq.extend([val_freq, val_gain, val_q])
@@ -526,19 +768,18 @@ class CalibrationWorker(QThread):
         C = COLORS
         last_band = max(2, self.max_filters)
         prompts = [
-            ("1. FREKVENCE 1. PÁSMA", "Najeďte na políčko Frekvence u 1. EQ pásma.\nNehýbejte myší, dokud nezapípá!"),
-            ("2. Q (ŠÍŘKA) 1. PÁSMA", "Nyní najeďte na políčko Q u 1. pásma.\nČekejte na pípnutí..."),
-            ("3. GAIN (ZISK) 1. PÁSMA", "Nyní najeďte na políčko Gain u 1. pásma.\nČekejte na pípnutí..."),
-            (f"4. FREKVENCE POSLEDNÍHO PÁSMA ({last_band}.)",
-             f"Klíčový bod: Najeďte na Frekvenci posledního ({last_band}.) pásma!\n"
-             "Rozteč sloupců = (F_max - F1) / (max_filters - 1) — chyba kliknutí\nse tak Nerozpočítává přes celý řádek."),
+            (_t("1. FREKVENCE 1. PÁSMA"), _t("Najeďte na políčko Frekvence u 1. EQ pásma.\nNehýbejte myší, dokud nezapípá!")),
+            (_t("2. Q (ŠÍŘKA) 1. PÁSMA"), _t("Nyní najeďte na políčko Q u 1. pásma.\nČekejte na pípnutí...")),
+            (_t("3. GAIN (ZISK) 1. PÁSMA"), _t("Nyní najeďte na políčko Gain u 1. pásma.\nČekejte na pípnutí...")),
+            (_tf("4. FREKVENCE POSLEDNÍHO PÁSMA ({n}.)", n=last_band),
+             _tf("Klíčový bod: Najeďte na Frekvenci posledního ({n}.) pásma!\nRozteč sloupců = (F_max - F1) / (max_filters - 1) — chyba kliknutí\nse tak Nerozpočítává přes celý řádek.", n=last_band)),
         ]
         points = []
         try:
             for idx, (title, desc) in enumerate(prompts):
-                self.step_updated.emit(idx, "Čekám...", C['warn'])
+                self.step_updated.emit(idx, _t("Čekám..."), C['warn'])
                 for sec in range(3, 0, -1):
-                    self.countdown_updated.emit(f"🎯 {title}\n{desc}\n⏳ Záznam pozice za: {sec} s", C['warn'])
+                    self.countdown_updated.emit(_tf("🎯 {title}\n{desc}\n⏳ Záznam pozice za: {sec} s", title=title, desc=desc, sec=sec), C['warn'])
                     time.sleep(1)
 
                 pos = pyautogui.position()
@@ -547,7 +788,7 @@ class CalibrationWorker(QThread):
 
                 coord_str = f"[{int(pos.x)}, {int(pos.y)}]"
                 self.step_updated.emit(idx, coord_str, C['ok'])
-                self.countdown_updated.emit(f"✓ ZAZNAMENÁNO: {title}\nSouřadnice: {coord_str}", C['ok'])
+                self.countdown_updated.emit(_tf("✓ ZAZNAMENÁNO: {title}\nSouřadnice: {coord_str}", title=title, coord_str=coord_str), C['ok'])
                 time.sleep(1.0)
 
             self.calibration_finished.emit(points)
@@ -569,16 +810,16 @@ class AutomationWorker(QThread):
         super().__init__()
         self.profiles = profiles
         self.mode = mode
-        self.order = order
+        self.order = _normalize_order(order)
         self.delay_sec = delay_sec
         self.max_filters = max_filters
         self.use_comma = use_comma
         self.calib_points = calib_points
-        self.clear_method = clear_method
+        self.clear_method = _normalize_clear(clear_method)
         self.press_enter = press_enter
         self.lock_axis = lock_axis
         self.is_wizard = is_wizard
-        self.tab_mode = tab_mode
+        self.tab_mode = _normalize_tab_mode(tab_mode)
         self.countdown_sec = countdown_sec
 
     def run(self):
@@ -586,16 +827,18 @@ class AutomationWorker(QThread):
         try:
             total_channels = len(self.profiles)
             for c_idx, prof in enumerate(self.profiles):
+                where = f"{c_idx + 1}/{total_channels}"
                 # Uživatelsky nastavitelná prodleva (3-10 s) před zápisem kanálu
                 countdown = self.countdown_sec
                 for i in range(countdown, 0, -1):
                     self.status_updated.emit(
-                        f"⚠️ [{c_idx+1}/{total_channels}] {prof.name}\nPřepněte na tento kanál v Nakamichi DSP! Zápis za: {i} s",
+                        _tf("⚠️ [{where}] {name}\nPřepněte na tento kanál v Nakamichi DSP! Zápis za: {sec} s",
+                            where=where, name=prof.name, sec=i),
                         C['warn']
                     )
                     time.sleep(1)
 
-                self.status_updated.emit(f"🔴 ZAPISUJI [{c_idx+1}/{total_channels}]: {prof.name}...", C['err'])
+                self.status_updated.emit(_tf("🔴 ZAPISUJI [{where}]: {name}...", where=where, name=prof.name), C['err'])
 
                 active_filters = prof.filters[:self.max_filters]
                 total_bands = len(active_filters)
@@ -611,14 +854,17 @@ class AutomationWorker(QThread):
                         vg = format_val(filt['gain'], self.use_comma)
                         vq = format_val(filt['q'], self.use_comma)
 
+                        is_fqg = (self.order == 'freq_q_gain')
                         actions = [
                             (coords['freq'], vf),
-                            (coords['q'] if "Q -> Gain" in self.order else coords['gain'], vq if "Q -> Gain" in self.order else vg),
-                            (coords['gain'] if "Q -> Gain" in self.order else coords['q'], vg if "Q -> Gain" in self.order else vq)
+                            (coords['q'] if is_fqg else coords['gain'], vq if is_fqg else vg),
+                            (coords['gain'] if is_fqg else coords['q'], vg if is_fqg else vq)
                         ]
 
                         self.status_updated.emit(
-                            f"[{c_idx+1}/{total_channels}] {prof.name} | Pásmo {b_idx+1}/{total_bands}: Fc={vf} Hz, Q={vq}, Gain={vg} dB",
+                            _tf("[{where}] {name} | Pásmo {band}/{total}: Fc={f} Hz, Q={q}, Gain={g} dB",
+                                where=where, name=prof.name, band=b_idx + 1, total=total_bands,
+                                f=vf, q=vq, g=vg),
                             C['accent']
                         )
 
@@ -628,11 +874,11 @@ class AutomationWorker(QThread):
                             pyautogui.click()
                             time.sleep(0.04)
 
-                            if "CTRL" in self.clear_method:
+                            if self.clear_method == 'ctrla':
                                 pyautogui.hotkey('ctrl', 'a')
                                 time.sleep(0.04)
                                 pyautogui.press('backspace')
-                            elif "Dvojklik" in self.clear_method:
+                            elif self.clear_method == 'dblclick':
                                 pyautogui.doubleClick()
 
                             time.sleep(0.04)
@@ -663,15 +909,15 @@ class AutomationWorker(QThread):
                     time.sleep(1.5)
 
             self.progress_updated.emit(100.0)
-            self.macro_finished.emit(f"✓ HOTOVO! Všech {total_channels} kanálů bylo úspěšně zapsáno.")
+            self.macro_finished.emit(_tf("✓ HOTOVO! Všech {total} kanálů bylo úspěšně zapsáno.", total=total_channels))
             play_sound_beep(1000, 150)
             time.sleep(0.1)
             play_sound_beep(1600, 300)
 
         except pyautogui.FailSafeException:
-            self.macro_failed.emit("Zápis byl přerušen (Failsafe: Myš v rohu obrazovky).")
+            self.macro_failed.emit(_t("Zápis byl přerušen (Failsafe: Myš v rohu obrazovky)."))
         except Exception as e:
-            self.macro_failed.emit(f"Chyba při zápisu: {e}")
+            self.macro_failed.emit(_tf("Chyba při zápisu: {e}", e=e))
 
 
 ### =====================================================================
@@ -931,7 +1177,7 @@ class ChannelEditDialog(QDialog):
 
     def __init__(self, parent=None, name: str = "", tags: Optional[List[str]] = None):
         super().__init__(parent)
-        self.setWindowTitle("Kanál")
+        self.setWindowTitle(_t("Kanál"))
         self.setModal(True)
         self.setMinimumWidth(400)
 
@@ -939,25 +1185,25 @@ class ChannelEditDialog(QDialog):
         lay.setContentsMargins(20, 20, 20, 20)
         lay.setSpacing(12)
 
-        lbl_name = QLabel("Název kanálu")
+        lbl_name = QLabel(_t("Název kanálu"))
         self.edit_name = QLineEdit(name)
-        self.edit_name.setPlaceholderText("např. Levý přední tweeter")
+        self.edit_name.setPlaceholderText(_t("např. Levý přední tweeter"))
         lay.addWidget(lbl_name)
         lay.addWidget(self.edit_name)
 
-        lbl_tags = QLabel("Zkratky / aliasy pro hromadný import")
+        lbl_tags = QLabel(_t("Zkratky / aliasy pro hromadný import"))
         self.edit_tags = QLineEdit(", ".join(tags) if tags else "")
-        self.edit_tags.setPlaceholderText("např. FLT, TW — soubor s FLT v názvu se přiřadí sem")
+        self.edit_tags.setPlaceholderText(_t("např. FLT, TW — soubor s FLT v názvu se přiřadí sem"))
         lay.addWidget(lbl_tags)
         lay.addWidget(self.edit_tags)
 
         btns = QHBoxLayout()
         btns.setContentsMargins(0, 8, 0, 0)
         btns.addStretch(1)
-        btn_cancel = QPushButton("Zrušit")
+        btn_cancel = QPushButton(_t("Zrušit"))
         btn_cancel.setMinimumWidth(96)
         btn_cancel.clicked.connect(self.reject)
-        btn_ok = QPushButton("Uložit")
+        btn_ok = QPushButton(_t("Uložit"))
         btn_ok.setObjectName("btn_accent")
         btn_ok.setMinimumWidth(96)
         btn_ok.setDefault(True)
@@ -1039,9 +1285,9 @@ class NakamichiMainWindow(QMainWindow):
 
     def _init_default_profiles(self):
         default_names = [
-            "🚗 Levý přední (FL)", "🚗 Pravý přední (FR)",
-            "🔊 Levý zadní (RL)", "🔊 Pravý zadní (RR)",
-            "📢 Středový (Center)", "🔊 Subwoofer (SW)"
+            _t("🚗 Levý přední (FL)"), _t("🚗 Pravý přední (FR)"),
+            _t("🔊 Levý zadní (RL)"), _t("🔊 Pravý zadní (RR)"),
+            _t("📢 Středový (Center)"), _t("🔊 Subwoofer (SW)")
         ]
         self.profiles = [ChannelProfile(name=n) for n in default_names]
         self.active_profile_idx = 0
@@ -1067,6 +1313,10 @@ class NakamichiMainWindow(QMainWindow):
             else:
                 self.calibrated_points = None
             self._pending_settings = data.get('settings', {}) or {}
+            lang_code = str(self._pending_settings.get('lang', 'en') or 'en')
+            if lang_code in ("en", "cs"):
+                global LANG
+                LANG = lang_code
         except Exception as e:
             print(f"Chyba při čtení config: {e}")
 
@@ -1078,14 +1328,15 @@ class NakamichiMainWindow(QMainWindow):
                 'calibration_points': [p.to_dict() for p in self.calibrated_points] if self.calibrated_points else [],
                 'calibration_scheme': 'first_last_max',
                 'settings': {
+                    'lang': LANG,
                     'max_filters': self.spin_max_filters.value() if hasattr(self, 'spin_max_filters') else 31,
                     'use_comma': self.chk_comma.isChecked() if hasattr(self, 'chk_comma') else False,
-                    'order': self.combo_order.currentText() if hasattr(self, 'combo_order') else "Frekvence -> Q -> Gain",
+                    'order': self.combo_order.currentData() if hasattr(self, 'combo_order') else 'freq_q_gain',
                     'delay_ms': self.spin_delay.value() if hasattr(self, 'spin_delay') else 100,
                     'countdown_sec': self.spin_countdown.value() if hasattr(self, 'spin_countdown') else 5,
                     'nav_mode': "mouse" if hasattr(self, 'rb_mouse') and self.rb_mouse.isChecked() else "keyboard",
-                    'tab_mode': self.combo_tab_mode.currentText() if hasattr(self, 'combo_tab_mode') else "Po filtrech (F1->Q1->G1)",
-                    'clear_mode': self.combo_clear.currentText() if hasattr(self, 'combo_clear') else "CTRL+A a Backspace (Nejjistější)",
+                    'tab_mode': self.combo_tab_mode.currentData() if hasattr(self, 'combo_tab_mode') else 'filters',
+                    'clear_mode': self.combo_clear.currentData() if hasattr(self, 'combo_clear') else 'ctrla',
                     'enter_after': self.chk_enter.isChecked() if hasattr(self, 'chk_enter') else True,
                     'lock_axis': self.chk_lock_axis.isChecked() if hasattr(self, 'chk_lock_axis') else True,
                 }
@@ -1128,10 +1379,21 @@ class NakamichiMainWindow(QMainWindow):
 
         top_bar.addStretch()
 
-        self.badge_status = QLabel("● PŘIPRAVENO")
+        self.combo_lang = ComboPopup()
+        self.combo_lang.addItem("English", "en")
+        self.combo_lang.addItem("Čeština", "cs")
+        self.combo_lang.setFixedWidth(110)
+        self.combo_lang.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.combo_lang.setToolTip(_t("Jazyk rozhraní (čeština / angličtina)"))
+        lang_ix = self.combo_lang.findData(LANG)
+        self.combo_lang.setCurrentIndex(lang_ix if lang_ix >= 0 else 0)
+        self.combo_lang.currentIndexChanged.connect(self._on_lang_changed)
+        top_bar.addWidget(self.combo_lang)
+
+        self.badge_status = QLabel(_t("● PŘIPRAVENO"))
         self.badge_status.setObjectName("status_badge")
         top_bar.addWidget(self.badge_status)
-        self._update_badge("● PŘIPRAVENO", C['accent'])
+        self._update_badge(_t("● PŘIPRAVENO"), C['accent'])
 
         main_layout.addLayout(top_bar)
 
@@ -1144,35 +1406,35 @@ class NakamichiMainWindow(QMainWindow):
         tabs_inner.setContentsMargins(8, 8, 8, 8)
         tabs_inner.setSpacing(8)
 
-        lbl_chan = QLabel("KANÁL:")
+        lbl_chan = QLabel(_t("KANÁL:"))
         lbl_chan.setObjectName("section_tag")
         tabs_inner.addWidget(lbl_chan)
 
         self.combo_channel = ComboPopup()
         self.combo_channel.setMinimumWidth(280)
         self.combo_channel.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.combo_channel.setToolTip("Vyberte reproduktor / kanál, se kterým pracujete")
+        self.combo_channel.setToolTip(_t("Vyberte reproduktor / kanál, se kterým pracujete"))
         self.combo_channel.currentIndexChanged.connect(self.select_channel)
         tabs_inner.addWidget(self.combo_channel)
 
         tabs_inner.addStretch(1)
 
-        btn_add_ch = QPushButton("＋ Přidat")
+        btn_add_ch = QPushButton(_t("＋ Přidat"))
         btn_add_ch.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_add_ch.setToolTip("Přidat nový kanál / profil")
+        btn_add_ch.setToolTip(_t("Přidat nový kanál / profil"))
         btn_add_ch.clicked.connect(self.add_new_channel)
         tabs_inner.addWidget(btn_add_ch)
 
-        btn_edit_ch = QPushButton("✏️ Upravit")
+        btn_edit_ch = QPushButton(_t("✏️ Upravit"))
         btn_edit_ch.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_edit_ch.setToolTip("Upravit název / zkratky kanálu (zkratky řídí hromadný import)")
+        btn_edit_ch.setToolTip(_t("Upravit název / zkratky kanálu (zkratky řídí hromadný import)"))
         btn_edit_ch.clicked.connect(self.edit_current_channel)
         tabs_inner.addWidget(btn_edit_ch)
 
-        btn_del_ch = QPushButton("🗑 Smazat")
+        btn_del_ch = QPushButton(_t("🗑 Smazat"))
         btn_del_ch.setObjectName("btn_danger")
         btn_del_ch.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_del_ch.setToolTip("Smazat aktuálně vybraný kanál")
+        btn_del_ch.setToolTip(_t("Smazat aktuálně vybraný kanál"))
         btn_del_ch.clicked.connect(self.delete_current_channel)
         tabs_inner.addWidget(btn_del_ch)
 
@@ -1192,8 +1454,8 @@ class NakamichiMainWindow(QMainWindow):
         self.view_group = QButtonGroup(self)
         self.view_group.setExclusive(True)
         view_defs = [
-            ("📥 Import a analýza", "Import REW souborů, grafy EQ křivek a tabulka pásem kanálů  [Ctrl+1]"),
-            ("📤 Export do DSP", "Vše pro zápis filtrů do DSP softwaru  [Ctrl+2]"),
+            (_t("📥 Import a analýza"), _t("Import REW souborů, grafy EQ křivek a tabulka pásem kanálů  [Ctrl+1]")),
+            (_t("📤 Export do DSP"), _t("Vše pro zápis filtrů do DSP softwaru  [Ctrl+2]")),
         ]
         for view_idx, (vtext, vtip) in enumerate(view_defs):
             vbtn = QPushButton(vtext)
@@ -1237,9 +1499,9 @@ class NakamichiMainWindow(QMainWindow):
         cf_layout.setSpacing(8)
 
         cf_head = QHBoxLayout()
-        lbl_cf1 = QLabel("📁 REW SOUBOR PRO KANÁL")
+        lbl_cf1 = QLabel(_t("📁 REW SOUBOR PRO KANÁL"))
         lbl_cf1.setObjectName("card_title")
-        self.lbl_channel_tag = QLabel("Aktivní kanál")
+        self.lbl_channel_tag = QLabel(_t("Aktivní kanál"))
         self.lbl_channel_tag.setObjectName("chip")
         cf_head.addWidget(lbl_cf1)
         cf_head.addStretch()
@@ -1248,16 +1510,16 @@ class NakamichiMainWindow(QMainWindow):
 
         cf_row = QHBoxLayout()
         cf_row.setSpacing(8)
-        self.edit_file_path = QLineEdit("Zatím nenačten žádný soubor...")
+        self.edit_file_path = QLineEdit(_t("Zatím nenačten žádný soubor..."))
         self.edit_file_path.setReadOnly(True)
-        btn_browse = QPushButton("Procházet…")
+        btn_browse = QPushButton(_t("Procházet…"))
         btn_browse.setObjectName("btn_accent")
-        btn_browse.setToolTip("Vyberte REW export (*.txt) pro aktivní kanál")
+        btn_browse.setToolTip(_t("Vyberte REW export (*.txt) pro aktivní kanál"))
         btn_browse.clicked.connect(self.load_single_file)
         cf_row.addWidget(self.edit_file_path)
         cf_row.addWidget(btn_browse)
-        btn_batch = QPushButton("📂 Hromadný import…")
-        btn_batch.setToolTip("Načte více REW souborů najednou a přiřadí je ke kanálům podle názvu")
+        btn_batch = QPushButton(_t("📂 Hromadný import…"))
+        btn_batch.setToolTip(_t("Načte více REW souborů najednou a přiřadí je ke kanálům podle názvu"))
         btn_batch.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_batch.clicked.connect(self.batch_load_files)
         cf_row.addWidget(btn_batch)
@@ -1272,9 +1534,9 @@ class NakamichiMainWindow(QMainWindow):
         cg_layout.setSpacing(8)
 
         cg_head = QHBoxLayout()
-        lbl_cg = QLabel("📈 FREKVENČNÍ ODEZVA EKVALIZÉRU (EQ CURVE)")
+        lbl_cg = QLabel(_t("📈 FREKVENČNÍ ODEZVA EKVALIZÉRU (EQ CURVE)"))
         lbl_cg.setObjectName("card_title")
-        lbl_cg_sub = QLabel("20 Hz – 20 kHz | Logaritmická osa")
+        lbl_cg_sub = QLabel(_t("20 Hz – 20 kHz | Logaritmická osa"))
         lbl_cg_sub.setObjectName("card_subtitle")
         cg_head.addWidget(lbl_cg)
         cg_head.addStretch()
@@ -1293,9 +1555,9 @@ class NakamichiMainWindow(QMainWindow):
         ct_layout.setSpacing(8)
 
         ct_head = QHBoxLayout()
-        lbl_ct = QLabel("🎚️ PÁSMA EKVALIZÉRU A STATISTIKY")
+        lbl_ct = QLabel(_t("🎚️ PÁSMA EKVALIZÉRU A STATISTIKY"))
         lbl_ct.setObjectName("card_title")
-        self.lbl_stats = QLabel("Pásma: 0 | Rozsah: -- | Gain: --")
+        self.lbl_stats = QLabel(_t("Pásma: 0 | Rozsah: -- | Gain: --"))
         self.lbl_stats.setObjectName("chip_stats")
         ct_head.addWidget(lbl_ct)
         ct_head.addStretch()
@@ -1303,7 +1565,9 @@ class NakamichiMainWindow(QMainWindow):
         ct_layout.addLayout(ct_head)
 
         self.table_filters = QTableWidget(0, 5)
-        self.table_filters.setHorizontalHeaderLabels(["# Pásmo", "Frekvence (Hz)", "Zisk (dB)", "Šířka (Q)", "Stav"])
+        self.table_filters.setHorizontalHeaderLabels([
+            _t("# Pásmo"), _t("Frekvence (Hz)"), _t("Zisk (dB)"), _t("Šířka (Q)"), _t("Stav")
+        ])
         self.table_filters.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.table_filters.verticalHeader().setVisible(False)
         self.table_filters.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
@@ -1332,7 +1596,7 @@ class NakamichiMainWindow(QMainWindow):
         cd_layout.setSpacing(8)
 
         cd_head = QHBoxLayout()
-        lbl_cd = QLabel("⚙️ PARAMETRY DSP HARDWARE")
+        lbl_cd = QLabel(_t("⚙️ PARAMETRY DSP HARDWARE"))
         lbl_cd.setObjectName("card_title")
         cd_head.addWidget(lbl_cd)
         cd_head.addStretch()
@@ -1342,7 +1606,7 @@ class NakamichiMainWindow(QMainWindow):
         grid_dsp.setHorizontalSpacing(12)
         grid_dsp.setVerticalSpacing(8)
 
-        lbl_max = QLabel("Max. počet filtrů (1–31):")
+        lbl_max = QLabel(_t("Max. počet filtrů (1–31):"))
         lbl_max.setObjectName("label_normal")
         lbl_max.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self.spin_max_filters = QSpinBox()
@@ -1352,16 +1616,17 @@ class NakamichiMainWindow(QMainWindow):
         grid_dsp.addWidget(lbl_max, 0, 0)
         grid_dsp.addWidget(self.spin_max_filters, 0, 1)
 
-        lbl_ord = QLabel("Pořadí zadávání:")
+        lbl_ord = QLabel(_t("Pořadí zadávání:"))
         lbl_ord.setObjectName("label_normal")
         lbl_ord.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self.combo_order = ComboPopup()
-        self.combo_order.addItems(["Frekvence -> Q -> Gain", "Frekvence -> Gain -> Q"])
+        self.combo_order.addItem(_t("Frekvence -> Q -> Gain"), "freq_q_gain")
+        self.combo_order.addItem(_t("Frekvence -> Gain -> Q"), "freq_gain_q")
         self.combo_order.setMinimumWidth(220)
         grid_dsp.addWidget(lbl_ord, 1, 0)
         grid_dsp.addWidget(self.combo_order, 1, 1)
 
-        lbl_del = QLabel("Prodleva / pauza (ms):")
+        lbl_del = QLabel(_t("Prodleva / pauza (ms):"))
         lbl_del.setObjectName("label_normal")
         lbl_del.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self.spin_delay = QSpinBox()
@@ -1383,17 +1648,17 @@ class NakamichiMainWindow(QMainWindow):
         cm_layout.setSpacing(8)
 
         cm_head = QHBoxLayout()
-        lbl_cm = QLabel("🎯 ZPŮSOB ZÁPISU & KALIBRACE")
+        lbl_cm = QLabel(_t("🎯 ZPŮSOB ZÁPISU & KALIBRACE"))
         lbl_cm.setObjectName("card_title")
-        self.lbl_calib_status = QLabel("Nekalibrováno")
+        self.lbl_calib_status = QLabel(_t("Nekalibrováno"))
         self.lbl_calib_status.setStyleSheet(f"color: {C['warn']}; font-weight: bold; font-size: 10px;")
         cm_head.addWidget(lbl_cm)
         cm_head.addStretch()
         cm_head.addWidget(self.lbl_calib_status)
         cm_layout.addLayout(cm_head)
 
-        self.rb_mouse = QRadioButton("🖱️ Režim B: Myš (Fyzické klikání) — DOPORUČENO")
-        self.rb_kb = QRadioButton("⌨️ Režim A: Klávesnice (Pouze TAB sekvence)")
+        self.rb_mouse = QRadioButton(_t("🖱️ Režim B: Myš (Fyzické klikání) — DOPORUČENO"))
+        self.rb_kb = QRadioButton(_t("⌨️ Režim A: Klávesnice (Pouze TAB sekvence)"))
         self.rb_mouse.setChecked(True)
         self.rb_mouse.toggled.connect(self._on_mode_toggled)
 
@@ -1405,16 +1670,17 @@ class NakamichiMainWindow(QMainWindow):
 
         # Řádky chování při zápisu (formulář: štítek vpravo od vstupu)
         kb_layout = QHBoxLayout()
-        lbl_tab = QLabel("Chování TAB:")
+        lbl_tab = QLabel(_t("Chování TAB:"))
         lbl_tab.setObjectName("label_normal")
         lbl_tab.setFixedWidth(170)
         lbl_tab.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        lbl_tab.setToolTip("Platí jen pro režim A (klávesnice) — pořadí procházení TAB")
+        lbl_tab.setToolTip(_t("Platí jen pro režim A (klávesnice) — pořadí procházení TAB"))
         self.lbl_tab = lbl_tab
         self.combo_tab_mode = ComboPopup()
-        self.combo_tab_mode.addItems(["Po filtrech (F1->Q1->G1)", "Po řadách (Freq1->Freq2->Freq3)"])
+        self.combo_tab_mode.addItem(_t("Po filtrech (F1->Q1->G1)"), "filters")
+        self.combo_tab_mode.addItem(_t("Po řadách (Freq1->Freq2->Freq3)"), "rows")
         self.combo_tab_mode.setMinimumWidth(250)
-        self.combo_tab_mode.setToolTip("Platí jen pro režim A (klávesnice) — pořadí procházení TAB")
+        self.combo_tab_mode.setToolTip(_t("Platí jen pro režim A (klávesnice) — pořadí procházení TAB"))
         # Výchozí režim = myš → TAB sekence se zatím nepoužívá (skill §5: disable)
         self.lbl_tab.setEnabled(False)
         self.combo_tab_mode.setEnabled(False)
@@ -1424,12 +1690,14 @@ class NakamichiMainWindow(QMainWindow):
         cm_layout.addLayout(kb_layout)
 
         clr_row = QHBoxLayout()
-        lbl_clr = QLabel("Mazání hodnoty:")
+        lbl_clr = QLabel(_t("Mazání hodnoty:"))
         lbl_clr.setObjectName("label_normal")
         lbl_clr.setFixedWidth(170)
         lbl_clr.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self.combo_clear = ComboPopup()
-        self.combo_clear.addItems(["CTRL+A a Backspace (Nejjistější)", "Dvojklik", "Nic (jen kliknout)"])
+        self.combo_clear.addItem(_t("CTRL+A a Backspace (Nejjistější)"), "ctrla")
+        self.combo_clear.addItem(_t("Dvojklik"), "dblclick")
+        self.combo_clear.addItem(_t("Nic (jen kliknout)"), "none")
         self.combo_clear.setMinimumWidth(250)
         clr_row.addWidget(lbl_clr)
         clr_row.addWidget(self.combo_clear)
@@ -1437,10 +1705,10 @@ class NakamichiMainWindow(QMainWindow):
         cm_layout.addLayout(clr_row)
 
         # Formát a potvrzování psaných hodnot (platí pro oba režimy)
-        self.chk_comma = QCheckBox("Změnit desetinnou tečku na čárku ',' (CZ Windows)")
-        self.chk_enter = QCheckBox("Po zapsání každé hodnoty stisknout ENTER")
+        self.chk_comma = QCheckBox(_t("Změnit desetinnou tečku na čárku ',' (CZ Windows)"))
+        self.chk_enter = QCheckBox(_t("Po zapsání každé hodnoty stisknout ENTER"))
         self.chk_enter.setChecked(True)
-        self.chk_lock_axis = QCheckBox("🔒 Zamknout osu (zabrání uhýbání myši)")
+        self.chk_lock_axis = QCheckBox(_t("🔒 Zamknout osu (zabrání uhýbání myši)"))
         self.chk_lock_axis.setChecked(True)
         cm_layout.addWidget(self.chk_comma)
         cm_layout.addWidget(self.chk_enter)
@@ -1477,7 +1745,7 @@ class NakamichiMainWindow(QMainWindow):
             steps_row.addWidget(s_box)
         cb_layout.addLayout(steps_row)
 
-        self.btn_calibrate = QPushButton("🎯 Spustit kalibraci myši (4 body)")
+        self.btn_calibrate = QPushButton(_t("🎯 Spustit kalibraci myši (4 body)"))
         self.btn_calibrate.setObjectName("btn_accent")
         self.btn_calibrate.clicked.connect(self.start_calibration)
         cb_layout.addWidget(self.btn_calibrate)
@@ -1493,7 +1761,7 @@ class NakamichiMainWindow(QMainWindow):
         cs_layout.setSpacing(8)
 
         cs_head = QHBoxLayout()
-        lbl_cs = QLabel("🚀 SPUŠTĚNÍ AUTOMATIZACE")
+        lbl_cs = QLabel(_t("🚀 SPUŠTĚNÍ AUTOMATIZACE"))
         lbl_cs.setObjectName("start_title")
         cs_head.addWidget(lbl_cs)
         cs_head.addStretch()
@@ -1501,11 +1769,11 @@ class NakamichiMainWindow(QMainWindow):
 
         btn_grid = QHBoxLayout()
         btn_grid.setSpacing(8)
-        self.btn_start_active = QPushButton("▶ ZAPSAT AKTIVNÍ PROFIL")
+        self.btn_start_active = QPushButton(_t("▶ ZAPSAT AKTIVNÍ PROFIL"))
         self.btn_start_active.setObjectName("btn_start")
         self.btn_start_active.clicked.connect(self.start_automation_active)
 
-        self.btn_start_all = QPushButton("🎛️ ASISTENT: VŠECHNY")
+        self.btn_start_all = QPushButton(_t("🎛️ ASISTENT: VŠECHNY"))
         self.btn_start_all.setObjectName("btn_purple")
         self.btn_start_all.clicked.connect(self.start_automation_all)
 
@@ -1515,7 +1783,7 @@ class NakamichiMainWindow(QMainWindow):
 
         delay_row = QHBoxLayout()
         delay_row.setSpacing(8)
-        lbl_cd = QLabel("Prodleva před zápisem kanálu (s):")
+        lbl_cd = QLabel(_t("Prodleva před zápisem kanálu (s):"))
         lbl_cd.setObjectName("label_normal")
         lbl_cd.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self.spin_countdown = QSpinBox()
@@ -1538,14 +1806,14 @@ class NakamichiMainWindow(QMainWindow):
         self.status_box.setObjectName("status_console")
         sb_l = QVBoxLayout(self.status_box)
         sb_l.setContentsMargins(12, 8, 12, 8)
-        self.lbl_status = QLabel("Připraveno. Vyberte kanál nebo načtěte soubory.")
+        self.lbl_status = QLabel(_t("Připraveno. Vyberte kanál nebo načtěte soubory."))
         self.lbl_status.setStyleSheet(f"color: {C['accent']}; font-weight: bold; font-size: 11px;")
         self.lbl_status.setWordWrap(True)
         self.lbl_status.setAlignment(Qt.AlignmentFlag.AlignCenter)
         sb_l.addWidget(self.lbl_status)
         cs_layout.addWidget(self.status_box)
 
-        lbl_failsafe = QLabel("⚠️ NOUZOVÉ ZASTAVENÍ: Trhněte myší do libovolného rohu obrazovky!")
+        lbl_failsafe = QLabel(_t("⚠️ NOUZOVÉ ZASTAVENÍ: Trhněte myší do libovolného rohu obrazovky!"))
         lbl_failsafe.setObjectName("failsafe_note")
         lbl_failsafe.setAlignment(Qt.AlignmentFlag.AlignCenter)
         lbl_failsafe.setWordWrap(True)
@@ -1657,10 +1925,10 @@ class NakamichiMainWindow(QMainWindow):
 
     def delete_current_channel(self):
         if len(self.profiles) <= 1:
-            QMessageBox.warning(self, "Upozornění", "Nelze smazat jediný zbývající kanál.")
+            QMessageBox.warning(self, _t("Upozornění"), _t("Nelze smazat jediný zbývající kanál."))
             return
         curr = self.profiles[self.active_profile_idx]
-        reply = QMessageBox.question(self, "Smazat kanál", f"Opravdu chcete smazat kanál '{curr.name}'?")
+        reply = QMessageBox.question(self, _t("Smazat kanál"), _tf("Opravdu chcete smazat kanál '{name}'?", name=curr.name))
         if reply == QMessageBox.StandardButton.Yes:
             del self.profiles[self.active_profile_idx]
             self.active_profile_idx = max(0, self.active_profile_idx - 1)
@@ -1671,7 +1939,7 @@ class NakamichiMainWindow(QMainWindow):
     def load_single_file(self):
         prof = self.profiles[self.active_profile_idx]
         path, _ = QFileDialog.getOpenFileName(
-            self, f"Vyberte REW soubor pro: {prof.name}", "", "Textové soubory (*.txt);;Všechny soubory (*.*)"
+            self, _tf("Vyberte REW soubor pro: {name}", name=prof.name), "", _t("Textové soubory (*.txt);;Všechny soubory (*.*)")
         )
         if path:
             self._load_file_into_profile(self.active_profile_idx, path)
@@ -1693,7 +1961,7 @@ class NakamichiMainWindow(QMainWindow):
 
     def batch_load_files(self):
         paths, _ = QFileDialog.getOpenFileNames(
-            self, "Vyberte REW soubory pro všechny kanály najednou", "", "Textové soubory (*.txt);;Všechny soubory (*.*)"
+            self, _t("Vyberte REW soubory pro všechny kanály najednou"), "", _t("Textové soubory (*.txt);;Všechny soubory (*.*)")
         )
         if not paths:
             return
@@ -1710,9 +1978,9 @@ class NakamichiMainWindow(QMainWindow):
                     loaded_count += 1
                     assigned_names.append(f"• {os.path.basename(filepath)} ➔ {self.profiles[matched_idx].name}")
                 else:
-                    skipped.append(f"• {os.path.basename(filepath)} — v souboru nebyly nalezeny filtry")
+                    skipped.append(_tf("• {file} — v souboru nebyly nalezeny filtry", file=os.path.basename(filepath)))
             else:
-                skipped.append(f"• {os.path.basename(filepath)} — není volný kanál")
+                skipped.append(_tf("• {file} — není volný kanál", file=os.path.basename(filepath)))
 
         self._render_channel_tabs()
         self.refresh_active_profile_ui()
@@ -1721,19 +1989,20 @@ class NakamichiMainWindow(QMainWindow):
         if loaded_count > 0 or skipped:
             summary = "\n".join(assigned_names)
             if skipped:
-                summary += ("\n\n⏭ Nepřiřazeno:\n" + "\n".join(skipped))
-            QMessageBox.information(self, "Hromadný import dokončen", f"Načteno {loaded_count} souborů:\n\n{summary}")
-            self.lbl_status.setText(f"✓ Hromadný import: Načteno {loaded_count} souborů.")
+                summary += ("\n\n" + _t("⏭ Nepřiřazeno:") + "\n" + "\n".join(skipped))
+            QMessageBox.information(self, _t("Hromadný import dokončen"),
+                                    _tf("Načteno {count} souborů:\n\n{summary}", count=loaded_count, summary=summary))
+            self.lbl_status.setText(_tf("✓ Hromadný import: Načteno {count} souborů.", count=loaded_count))
             self.lbl_status.setStyleSheet(f"color: {COLORS['ok']}; font-weight: bold;")
-            self._update_badge("● IMPORT OK", COLORS['ok'])
+            self._update_badge(_t("● IMPORT OK"), COLORS['ok'])
 
     def refresh_active_profile_ui(self):
         if not self.profiles:
             return
 
         prof = self.profiles[self.active_profile_idx]
-        self.lbl_channel_tag.setText(f"Aktivní: {prof.name}")
-        self.edit_file_path.setText(prof.file_path or "Zatím nenačten žádný soubor...")
+        self.lbl_channel_tag.setText(_tf("Aktivní: {name}", name=prof.name))
+        self.edit_file_path.setText(prof.file_path or _t("Zatím nenačten žádný soubor..."))
 
         filters = prof.filters
         self.table_filters.setRowCount(len(filters))
@@ -1759,7 +2028,7 @@ class NakamichiMainWindow(QMainWindow):
                 item_q.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 item_q.setFont(font_num)
 
-                item_status = QTableWidgetItem("Aktivní" if filt.get('enabled', True) else "Vypnuto")
+                item_status = QTableWidgetItem(_t("Aktivní") if filt.get('enabled', True) else _t("Vypnuto"))
                 item_status.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
 
                 self.table_filters.setItem(row_idx, 0, item_band)
@@ -1775,9 +2044,11 @@ class NakamichiMainWindow(QMainWindow):
             max_g = max(gains) if gains else 0
             min_g = min(gains) if gains else 0
 
-            self.lbl_stats.setText(f"Pásma: {len(filters)} | Rozsah: {min_f:.0f}–{max_f:.0f} Hz | Gain: {min_g:+.1f}/{max_g:+.1f} dB")
+            self.lbl_stats.setText(_tf("Pásma: {n} | Rozsah: {rf}–{rt} Hz | Gain: {lg}/{hg} dB",
+                                    n=len(filters), rf=f"{min_f:.0f}", rt=f"{max_f:.0f}",
+                                    lg=f"{min_g:+.1f}", hg=f"{max_g:+.1f}"))
         else:
-            self.lbl_stats.setText("Pásma: 0 | Rozsah: -- | Gain: --")
+            self.lbl_stats.setText(_t("Pásma: 0 | Rozsah: -- | Gain: --"))
 
         self.eq_widget.set_filters(filters)
         self.check_ready()
@@ -1804,11 +2075,17 @@ class NakamichiMainWindow(QMainWindow):
             if 'countdown_sec' in s:
                 self.spin_countdown.setValue(int(s['countdown_sec']))
             if 'order' in s:
-                self.combo_order.setCurrentText(str(s['order']))
+                ix = self.combo_order.findData(_normalize_order(s['order']))
+                if ix >= 0:
+                    self.combo_order.setCurrentIndex(ix)
             if 'tab_mode' in s:
-                self.combo_tab_mode.setCurrentText(str(s['tab_mode']))
+                ix = self.combo_tab_mode.findData(_normalize_tab_mode(s['tab_mode']))
+                if ix >= 0:
+                    self.combo_tab_mode.setCurrentIndex(ix)
             if 'clear_mode' in s:
-                self.combo_clear.setCurrentText(str(s['clear_mode']))
+                ix = self.combo_clear.findData(_normalize_clear(s['clear_mode']))
+                if ix >= 0:
+                    self.combo_clear.setCurrentIndex(ix)
             if 'use_comma' in s:
                 self.chk_comma.setChecked(bool(s['use_comma']))
             if 'enter_after' in s:
@@ -1823,7 +2100,7 @@ class NakamichiMainWindow(QMainWindow):
 
     def _check_pyautogui(self):
         if not PYAUTOGUI_AVAILABLE:
-            self.lbl_status.setText("UPOZORNĚNÍ: 'pyautogui' není nainstalován. Pro automatizaci: pip install pyautogui")
+            self.lbl_status.setText(_t("UPOZORNĚNÍ: 'pyautogui' není nainstalován. Pro automatizaci: pip install pyautogui"))
             self.lbl_status.setStyleSheet(f"color: {COLORS['warn']}; font-weight: bold;")
 
     def check_ready(self):
@@ -1838,7 +2115,7 @@ class NakamichiMainWindow(QMainWindow):
         if self.calibrated_points:
             p0, p3 = self.calibrated_points[0], self.calibrated_points[3]
             dx, dy = int(p3.x - p0.x), int(p3.y - p0.y)
-            self.lbl_calib_status.setText(f"✓ Zkalibrováno (ΔX:{dx}, ΔY:{dy})")
+            self.lbl_calib_status.setText(_tf("✓ Zkalibrováno (ΔX:{dx}, ΔY:{dy})", dx=dx, dy=dy))
             self.lbl_calib_status.setStyleSheet(f"color: {COLORS['ok']}; font-weight: bold; font-size: 10px;")
             for idx, pt in enumerate(self.calibrated_points):
                 self.step_widgets[idx].setText(f"[{int(pt.x)}, {int(pt.y)}]")
@@ -1846,12 +2123,14 @@ class NakamichiMainWindow(QMainWindow):
 
     def start_calibration(self):
         if not PYAUTOGUI_AVAILABLE:
-            QMessageBox.critical(self, "Chyba", "Knihovna 'pyautogui' není nainstalována.")
+            QMessageBox.critical(self, _t("Chyba"), _t("Knihovna 'pyautogui' není nainstalována."))
             return
 
         self.btn_calibrate.setEnabled(False)
         self.btn_start_active.setEnabled(False)
         self.btn_start_all.setEnabled(False)
+        if hasattr(self, 'combo_lang'):
+            self.combo_lang.setEnabled(False)
 
         max_f = self.spin_max_filters.value()
         if hasattr(self, 'step_tags') and len(self.step_tags) == 4:
@@ -1871,22 +2150,26 @@ class NakamichiMainWindow(QMainWindow):
     def _on_calib_countdown(self, msg: str, color_hex: str):
         self.lbl_status.setText(msg)
         self.lbl_status.setStyleSheet(f"color: {color_hex}; font-weight: bold;")
-        self._update_badge("● KALIBRACE", COLORS['warn'])
+        self._update_badge(_t("● KALIBRACE"), COLORS['warn'])
 
     def _on_calib_finished(self, points: List[Point]):
         self.calibrated_points = points
         self.save_config()
         self.btn_calibrate.setEnabled(True)
-        self.lbl_status.setText("✓ Kalibrace mřížky byla úspěšně uložena!")
+        if hasattr(self, 'combo_lang'):
+            self.combo_lang.setEnabled(True)
+        self.lbl_status.setText(_t("✓ Kalibrace mřížky byla úspěšně uložena!"))
         self.lbl_status.setStyleSheet(f"color: {COLORS['ok']}; font-weight: bold;")
-        self._update_badge("● ZKALIBROVÁNO", COLORS['ok'])
+        self._update_badge(_t("● ZKALIBROVÁNO"), COLORS['ok'])
         self.check_ready()
 
     def _on_calib_failed(self, err: str):
         self.btn_calibrate.setEnabled(True)
-        self.lbl_status.setText(f"Chyba při kalibraci: {err}")
+        if hasattr(self, 'combo_lang'):
+            self.combo_lang.setEnabled(True)
+        self.lbl_status.setText(_tf("Chyba při kalibraci: {err}", err=err))
         self.lbl_status.setStyleSheet(f"color: {COLORS['err']}; font-weight: bold;")
-        self._update_badge("● CHYBA KALIBRACE", COLORS['err'])
+        self._update_badge(_t("● CHYBA KALIBRACE"), COLORS['err'])
         self.check_ready()
 
     def start_automation_active(self):
@@ -1895,21 +2178,19 @@ class NakamichiMainWindow(QMainWindow):
     def start_automation_all(self):
         valid = [p for p in self.profiles if p.filters]
         if not valid:
-            QMessageBox.warning(self, "Upozornění", "Žádný profil nemá načtené filtry.")
+            QMessageBox.warning(self, _t("Upozornění"), _t("Žádný profil nemá načtené filtry."))
             return
 
-        reply = QMessageBox.question(
-            self, "Asistent zápisu všech kanálů",
-            f"Bude postupně zapsáno {len(valid)} kanálů:\n" +
-            "\n".join([f"• {p.name} ({len(p.filters)} filtrů)" for p in valid]) +
-            "\n\nMezi kanály budete vyzváni k přepnutí kanálu v Nakamichi DSP.\nChcete pokračovat?"
-        )
+        lines = "\n".join(_tf("• {name} ({n} filtrů)", name=p.name, n=len(p.filters)) for p in valid)
+        msg = _tf("Bude postupně zapsáno {count} kanálů:\n{lines}\n\nMezi kanály budete vyzváni k přepnutí kanálu v Nakamichi DSP.\nChcete pokračovat?",
+                  count=len(valid), lines=lines)
+        reply = QMessageBox.question(self, _t("Asistent zápisu všech kanálů"), msg)
         if reply == QMessageBox.StandardButton.Yes:
             self._run_macro_worker(valid, is_wizard=True)
 
     def _run_macro_worker(self, profiles_to_run: List[ChannelProfile], is_wizard: bool):
         if not PYAUTOGUI_AVAILABLE:
-            QMessageBox.critical(self, "Chyba", "Knihovna 'pyautogui' není nainstalována.")
+            QMessageBox.critical(self, _t("Chyba"), _t("Knihovna 'pyautogui' není nainstalována."))
             return
 
         # PŘIDÁNO: Validace max. počtu filtrů z verze dspskript_final
@@ -1918,26 +2199,27 @@ class NakamichiMainWindow(QMainWindow):
 
         if excess_profiles:
             names = ", ".join(excess_profiles)
-            reply = QMessageBox.question(
-                self, "Varování ohledně počtu filtrů",
-                f"Následující profily mají více načtených filtrů, než je nastavené maximum DSP ({max_f}):\n\n{names}\n\nChcete pokračovat s tím, že se pro tyto kanály zapíše pouze prvních {max_f} filtrů?"
-            )
+            msg = _tf("Následující profily mají více načtených filtrů, než je nastavené maximum DSP ({max_f}):\n\n{names}\n\nChcete pokračovat s tím, že se pro tyto kanály zapíše pouze prvních {max_f} filtrů?",
+                      max_f=max_f, names=names)
+            reply = QMessageBox.question(self, _t("Varování ohledně počtu filtrů"), msg)
             if reply != QMessageBox.StandardButton.Yes:
                 return
 
         self.btn_start_active.setEnabled(False)
         self.btn_start_all.setEnabled(False)
         self.btn_calibrate.setEnabled(False)
+        if hasattr(self, 'combo_lang'):
+            self.combo_lang.setEnabled(False)
         self.progressbar.setValue(0)
 
         mode = "mouse" if self.rb_mouse.isChecked() else "keyboard"
-        order = self.combo_order.currentText()
+        order = self.combo_order.currentData()
         delay_sec = max(0.01, self.spin_delay.value() / 1000.0)
         use_comma = self.chk_comma.isChecked()
-        clear_method = self.combo_clear.currentText()
+        clear_method = self.combo_clear.currentData()
         press_enter = self.chk_enter.isChecked()
         lock_axis = self.chk_lock_axis.isChecked()
-        tab_mode = self.combo_tab_mode.currentText()
+        tab_mode = self.combo_tab_mode.currentData()
 
         self.auto_worker = AutomationWorker(
             profiles=profiles_to_run,
@@ -1964,11 +2246,11 @@ class NakamichiMainWindow(QMainWindow):
         self.lbl_status.setText(msg)
         self.lbl_status.setStyleSheet(f"color: {color_hex}; font-weight: bold;")
         if color_hex == COLORS['err']:
-            self._update_badge("● ZAPISUJI", color_hex)
+            self._update_badge(_t("● ZAPISUJI"), color_hex)
         elif color_hex == COLORS['warn']:
-            self._update_badge("● PŘEPNĚTE KANÁL", color_hex)
+            self._update_badge(_t("● PŘEPNĚTE KANÁL"), color_hex)
         else:
-            self._update_badge("● BĚŽÍ", COLORS['accent'])
+            self._update_badge(_t("● BĚŽÍ"), COLORS['accent'])
 
     def _on_macro_progress(self, val: float):
         self.progressbar.setValue(int(val))
@@ -1977,16 +2259,34 @@ class NakamichiMainWindow(QMainWindow):
         self.lbl_status.setText(msg)
         self.lbl_status.setStyleSheet(f"color: {COLORS['ok']}; font-weight: bold;")
         self.btn_calibrate.setEnabled(True)
-        self._update_badge("● HOTOVO", COLORS['ok'])
+        if hasattr(self, 'combo_lang'):
+            self.combo_lang.setEnabled(True)
+        self._update_badge(_t("● HOTOVO"), COLORS['ok'])
         self.check_ready()
 
     def _on_macro_failed(self, err: str):
-        self.lbl_status.setText(f"⚠️ {err}")
+        self.lbl_status.setText(_tf("⚠️ {err}", err=err))
         self.lbl_status.setStyleSheet(f"color: {COLORS['err']}; font-weight: bold;")
-        QMessageBox.warning(self, "Přerušeno", err)
+        QMessageBox.warning(self, _t("Přerušeno"), err)
         self.btn_calibrate.setEnabled(True)
-        self._update_badge("● PŘERUŠENO", COLORS['err'])
+        if hasattr(self, 'combo_lang'):
+            self.combo_lang.setEnabled(True)
+        self._update_badge(_t("● PŘERUŠENO"), COLORS['err'])
         self.check_ready()
+
+    def _on_lang_changed(self, index: int):
+        global LANG, _MAIN_WINDOW
+        code = str(self.combo_lang.itemData(index) or '')
+        if code == LANG or code not in ("en", "cs"):
+            return
+        LANG = code
+        self.save_config()
+        old = self
+        new_win = NakamichiMainWindow()
+        _MAIN_WINDOW = new_win
+        new_win.show()
+        old.close()
+        old.deleteLater()
 
 
 def _is_admin() -> bool:
@@ -2003,6 +2303,9 @@ def _is_admin() -> bool:
 
 # Flag pro elevovanou kopii — chrání proti nekonečnému relaunchi (smyčce)
 _ADMIN_FLAG = "--admin-elevated"
+
+# Drží aktuální okno, aby ho Python neuklidil při rebuild po změně jazyka
+_MAIN_WINDOW = None
 
 
 def _relaunch_as_admin() -> bool:
@@ -2045,6 +2348,7 @@ def _relaunch_as_admin() -> bool:
 
 
 def main():
+    global _MAIN_WINDOW
     if _relaunch_as_admin():
         sys.exit(0)
     app = QApplication(sys.argv)
@@ -2055,6 +2359,7 @@ def main():
     app.setStyleSheet(QSS_STYLE)
     _apply_app_icon(app)
     window = NakamichiMainWindow()
+    _MAIN_WINDOW = window
     window.show()
     sys.exit(app.exec())
 
