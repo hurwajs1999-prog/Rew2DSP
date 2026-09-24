@@ -504,7 +504,9 @@ class AutomationWorker(QThread):
         try:
             total_channels = len(self.profiles)
             for c_idx, prof in enumerate(self.profiles):
-                for i in range(3, 0, -1):
+                # Při zápisu všech kanálů dáváme víc času na přepnutí kanálu v DSP (5 s)
+                countdown = 5 if self.is_wizard else 3
+                for i in range(countdown, 0, -1):
                     self.status_updated.emit(
                         f"⚠️ [{c_idx+1}/{total_channels}] {prof.name}\nPřepněte na tento kanál v Nakamichi DSP! Zápis za: {i} s",
                         C['warn']
