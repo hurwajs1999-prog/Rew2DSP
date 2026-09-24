@@ -1836,7 +1836,66 @@ class NakamichiMainWindow(QMainWindow):
         self.check_ready()
 
 
+def _is_admin() -> bool:
+    """Vrátí True, pokud proces běží s právy administrátora (jen Windows)."""
+    if sys.platform != "win32":
+        return True  # na jiných platformách se elevation neřeší
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        TOKEN_QUERY = 0x0008
+        TokenElevation = 20
+
+        class TOKEN_ELEVATION(ctypes.Structure):
+            _fields_ = [("TokenIsElevated", wintypes.DWORD)]
+
+        kernel32 = ctypes.windll.kernel32
+        advapi32 = ctypes.windll.advapi32
+        handle = wintypes.HANDLE()
+        if not advapi32.OpenProcessToken(kernel32.GetCurrentProcess(), TOKEN_QUERY, ctypes.byref(handle)):
+            return False
+        try:
+            elevation = TOKEN_ELEVATION()
+            returned = wintypes.DWORD()
+            if not advapi32.GetTokenInformation(handle, TokenElevation, ctypes.byref(elevation), ctypes.sizeof(elevation), ctypes.byref(returned)):
+                return False
+            return bool(elevation.TokenIsElevated)
+        finally:
+            kernel32.CloseHandle(handle)
+    except Exception:
+        return False
+
+
+def _relaunch_as_admin() -> bool:
+    """Pokud aplikace neběží jako admin, restartuje ji s právy (UAC prompt).
+
+    Vrátí True, pokud byl restart spuštěn → původní proces se má ukončit.
+    """
+    if sys.platform != "win32":
+        return False
+    if _is_admin():
+        return False
+    try:
+        import ctypes
+
+        if getattr(sys, "frozen", False):
+            target = sys.executable
+            params = " ".join(f'"{a}"' for a in sys.argv[1:])
+        else:
+            target = os.path.abspath(sys.argv[0])
+            params = " ".join(f'"{a}"' for a in sys.argv[1:])
+        result = ctypes.windll.shell32.ShellExecuteW(None, "runas", target, params, None, 1)
+        if result > 32:  # SE_ERR_* kódy jsou <= 32; >32 = úspěšné spuštění
+            return True
+    except Exception:
+        pass
+    return False  # uživatel zrušil UAC / chyba → pokračovat bez elevation
+
+
 def main():
+    if _relaunch_as_admin():
+        sys.exit(0)
     app = QApplication(sys.argv)
     try:
         app.setStyle("Fusion")
