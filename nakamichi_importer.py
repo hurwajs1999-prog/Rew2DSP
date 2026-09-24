@@ -247,7 +247,7 @@ def generate_keyboard_sequence(filters: List[Dict[str, any]], max_filters: int, 
     # v DSP zapsala špatně (hodnoty by se posunuly na nesprávné pozice).
     master_seq = []
 
-    if "Po sloupcích" in tab_mode:
+    if "Po řadách" in tab_mode or "Po sloupcích" in tab_mode:
         keys = ['freq', 'q', 'gain'] if "Q -> Gain" in order else ['freq', 'gain', 'q']
         for k in keys:
             for band_idx in range(max_filters):
@@ -1263,7 +1263,7 @@ class NakamichiMainWindow(QMainWindow):
         lbl_tab.setToolTip("Platí jen pro režim A (klávesnice) — pořadí procházení TAB")
         self.lbl_tab = lbl_tab
         self.combo_tab_mode = ComboPopup()
-        self.combo_tab_mode.addItems(["Po filtrech (F1->Q1->G1)", "Po sloupcích (Freq->Gain->Q)"])
+        self.combo_tab_mode.addItems(["Po filtrech (F1->Q1->G1)", "Po řadách (Freq1->Freq2->Freq3)"])
         self.combo_tab_mode.setMinimumWidth(250)
         self.combo_tab_mode.setToolTip("Platí jen pro režim A (klávesnice) — pořadí procházení TAB")
         # Výchozí režim = myš → TAB sekence se zatím nepoužívá (skill §5: disable)
