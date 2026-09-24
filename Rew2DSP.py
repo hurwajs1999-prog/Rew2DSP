@@ -984,7 +984,7 @@ class NakamichiMainWindow(QMainWindow):
         top_bar = QHBoxLayout()
         top_bar.setSpacing(8)
 
-        lbl_title = QLabel("🎛️ NAKAMICHI DSP — AUTO-EQ")
+        lbl_title = QLabel("🎛️ Rew2DSP")
         lbl_title.setObjectName("title")
         top_bar.addWidget(lbl_title)
 
