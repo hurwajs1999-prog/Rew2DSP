@@ -241,19 +241,31 @@ def calculate_mouse_grid(points: List[Point], filter_count: int, lock_axis: bool
     return grid
 
 def generate_keyboard_sequence(filters: List[Dict[str, any]], max_filters: int, order: str = "Frekvence -> Q -> Gain", tab_mode: str = "Po filtrech", use_comma: bool = False) -> List[str]:
-    active_filters = filters[:max_filters]
+    # DSP má VŽDY přesně max_filters pásem. Sekvence proto musí projet celou
+    # matici: chybějící pásma (méně načtených filtrů než max_filters) se doplní
+    # defaultními hodnotami freq=20, q=1, gain=0, jinak by se zbylá pásma
+    # v DSP zapsala špatně (hodnoty by se posunuly na nesprávné pozice).
     master_seq = []
 
     if "Po sloupcích" in tab_mode:
         keys = ['freq', 'q', 'gain'] if "Q -> Gain" in order else ['freq', 'gain', 'q']
         for k in keys:
-            for f in active_filters:
-                master_seq.append(format_val(f[k], use_comma))
+            for band_idx in range(max_filters):
+                if band_idx < len(filters):
+                    master_seq.append(format_val(filters[band_idx][k], use_comma))
+                else:
+                    master_seq.append(format_val({'freq': '20', 'q': '1', 'gain': '0'}[k], use_comma))
     else:
-        for f in active_filters:
-            val_freq = format_val(f['freq'], use_comma)
-            val_gain = format_val(f['gain'], use_comma)
-            val_q = format_val(f['q'], use_comma)
+        for band_idx in range(max_filters):
+            if band_idx < len(filters):
+                f = filters[band_idx]
+                val_freq = format_val(f['freq'], use_comma)
+                val_gain = format_val(f['gain'], use_comma)
+                val_q = format_val(f['q'], use_comma)
+            else:
+                val_freq = format_val('20', use_comma)
+                val_gain = format_val('0', use_comma)
+                val_q = format_val('1', use_comma)
             if "Q -> Gain" in order:
                 master_seq.extend([val_freq, val_q, val_gain])
             else:
