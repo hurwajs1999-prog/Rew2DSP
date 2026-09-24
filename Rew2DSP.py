@@ -11,6 +11,7 @@ import sys
 import json
 import math
 import time
+import unicodedata
 from typing import List, Dict, Tuple, Optional
 
 ### Bezpečný import PyAutoGUI
@@ -36,7 +37,7 @@ from PyQt6.QtWidgets import (
     QTableWidget, QTableWidgetItem, QHeaderView, QSpinBox, QComboBox,
     QCheckBox, QRadioButton, QButtonGroup, QProgressBar, QVBoxLayout,
     QHBoxLayout, QGridLayout, QFrame, QScrollArea, QStackedWidget, QFileDialog,
-    QMessageBox, QInputDialog, QSizePolicy
+    QMessageBox, QInputDialog, QSizePolicy, QDialog
 )
 from PyQt6.QtCore import (
     Qt, QThread, QSettings, QSize, pyqtSignal, QRectF, QPointF,
@@ -104,16 +105,18 @@ class Point:
 
 
 class ChannelProfile:
-    def __init__(self, name: str, file_path: str = "", filters: Optional[List[Dict[str, any]]] = None):
+    def __init__(self, name: str, file_path: str = "", filters: Optional[List[Dict[str, any]]] = None, tags: Optional[List[str]] = None):
         self.name = name
         self.file_path = file_path
         self.filters = filters or []
+        self.tags = [t.strip() for t in (tags or []) if t.strip()]
 
     def to_dict(self) -> Dict[str, any]:
         return {
             'name': self.name,
             'file_path': self.file_path,
-            'filters': self.filters
+            'filters': self.filters,
+            'tags': self.tags
         }
 
     @classmethod
@@ -121,8 +124,71 @@ class ChannelProfile:
         return cls(
             name=data.get('name', 'Nový kanál'),
             file_path=data.get('file_path', ''),
-            filters=data.get('filters', [])
+            filters=data.get('filters', []),
+            tags=data.get('tags', [])
         )
+
+
+def _norm_text(s: str) -> str:
+    """Malá písmena bez diakritiky — pro porovnávání názvů souborů a zkratek."""
+    return ''.join(
+        c for c in unicodedata.normalize('NFKD', (s or '').lower())
+        if not unicodedata.combining(c)
+    )
+
+
+def parse_tags(text: str) -> List[str]:
+    """Rozdělí vstup 'FLT, TW / flt tw' na seznam zkratek."""
+    return [t.strip() for t in re.split(r'[,;\s]+', text or '') if t.strip()]
+
+
+def match_batch_target(fname: str, profiles: List[ChannelProfile]) -> Optional[int]:
+    """Najde kanál pro hromadné načtení souboru. Priorita:
+
+    1. ZKRATKY kanálů — přesná slova v názvu souboru (nejdelší zkratka vyhrává,
+       takže 'FLT' předběhne 'FL'), case/diakritika se ignorují.
+    2. Pevné vzory (FL/FR/RL/RR/C/SW + české klíčové slovo v názvu kanálu).
+    3. Fallback — první kanál bez načtených filtrů.
+    """
+    fname_n = _norm_text(fname)
+
+    # 1) Zkratky kanálů (nejdelší shoda vyhrává)
+    best_idx, best_len = None, -1
+    for idx, prof in enumerate(profiles):
+        for tag in prof.tags:
+            tag_n = _norm_text(tag)
+            if not tag_n:
+                continue
+            # celé slovo: FLT sedne na "FLT_levy" i "FLT-levy", ne na "FLT2"
+            # (hranice jen z alfanumerických znaků — podtržítko není součást slova,
+            # na rozdíl od \w, který _ zahrnuje)
+            if re.search(r'(?<![A-Za-z0-9])' + re.escape(tag_n) + r'(?![A-Za-z0-9])', fname_n):
+                if len(tag_n) > best_len:
+                    best_idx, best_len = idx, len(tag_n)
+    if best_idx is not None:
+        return best_idx
+
+    # 2) Pevné vzory (původní logika, klíčová slova bez diakritiky)
+    patterns = [
+        (r'FL|front.*left|lev.*pred', "levy predni"),
+        (r'FR|front.*right|prav.*pred', "pravy predni"),
+        (r'RL|rear.*left|lev.*zad', "levy zadni"),
+        (r'RR|rear.*right|prav.*zad', "pravy zadni"),
+        (r'C|center|stred', "stredovy"),
+        (r'SW|sub|subwoofer', "subwoofer")
+    ]
+    for regex, keyw in patterns:
+        if re.search(regex, fname_n, re.IGNORECASE):
+            for idx, prof in enumerate(profiles):
+                if keyw in _norm_text(prof.name):
+                    return idx
+            break
+
+    # 3) Fallback: první kanál bez filtrů
+    for idx, prof in enumerate(profiles):
+        if not prof.filters:
+            return idx
+    return None
 
 ### =====================================================================
 ### ČISTÁ BYZNYS LOGIKA
@@ -855,6 +921,55 @@ class ComboPopup(QComboBox):
             popup.setStyleSheet(f"QFrame {{ background-color: {COLORS['surface']}; }}")
 
 
+class ChannelEditDialog(QDialog):
+    """Dialog pro přidání/úpravu kanálu: název + volitelné zkratky/aliasy.
+
+    Zkratky slouží hromadnému importu: soubor s 'FLT' v názvu se přiřadí
+    přesně na kanál se zkratkou FLT (přednostně před pevnými vzory).
+    Styl dědí z globálního QSS (QDialog, QLineEdit, btn_accent).
+    """
+
+    def __init__(self, parent=None, name: str = "", tags: Optional[List[str]] = None):
+        super().__init__(parent)
+        self.setWindowTitle("Kanál")
+        self.setModal(True)
+        self.setMinimumWidth(400)
+
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(20, 20, 20, 20)
+        lay.setSpacing(12)
+
+        lbl_name = QLabel("Název kanálu")
+        self.edit_name = QLineEdit(name)
+        self.edit_name.setPlaceholderText("např. Levý přední tweeter")
+        lay.addWidget(lbl_name)
+        lay.addWidget(self.edit_name)
+
+        lbl_tags = QLabel("Zkratky / aliasy pro hromadný import")
+        self.edit_tags = QLineEdit(", ".join(tags) if tags else "")
+        self.edit_tags.setPlaceholderText("např. FLT, TW — soubor s FLT v názvu se přiřadí sem")
+        lay.addWidget(lbl_tags)
+        lay.addWidget(self.edit_tags)
+
+        btns = QHBoxLayout()
+        btns.setContentsMargins(0, 8, 0, 0)
+        btns.addStretch(1)
+        btn_cancel = QPushButton("Zrušit")
+        btn_cancel.setMinimumWidth(96)
+        btn_cancel.clicked.connect(self.reject)
+        btn_ok = QPushButton("Uložit")
+        btn_ok.setObjectName("btn_accent")
+        btn_ok.setMinimumWidth(96)
+        btn_ok.setDefault(True)
+        btn_ok.clicked.connect(self.accept)
+        btns.addWidget(btn_cancel)
+        btns.addWidget(btn_ok)
+        lay.addLayout(btns)
+
+    def tags_value(self) -> List[str]:
+        return parse_tags(self.edit_tags.text())
+
+
 class NakamichiMainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -1047,6 +1162,12 @@ class NakamichiMainWindow(QMainWindow):
         btn_add_ch.setToolTip("Přidat nový kanál / profil")
         btn_add_ch.clicked.connect(self.add_new_channel)
         tabs_inner.addWidget(btn_add_ch)
+
+        btn_edit_ch = QPushButton("✏️ Upravit")
+        btn_edit_ch.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn_edit_ch.setToolTip("Upravit název / zkratky kanálu (zkratky řídí hromadný import)")
+        btn_edit_ch.clicked.connect(self.edit_current_channel)
+        tabs_inner.addWidget(btn_edit_ch)
 
         btn_del_ch = QPushButton("🗑 Smazat")
         btn_del_ch.setObjectName("btn_danger")
@@ -1507,13 +1628,32 @@ class NakamichiMainWindow(QMainWindow):
             self.save_config()
 
     def add_new_channel(self):
-        name, ok = QInputDialog.getText(self, "Nový kanál", "Zadejte název nového reproduktoru / profilu:")
-        if ok and name.strip():
-            self.profiles.append(ChannelProfile(name=name.strip()))
-            self.active_profile_idx = len(self.profiles) - 1
-            self._render_channel_tabs()
-            self.refresh_active_profile_ui()
-            self.save_config()
+        dlg = ChannelEditDialog(self)
+        if dlg.exec() != QDialog.DialogCode.Accepted:
+            return
+        name = dlg.edit_name.text().strip()
+        if not name:
+            return
+        self.profiles.append(ChannelProfile(name=name, tags=dlg.tags_value()))
+        self.active_profile_idx = len(self.profiles) - 1
+        self._render_channel_tabs()
+        self.refresh_active_profile_ui()
+        self.save_config()
+
+    def edit_current_channel(self):
+        idx = self.active_profile_idx
+        prof = self.profiles[idx]
+        dlg = ChannelEditDialog(self, name=prof.name, tags=prof.tags)
+        if dlg.exec() != QDialog.DialogCode.Accepted:
+            return
+        name = dlg.edit_name.text().strip()
+        if not name:
+            return
+        prof.name = name
+        prof.tags = dlg.tags_value()
+        self._render_channel_tabs()
+        self.refresh_active_profile_ui()
+        self.save_config()
 
     def delete_current_channel(self):
         if len(self.profiles) <= 1:
@@ -1560,45 +1700,29 @@ class NakamichiMainWindow(QMainWindow):
 
         loaded_count = 0
         assigned_names = []
-        patterns = [
-            (r'FL|front.*left|lev.*pred', "Levý přední"),
-            (r'FR|front.*right|prav.*pred', "Pravý přední"),
-            (r'RL|rear.*left|lev.*zad', "Levý zadní"),
-            (r'RR|rear.*right|prav.*zad', "Pravý zadní"),
-            (r'C|center|stred', "Středový"),
-            (r'SW|sub|subwoofer', "Subwoofer")
-        ]
+        skipped = []
 
         for filepath in paths:
-            fname = os.path.basename(filepath).lower()
-            matched_idx = None
+            matched_idx = match_batch_target(os.path.basename(filepath), self.profiles)
 
-            for regex, keyw in patterns:
-                if re.search(regex, fname, re.IGNORECASE):
-                    for idx, prof in enumerate(self.profiles):
-                        if keyw.lower() in prof.name.lower():
-                            matched_idx = idx
-                            break
-                    break
-
-            if matched_idx is None:
-                for idx, prof in enumerate(self.profiles):
-                    if not prof.filters:
-                        matched_idx = idx
-                        break
-
-            if matched_idx is not None and matched_idx < len(self.profiles):
+            if matched_idx is not None:
                 if self._load_file_into_profile(matched_idx, filepath):
                     loaded_count += 1
                     assigned_names.append(f"• {os.path.basename(filepath)} ➔ {self.profiles[matched_idx].name}")
+                else:
+                    skipped.append(f"• {os.path.basename(filepath)} — v souboru nebyly nalezeny filtry")
+            else:
+                skipped.append(f"• {os.path.basename(filepath)} — není volný kanál")
 
         self._render_channel_tabs()
         self.refresh_active_profile_ui()
         self.save_config()
 
-        if loaded_count > 0:
+        if loaded_count > 0 or skipped:
             summary = "\n".join(assigned_names)
-            QMessageBox.information(self, "Hromadný import dokončen", f"Úspěšně načteno {loaded_count} souborů:\n\n{summary}")
+            if skipped:
+                summary += ("\n\n⏭ Nepřiřazeno:\n" + "\n".join(skipped))
+            QMessageBox.information(self, "Hromadný import dokončen", f"Načteno {loaded_count} souborů:\n\n{summary}")
             self.lbl_status.setText(f"✓ Hromadný import: Načteno {loaded_count} souborů.")
             self.lbl_status.setStyleSheet(f"color: {COLORS['ok']}; font-weight: bold;")
             self._update_badge("● IMPORT OK", COLORS['ok'])
