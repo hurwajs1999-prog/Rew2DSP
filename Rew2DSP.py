@@ -1,6 +1,7 @@
 ### """ Rew2DSP (PyQt6 Edition)
-# Profesionální, moderní a čisté grafické rozhraní v PyQt6 pro správu multi-kanálových profilů
-# s integrovanou logikou z dspskript_final (hlídání max. filtrů, volby TABu a skrývání vizuálů).
+# Professional, modern and clean PyQt6 GUI for managing multi-channel profiles
+# with the core logic inherited from dspskript_final (max-filter cap, TAB order,
+# hiding of irrelevant widgets).
 ###
 # UI/UX: "Studio" theme — dark surface palette, two-view tabs (Import/Export), card-based
 # content areas, pill channel tabs, consistent widget states, live status feedback.
@@ -14,7 +15,7 @@ import time
 import unicodedata
 from typing import List, Dict, Tuple, Optional
 
-### Bezpečný import PyAutoGUI
+### Safe pyautogui import
 try:
     import pyautogui
     pyautogui.FAILSAFE = True
@@ -23,7 +24,7 @@ except ImportError:
     pyautogui = None
     PYAUTOGUI_AVAILABLE = False
 
-### Zvuková odezva
+### Sound feedback
 try:
     import winsound
     BEEP_AVAILABLE = True
@@ -31,7 +32,7 @@ except ImportError:
     winsound = None
     BEEP_AVAILABLE = False
 
-### PyQt6 importy
+### PyQt6 imports
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QLabel, QPushButton, QLineEdit,
     QTableWidget, QTableWidgetItem, QHeaderView, QSpinBox, QComboBox,
@@ -49,30 +50,30 @@ from PyQt6.QtGui import (
 )
 
 ### =====================================================================
-### TÉMA (CENTRALIZOVANÁ PALETA — JEDEN ZDROJ PRAVDY)
+### THEME (CENTRALIZED PALETTE — SINGLE SOURCE OF TRUTH)
 ### =====================================================================
 COLORS = {
-    'ink':          '#0b0f19',   # nejtmavší inkoust (text na accent plochách)
-    'deep':         '#0b1120',   # plátno / pozadí grafu
-    'surface':      '#151c2c',   # hlavní okno, dialogy
-    'elevated':     '#1b253b',   # karty, hlavičky
-    'elevated_2':   '#1e293b',   # hover plochy, neaktivní tab
-    'border':       '#2a3754',   # rámečky vstupů
-    'border_hover': '#3c4f79',   # rámeček při hover na kartě
-    'grid':         '#1e293b',   # mřížka grafu
-    'text':         '#f8fafc',   # primární text
-    'body':         '#cbd5e1',   # běžný text
-    'muted':        '#94a3b8',   # sekundární text
+    'ink':          '#0b0f19',   # darkest ink (text on accent surfaces)
+    'deep':         '#0b1120',   # canvas / graph background
+    'surface':      '#151c2c',   # main window, dialogs
+    'elevated':     '#1b253b',   # cards, headers
+    'elevated_2':   '#1e293b',   # hover surfaces, inactive tab
+    'border':       '#2a3754',   # input borders
+    'border_hover': '#3c4f79',   # border on card hover
+    'grid':         '#1e293b',   # graph grid
+    'text':         '#f8fafc',   # primary text
+    'body':         '#cbd5e1',   # regular text
+    'muted':        '#94a3b8',   # secondary text
     'dim':          '#64748b',   # disabled text
-    'accent':       '#38bdf8',   # primární akcent (sky)
+    'accent':       '#38bdf8',   # primary accent (sky)
     'accent_hover': '#0284c7',   # accent hover
-    'blue':         '#2563eb',   # výběr / odkazy
-    'ok':           '#10b981',   # úspěch
-    'ok_hover':     '#059669',   # úspěch hover
-    'warn':         '#fbbf24',   # pozor / čekání
-    'err':          '#f87171',   # chyba / zápis
-    'purple':       '#8b5cf6',   # sekundární akcent
-    'purple_hover': '#7c3aed',   # sekundární akcent hover
+    'blue':         '#2563eb',   # selection / links
+    'ok':           '#10b981',   # success
+    'ok_hover':     '#059669',   # success hover
+    'warn':         '#fbbf24',   # warning / waiting
+    'err':          '#f87171',   # error / writing
+    'purple':       '#8b5cf6',   # secondary accent
+    'purple_hover': '#7c3aed',   # secondary accent hover
 }
 
 def play_sound_beep(freq: int = 1500, duration_ms: int = 200) -> None:
@@ -89,12 +90,12 @@ def play_sound_beep(freq: int = 1500, duration_ms: int = 200) -> None:
         pass
 
 ### =====================================================================
-### JAZYKOVÁ PODPORA (CZ = zdrojový text, EN = překlad; výchozí: EN)
+### LANGUAGE SUPPORT (CZ = source text, EN = translation; default: EN)
 ### =====================================================================
 LANG = "en"
 
 STRINGS = {
-    # ---- horní lišta / stav ----
+    # ---- top bar / status ----
     "● PŘIPRAVENO": "● READY",
     "● IMPORT OK": "● IMPORT OK",
     "● KALIBRACE": "● CALIBRATING",
@@ -107,7 +108,7 @@ STRINGS = {
     "● PŘERUŠENO": "● INTERRUPTED",
     "Jazyk rozhraní (čeština / angličtina)": "Interface language (Czech / English)",
 
-    # ---- lišta kanálů ----
+    # ---- channel bar ----
     "KANÁL:": "CHANNEL:",
     "Vyberte reproduktor / kanál, se kterým pracujete": "Select the speaker / channel you are working with",
     "＋ Přidat": "＋ Add",
@@ -121,7 +122,7 @@ STRINGS = {
     "Smazat kanál": "Delete channel",
     "Opravdu chcete smazat kanál '{name}'?": "Really delete channel '{name}'?",
 
-    # ---- výchozí kanály ----
+    # ---- default channels ----
     "🚗 Levý přední (FL)": "🚗 Left Front (FL)",
     "🚗 Pravý přední (FR)": "🚗 Right Front (FR)",
     "🔊 Levý zadní (RL)": "🔊 Left Rear (RL)",
@@ -129,13 +130,13 @@ STRINGS = {
     "📢 Středový (Center)": "📢 Center (Center)",
     "🔊 Subwoofer (SW)": "🔊 Subwoofer (SW)",
 
-    # ---- přepínač pohledů ----
+    # ---- view switch ----
     "📥 Import a analýza": "📥 Import & analysis",
     "Import REW souborů, grafy EQ křivek a tabulka pásem kanálů  [Ctrl+1]": "Import REW files, EQ curve graphs and channel band table  [Ctrl+1]",
     "📤 Export do DSP": "📤 Export to DSP",
     "Vše pro zápis filtrů do DSP softwaru  [Ctrl+2]": "Everything for writing filters into the DSP software  [Ctrl+2]",
 
-    # ---- karta 1: soubor ----
+    # ---- card 1: file ----
     "📁 REW SOUBOR PRO KANÁL": "📁 REW FILE FOR CHANNEL",
     "Aktivní kanál": "Active channel",
     "Aktivní: {name}": "Active: {name}",
@@ -154,11 +155,11 @@ STRINGS = {
     "• {file} — v souboru nebyly nalezeny filtry": "• {file} — no filters found in the file",
     "• {file} — není volný kanál": "• {file} — no free channel",
 
-    # ---- karta 2: graf ----
+    # ---- card 2: graph ----
     "📈 FREKVENČNÍ ODEZVA EKVALIZÉRU (EQ CURVE)": "📈 EQUALIZER FREQUENCY RESPONSE (EQ CURVE)",
     "20 Hz – 20 kHz | Logaritmická osa": "20 Hz – 20 kHz | Logarithmic axis",
 
-    # ---- karta 3: tabulka ----
+    # ---- card 3: table ----
     "🎚️ PÁSMA EKVALIZÉRU A STATISTIKY": "🎚️ EQ BANDS & STATISTICS",
     "Pásma: 0 | Rozsah: -- | Gain: --": "Bands: 0 | Range: -- | Gain: --",
     "Pásma: {n} | Rozsah: {rf}–{rt} Hz | Gain: {lg}/{hg} dB": "Bands: {n} | Range: {rf}–{rt} Hz | Gain: {lg}/{hg} dB",
@@ -170,7 +171,7 @@ STRINGS = {
     "Aktivní": "Active",
     "Vypnuto": "Disabled",
 
-    # ---- karta 4: DSP ----
+    # ---- card 4: DSP ----
     "⚙️ PARAMETRY DSP HARDWARE": "⚙️ DSP HARDWARE PARAMETERS",
     "Max. počet filtrů (1–31):": "Max. number of filters (1–31):",
     "Pořadí zadávání:": "Entry order:",
@@ -178,7 +179,7 @@ STRINGS = {
     "Frekvence -> Q -> Gain": "Frequency -> Q -> Gain",
     "Frekvence -> Gain -> Q": "Frequency -> Gain -> Q",
 
-    # ---- karta 5: režim a kalibrace ----
+    # ---- card 5: mode & calibration ----
     "🎯 ZPŮSOB ZÁPISU & KALIBRACE": "🎯 WRITE METHOD & CALIBRATION",
     "Nekalibrováno": "Not calibrated",
     "🖱️ Režim B: Myš (Fyzické klikání) — DOPORUČENO": "🖱️ Mode B: Mouse (Physical clicking) — RECOMMENDED",
@@ -197,7 +198,7 @@ STRINGS = {
     "🎯 Spustit kalibraci myši (4 body)": "🎯 Run mouse calibration (4 points)",
     "✓ Zkalibrováno (ΔX:{dx}, ΔY:{dy})": "✓ Calibrated (ΔX:{dx}, ΔY:{dy})",
 
-    # ---- karta 6: spuštění ----
+    # ---- card 6: run ----
     "🚀 SPUŠTĚNÍ AUTOMATIZACE": "🚀 RUN AUTOMATION",
     "▶ ZAPSAT AKTIVNÍ PROFIL": "▶ WRITE ACTIVE PROFILE",
     "🎛️ ASISTENT: VŠECHNY": "🎛️ WIZARD: ALL",
@@ -208,7 +209,7 @@ STRINGS = {
     "Asistent zápisu všech kanálů": "Write wizard for all channels",
     "Varování ohledně počtu filtrů": "Filter count warning",
 
-    # ---- kalibrace ----
+    # ---- calibration ----
     "1. FREKVENCE 1. PÁSMA": "1. FREQUENCY OF 1ST BAND",
     "Najeďte na políčko Frekvence u 1. EQ pásma.\nNehýbejte myší, dokud nezapípá!": "Hover over the Frequency field of the 1st EQ band.\nDon't move the mouse until it beeps!",
     "2. Q (ŠÍŘKA) 1. PÁSMA": "2. Q (WIDTH) OF 1ST BAND",
@@ -223,7 +224,7 @@ STRINGS = {
     "✓ Kalibrace mřížky byla úspěšně uložena!": "✓ Grid calibration was saved successfully!",
     "Chyba při kalibraci: {err}": "Calibration error: {err}",
 
-    # ---- zápis ----
+    # ---- writing ----
     "⚠️ [{where}] {name}\nPřepněte na tento kanál v Nakamichi DSP! Zápis za: {sec} s": "⚠️ [{where}] {name}\nSwitch to this channel in Nakamichi DSP! Writing in: {sec} s",
     "🔴 ZAPISUJI [{where}]: {name}...": "🔴 WRITING [{where}]: {name}...",
     "[{where}] {name} | Pásmo {band}/{total}: Fc={f} Hz, Q={q}, Gain={g} dB": "[{where}] {name} | Band {band}/{total}: Fc={f} Hz, Q={q}, Gain={g} dB",
@@ -233,17 +234,17 @@ STRINGS = {
     "⚠️ {err}": "⚠️ {err}",
     "Přerušeno": "Interrupted",
 
-    # ---- hromadný import: wizard ----
+    # ---- bulk import: wizard ----
     "Bude postupně zapsáno {count} kanálů:\n{lines}\n\nMezi kanály budete vyzváni k přepnutí kanálu v Nakamichi DSP.\nChcete pokračovat?": "{count} channels will be written one after another:\n{lines}\n\nBetween channels you will be asked to switch the channel in Nakamichi DSP.\nContinue?",
     "• {name} ({n} filtrů)": "• {name} ({n} filters)",
     "Následující profily mají více načtených filtrů, než je nastavené maximum DSP ({max_f}):\n\n{names}\n\nChcete pokračovat s tím, že se pro tyto kanály zapíše pouze prvních {max_f} filtrů?": "The following profiles have more filters loaded than the DSP maximum ({max_f}):\n\n{names}\n\nContinue writing only the first {max_f} filters for these channels?",
 
-    # ---- chyby ----
+    # ---- errors ----
     "Chyba": "Error",
     "Knihovna 'pyautogui' není nainstalována.": "The 'pyautogui' library is not installed.",
     "UPOZORNĚNÍ: 'pyautogui' není nainstalován. Pro automatizaci: pip install pyautogui": "WARNING: 'pyautogui' is not installed. For automation: pip install pyautogui",
 
-    # ---- dialog kanálu ----
+    # ---- channel dialog ----
     "Kanál": "Channel",
     "Název kanálu": "Channel name",
     "např. Levý přední tweeter": "e.g. Left front tweeter",
@@ -255,21 +256,21 @@ STRINGS = {
 
 
 def set_language(code: str) -> None:
-    """Přepne jazyk (\"en\" / \"cs\"). Výchozí jazyk je angličtina."""
+    """Switches the language (\"en\" / \"cs\"). The default language is English."""
     global LANG
     if code in ("en", "cs"):
         LANG = code
 
 
 def _t(text: str) -> str:
-    """Přeloží zdrojový (český) text do aktuálního jazyka."""
+    """Translates the source (Czech) text into the current language."""
     if LANG == "en":
         return STRINGS.get(text, text)
     return text
 
 
 def _tf(template: str, *args, **kwargs) -> str:
-    """Přeloží šablonu a aplikuje .format(*args, **kwargs)."""
+    """Translates the template and applies .format(*args, **kwargs)."""
     s = _t(template)
     if args or kwargs:
         try:
@@ -279,7 +280,7 @@ def _tf(template: str, *args, **kwargs) -> str:
     return s
 
 
-# Kanonické kódy combo boxů — logika už nesmí záviset na přeloženém textu.
+# Canonical combo box codes — logic must never depend on translated text.
 _NORM_ORDER = {
     'freq_q_gain': 'freq_q_gain',
     'freq_gain_q': 'freq_gain_q',
@@ -296,8 +297,8 @@ _NORM_TAB_MODE = {
     'By filters (F1->Q1->G1)': 'filters',
     'Po řadách (Freq1->Freq2->Freq3)': 'rows',
     'By rows (Freq1->Freq2->Freq3)': 'rows',
-    'Po sloupcích': 'rows',                 # starší název (testy / staré configy)
-    'Po sloupcích (Freq->Gain->Q)': 'rows',  # starší název
+    'Po sloupcích': 'rows',                 # legacy name (tests / old configs)
+    'Po sloupcích (Freq->Gain->Q)': 'rows',  # legacy name
 }
 
 _NORM_CLEAR = {
@@ -367,7 +368,7 @@ class ChannelProfile:
 
 
 def _norm_text(s: str) -> str:
-    """Malá písmena bez diakritiky — pro porovnávání názvů souborů a zkratek."""
+    """Lower-case without diacritics — for comparing file names and tags."""
     return ''.join(
         c for c in unicodedata.normalize('NFKD', (s or '').lower())
         if not unicodedata.combining(c)
@@ -375,37 +376,37 @@ def _norm_text(s: str) -> str:
 
 
 def parse_tags(text: str) -> List[str]:
-    """Rozdělí vstup 'FLT, TW / flt tw' na seznam zkratek."""
+    """Splits the input 'FLT, TW / flt tw' into a list of tags."""
     return [t.strip() for t in re.split(r'[,;\s]+', text or '') if t.strip()]
 
 
 def match_batch_target(fname: str, profiles: List[ChannelProfile]) -> Optional[int]:
-    """Najde kanál pro hromadné načtení souboru. Priorita:
+    """Finds the channel for a bulk-loaded file. Priority:
 
-    1. ZKRATKY kanálů — přesná slova v názvu souboru (nejdelší zkratka vyhrává,
-       takže 'FLT' předběhne 'FL'), case/diakritika se ignorují.
-    2. Pevné vzory (FL/FR/RL/RR/C/SW + české klíčové slovo v názvu kanálu).
-    3. Fallback — první kanál bez načtených filtrů.
+    1. CHANNEL TAGS — whole words in the file name (the longest tag wins,
+       so 'FLT' beats 'FL'); case and diacritics are ignored.
+    2. Fixed patterns (FL/FR/RL/RR/C/SW + a Czech keyword in the channel name).
+    3. Fallback — the first channel without any loaded filters.
     """
     fname_n = _norm_text(fname)
 
-    # 1) Zkratky kanálů (nejdelší shoda vyhrává)
+    # 1) Channel tags (longest match wins)
     best_idx, best_len = None, -1
     for idx, prof in enumerate(profiles):
         for tag in prof.tags:
             tag_n = _norm_text(tag)
             if not tag_n:
                 continue
-            # celé slovo: FLT sedne na "FLT_levy" i "FLT-levy", ne na "FLT2"
-            # (hranice jen z alfanumerických znaků — podtržítko není součást slova,
-            # na rozdíl od \w, který _ zahrnuje)
+            # whole word: FLT matches "FLT_levy" and "FLT-levy" but not "FLT2"
+            # (boundaries are alphanumeric only — underscore is not part of a
+            # word, unlike \w which includes _)
             if re.search(r'(?<![A-Za-z0-9])' + re.escape(tag_n) + r'(?![A-Za-z0-9])', fname_n):
                 if len(tag_n) > best_len:
                     best_idx, best_len = idx, len(tag_n)
     if best_idx is not None:
         return best_idx
 
-    # 2) Pevné vzory (původní logika; klíčová slova česky i anglicky)
+    # 2) Fixed patterns (original logic; keywords in Czech and English)
     patterns = [
         (r'FL|front.*left|lev.*pred', ("levy predni", "left front", "front left")),
         (r'FR|front.*right|prav.*pred', ("pravy predni", "right front", "front right")),
@@ -422,14 +423,14 @@ def match_batch_target(fname: str, profiles: List[ChannelProfile]) -> Optional[i
                     return idx
             break
 
-    # 3) Fallback: první kanál bez filtrů
+    # 3) Fallback: first channel without filters
     for idx, prof in enumerate(profiles):
         if not prof.filters:
             return idx
     return None
 
 ### =====================================================================
-### ČISTÁ BYZNYS LOGIKA
+### PURE BUSINESS LOGIC
 ### =====================================================================
 def parse_rew_text(content: str) -> List[Dict[str, any]]:
     filters = []
@@ -518,11 +519,12 @@ def calculate_mouse_grid(points: List[Point], filter_count: int, lock_axis: bool
 
     p_f1, p_q1, p_g1, p_flast = points[0], points[1], points[2], points[3]
 
-    # Rozteč pásem se počítá z PRVNÍHO a POSLEDNÍHO pásma (F1..F_last), kde
-    # F_last je frekvence pásma č. max_filters. Starší přístup (F1..F2 = rozteč
-    # pásma 1 a 2) se lineárně sčítal: chyba kliknutí epsilon na pásmo 31 činila
-    # 30*epsilon. Při rozpětí přes celý řádek se chyba šíří jen v rozsahu okolo
-    # jednoho kroku — maximální odchylka je ~epsilon, ne 30*epsilon.
+    # The band step is derived from the FIRST and LAST band (F1..F_last), where
+    # F_last is the frequency of band no. max_filters. The older approach (F1..F2
+    # = spacing of bands 1 and 2) accumulated linearly: a click error of epsilon
+    # per band amounted to 30*epsilon by band 31. With the span covering the whole
+    # row the error only spreads around a single step — the worst-case deviation
+    # is ~epsilon, not 30*epsilon.
     span = max(2, (max_filters or filter_count))
     vec_band_x = (p_flast.x - p_f1.x) / (span - 1)
     vec_band_y = (p_flast.y - p_f1.y) / (span - 1)
@@ -552,10 +554,11 @@ def calculate_mouse_grid(points: List[Point], filter_count: int, lock_axis: bool
     return grid
 
 def generate_keyboard_sequence(filters: List[Dict[str, any]], max_filters: int, order: str = "Frekvence -> Q -> Gain", tab_mode: str = "Po filtrech", use_comma: bool = False) -> List[str]:
-    # DSP má VŽDY přesně max_filters pásem. Sekvence proto musí projet celou
-    # matici: chybějící pásma (méně načtených filtrů než max_filters) se doplní
-    # defaultními hodnotami freq=20, q=1, gain=0, jinak by se zbylá pásma
-    # v DSP zapsala špatně (hodnoty by se posunuly na nesprávné pozice).
+    # The DSP ALWAYS has exactly max_filters bands. The sequence must therefore
+    # walk the whole matrix: missing bands (fewer loaded filters than max_filters)
+    # are padded with the default values freq=20, q=1, gain=0, otherwise the
+    # remaining bands would be written to the DSP incorrectly (values would shift
+    # to the wrong positions).
     order = _normalize_order(order)
     tab_mode = _normalize_tab_mode(tab_mode)
     is_rows = (tab_mode == 'rows')
@@ -589,7 +592,7 @@ def generate_keyboard_sequence(filters: List[Dict[str, any]], max_filters: int, 
     return master_seq
 
 ### =====================================================================
-### INTERAKTIVNÍ VEKTOROVÝ GRAF (QPAINTER EQ CURVE WIDGET)
+### INTERACTIVE VECTOR GRAPH (QPAINTER EQ CURVE WIDGET)
 ### =====================================================================
 class EQCurveWidget(QWidget):
     def __init__(self, parent=None):
@@ -613,7 +616,7 @@ class EQCurveWidget(QWidget):
         h = self.height()
         radius = 10.0
 
-        # Zaoblené pozadí s oříznutým kreslícím plátnem
+        # Rounded background with a clipped paint canvas
         bg_path = QPainterPath()
         bg_path.addRoundedRect(QRectF(0.5, 0.5, w - 1, h - 1), radius, radius)
         painter.fillPath(bg_path, QColor(C['deep']))
@@ -650,7 +653,7 @@ class EQCurveWidget(QWidget):
             return pad_top + ((db_max - clamped) / db_range) * plot_h
 
         db_lines = [12, 6, 0, -6, -12, -18]
-        # Osa nese čísla → monospace pro přesné zarovnání (skill §3)
+        # The axis carries numbers → monospace for precise alignment (skill §3)
         font_axis = QFont("Consolas", 8, QFont.Weight.Bold)
         font_axis.setStyleHint(QFont.StyleHint.Monospace)
         painter.setFont(font_axis)
@@ -734,7 +737,7 @@ class EQCurveWidget(QWidget):
                 painter.setBrush(QBrush(accent_c))
                 painter.drawEllipse(QPointF(fx, fy), 4.5, 4.5)
 
-                # Popisky čísel pásem nesmějí překrývat sousedy (husté pásmo u výšek)
+                # Band number labels must not overlap their neighbours (dense bands in the highs)
                 if last_label_x is None or abs(fx - last_label_x) >= 26.0:
                     offset_y = -13 if g >= 0 else 7
                     painter.setPen(accent_c)
@@ -745,14 +748,14 @@ class EQCurveWidget(QWidget):
 
         painter.restore()
 
-        # Jemný rámeček grafu
+        # Subtle frame around the graph
         painter.setPen(QPen(QColor(C['border']), 1))
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawRoundedRect(QRectF(0.5, 0.5, w - 1, h - 1), radius, radius)
 
 
 ### =====================================================================
-### PRACOVNÍ VLÁKNA (QTHREAD PRO BEZPEČNOU AUTOMATIZACI A KALIBRACI)
+### WORKER THREADS (QTHREAD FOR SAFE AUTOMATION AND CALIBRATION)
 ### =====================================================================
 class CalibrationWorker(QThread):
     step_updated = pyqtSignal(int, str, str)
@@ -828,7 +831,7 @@ class AutomationWorker(QThread):
             total_channels = len(self.profiles)
             for c_idx, prof in enumerate(self.profiles):
                 where = f"{c_idx + 1}/{total_channels}"
-                # Uživatelsky nastavitelná prodleva (3-10 s) před zápisem kanálu
+                # User-configurable delay (3-10 s) before each channel is written
                 countdown = self.countdown_sec
                 for i in range(countdown, 0, -1):
                     self.status_updated.emit(
@@ -843,10 +846,11 @@ class AutomationWorker(QThread):
                 active_filters = prof.filters[:self.max_filters]
                 total_bands = len(active_filters)
 
-                # REŽIM MYŠ
+                # MOUSE MODE
                 if self.mode == "mouse":
-                    # max_filters = počet pásem v DSP tabulce: rozteč se počítá
-                    # z prvního a posledního pásma, ne z rozestupu pásma 1 a 2.
+                    # max_filters = number of bands in the DSP table: the spacing
+                    # is derived from the first and last band, not from the gap
+                    # between bands 1 and 2.
                     grid_coords = calculate_mouse_grid(self.calib_points, total_bands, self.lock_axis, self.max_filters)
                     for b_idx, filt in enumerate(active_filters):
                         coords = grid_coords[b_idx]
@@ -892,7 +896,7 @@ class AutomationWorker(QThread):
                         prog = ((c_idx + (b_idx + 1) / total_bands) / total_channels) * 100.0
                         self.progress_updated.emit(prog)
 
-                # REŽIM KLÁVESNICE
+                # KEYBOARD MODE
                 else:
                     seq = generate_keyboard_sequence(prof.filters, self.max_filters, self.order, self.tab_mode, self.use_comma)
                     for s_idx, val in enumerate(seq):
@@ -921,7 +925,7 @@ class AutomationWorker(QThread):
 
 
 ### =====================================================================
-### STYLOVÝ LIST (JEDEN ZDROJ PRAVDY — BUILDOVÁN Z PALETY)
+### STYLESHEET (SINGLE SOURCE OF TRUTH — BUILT FROM THE PALETTE)
 ### =====================================================================
 def build_stylesheet() -> str:
     C = COLORS
@@ -1148,15 +1152,16 @@ QToolTip {{
 QSS_STYLE = build_stylesheet()
 
 ### =====================================================================
-### HLAVNÍ OKNO APLIKACE (PYQT6 MODERN UI)
+### MAIN APPLICATION WINDOW (PYQT6 MODERN UI)
 ### =====================================================================
 class ComboPopup(QComboBox):
-    """QComboBox s tmavým rozbalovacím seznamem.
+    """QComboBox with a dark dropdown list.
 
-    Bez úprav si Qt (Fusion) kolem seznamu kreslí vlastní světlý "menu" rám,
-    který v tmavém tématu vypadá jako bílý pruh. Po otevření popup nazbarvíme
-    barvou surface — pozor, v CSS rámu NESMÍ být klíč ``border`` (způsobuje
-    světlý pruh uvnitř seznamu), stačí samotné ``background-color``.
+    Without a fix, Qt (Fusion) draws its own light "menu" frame around the list,
+    which shows up as a white stripe in a dark theme. After the popup opens we
+    recolor it with the surface color — note the CSS frame must NOT contain the
+    ``border`` property (it causes a light stripe inside the list), a plain
+    ``background-color`` is enough.
     """
 
     def showPopup(self):
@@ -1168,11 +1173,11 @@ class ComboPopup(QComboBox):
 
 
 class ChannelEditDialog(QDialog):
-    """Dialog pro přidání/úpravu kanálu: název + volitelné zkratky/aliasy.
+    """Dialog for adding/editing a channel: name + optional tags/aliases.
 
-    Zkratky slouží hromadnému importu: soubor s 'FLT' v názvu se přiřadí
-    přesně na kanál se zkratkou FLT (přednostně před pevnými vzory).
-    Styl dědí z globálního QSS (QDialog, QLineEdit, btn_accent).
+    Tags drive the bulk import: a file containing 'FLT' in its name is assigned
+    exactly to the channel tagged FLT (with priority over the fixed patterns).
+    Styling is inherited from the global QSS (QDialog, QLineEdit, btn_accent).
     """
 
     def __init__(self, parent=None, name: str = "", tags: Optional[List[str]] = None):
@@ -1242,10 +1247,10 @@ class NakamichiMainWindow(QMainWindow):
 
     def _init_window_state(self):
         self._settings = QSettings("Studio", "NakamichiDSP")
-        # Velikost okna podle pohledu: import = široký graf, export = úzký sloupec
+        # Window size per view: import = wide graph, export = narrow column
         self._view_widths = {0: 920, 1: 660}
-        # Minimální výška pohledu, aby šly karty vidět bez scrollování
-        # (naměřeno: chrome 182 + import 740 / export 781, zaokrouhleno na 8)
+        # Minimum view height so all cards are visible without scrolling
+        # (measured: chrome 182 + import 740 / export 781, rounded to 8)
         self._view_min_heights = {0: 928, 1: 968}
         self._default_height = 928
 
@@ -1272,7 +1277,7 @@ class NakamichiMainWindow(QMainWindow):
             self._settings.setValue("geometry", self.saveGeometry())
             self.save_config()
         except Exception as e:
-            print(f"Chyba při ukládání geometrie: {e}")
+            print(f"Error saving window geometry: {e}")
         super().closeEvent(event)
 
     def _get_config_path(self) -> str:
@@ -1304,10 +1309,11 @@ class NakamichiMainWindow(QMainWindow):
                 self.profiles = [ChannelProfile.from_dict(p) for p in loaded]
                 self.active_profile_idx = min(data.get('active_profile_idx', 0), len(self.profiles) - 1)
             calib = data.get('calibration_points', [])
-            # Nové schéma kalibrace = F1, Q1, G1 + FREKVENCE POSLEDNÍHO PÁSMA.
-            # Stará uložená kalibrace (F1..F2 = rozteč 1. a 2. pásma) má jinou
-            # sémantiku — bez přepočtu by se pásma zapsala špatně. Ignorujeme ji
-            # a uživatel po aktualizaci kalibruje znovu (UI ukáže "Nekalibrováno").
+            # New calibration scheme = F1, Q1, G1 + FREQUENCY OF THE LAST BAND.
+            # The old stored calibration (F1..F2 = spacing of bands 1 and 2) has
+            # different semantics — without recomputation the bands would be
+            # written incorrectly. We ignore it and the user recalibrates after
+            # the update (the UI shows "Not calibrated").
             if len(calib) == 4 and data.get('calibration_scheme') == 'first_last_max':
                 self.calibrated_points = [Point.from_dict(p) for p in calib]
             else:
@@ -1318,7 +1324,7 @@ class NakamichiMainWindow(QMainWindow):
                 global LANG
                 LANG = lang_code
         except Exception as e:
-            print(f"Chyba při čtení config: {e}")
+            print(f"Error reading config: {e}")
 
     def save_config(self):
         try:
@@ -1344,10 +1350,10 @@ class NakamichiMainWindow(QMainWindow):
             with open(self._config_file, 'w', encoding='utf-8') as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
         except Exception as e:
-            print(f"Chyba při ukládání config: {e}")
+            print(f"Error saving config: {e}")
 
     # ------------------------------------------------------------------
-    # STAVBA UI: DVOU-POHLEDOVÉ ROZHRANÍ (Import / Export)
+    # UI CONSTRUCTION: TWO-VIEW LAYOUT (Import / Export)
     # ------------------------------------------------------------------
     def _build_ui(self):
         C = COLORS
@@ -1368,7 +1374,7 @@ class NakamichiMainWindow(QMainWindow):
         main_layout.setSpacing(8)
 
         # -------------------------------------------------------------
-        # 1. HORNÍ LIŠTA (kompaktní řádek)
+        # 1. TOP BAR (compact row)
         # -------------------------------------------------------------
         top_bar = QHBoxLayout()
         top_bar.setSpacing(8)
@@ -1398,7 +1404,7 @@ class NakamichiMainWindow(QMainWindow):
         main_layout.addLayout(top_bar)
 
         # -------------------------------------------------------------
-        # 2. VÝBĚR KANÁLU + SPRÁVA KANÁLŮ (kompaktní)
+        # 2. CHANNEL SELECTION + CHANNEL MANAGEMENT (compact)
         # -------------------------------------------------------------
         self.tabs_container = QWidget()
         self.tabs_container.setObjectName("tabs_bar")
@@ -1442,7 +1448,7 @@ class NakamichiMainWindow(QMainWindow):
         self._render_channel_tabs()
 
         # -------------------------------------------------------------
-        # 3. PŘEPÍNAČ POHLEDŮ: ANALÝZA × ZÁPIS DO DSP
+        # 3. VIEW SWITCH: ANALYSIS × WRITE TO DSP
         # -------------------------------------------------------------
         view_switch = QFrame()
         view_switch.setObjectName("tabs_bar")
@@ -1470,7 +1476,7 @@ class NakamichiMainWindow(QMainWindow):
         vs_layout.addStretch()
         self.view_buttons[0].setChecked(True)
 
-        # Klávesové zkratky pohledu (skill §7: ovládání klávesnicí)
+        # View shortcuts (skill §7: keyboard control)
         sc_import = QShortcut(QKeySequence("Ctrl+1"), self)
         sc_import.activated.connect(lambda: self._set_view(0))
         sc_export = QShortcut(QKeySequence("Ctrl+2"), self)
@@ -1479,19 +1485,19 @@ class NakamichiMainWindow(QMainWindow):
         main_layout.addWidget(view_switch)
 
         # -------------------------------------------------------------
-        # 4. ZÁSOBNÍK POHLEDŮ
+        # 4. VIEW STACK
         # -------------------------------------------------------------
         self.view_stack = QStackedWidget()
         self.view_stack.setStyleSheet("QStackedWidget { background: transparent; border: none; }")
         self.view_stack.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
-        # --- POHLED A: ANALÝZA & FILTRY ---
+        # --- VIEW A: ANALYSIS & FILTERS ---
         self.page_analyze = QWidget()
         pa_layout = QVBoxLayout(self.page_analyze)
         pa_layout.setContentsMargins(0, 0, 0, 0)
         pa_layout.setSpacing(16)
 
-        # KARTA 1: Výběr souboru
+        # CARD 1: File selection
         self.card_file = QFrame()
         self.card_file.setObjectName("card")
         cf_layout = QVBoxLayout(self.card_file)
@@ -1526,7 +1532,7 @@ class NakamichiMainWindow(QMainWindow):
         cf_layout.addLayout(cf_row)
         pa_layout.addWidget(self.card_file)
 
-        # KARTA 2: Frekvenční odezva (Vektorový EQ Widget)
+        # CARD 2: Frequency response (vector EQ widget)
         self.card_graph = QFrame()
         self.card_graph.setObjectName("card")
         cg_layout = QVBoxLayout(self.card_graph)
@@ -1547,7 +1553,7 @@ class NakamichiMainWindow(QMainWindow):
         cg_layout.addWidget(self.eq_widget)
         pa_layout.addWidget(self.card_graph)
 
-        # KARTA 3: Tabulka pásem
+        # CARD 3: Band table
         self.card_table = QFrame()
         self.card_table.setObjectName("card")
         ct_layout = QVBoxLayout(self.card_table)
@@ -1577,7 +1583,7 @@ class NakamichiMainWindow(QMainWindow):
 
         pa_layout.addWidget(self.card_table)
 
-        # --- POHLED B: ZÁPIS DO DSP ---
+        # --- VIEW B: WRITE TO DSP ---
         self.page_write = QWidget()
         pw_layout = QVBoxLayout(self.page_write)
         pw_layout.setContentsMargins(0, 0, 0, 0)
@@ -1588,7 +1594,7 @@ class NakamichiMainWindow(QMainWindow):
         pw_inner_layout.setContentsMargins(0, 0, 0, 0)
         pw_inner_layout.setSpacing(16)
 
-        # KARTA 4: Parametry DSP
+        # CARD 4: DSP parameters
         self.card_dsp = QFrame()
         self.card_dsp.setObjectName("card")
         cd_layout = QVBoxLayout(self.card_dsp)
@@ -1640,7 +1646,7 @@ class NakamichiMainWindow(QMainWindow):
         cd_layout.addLayout(grid_dsp)
         pw_inner_layout.addWidget(self.card_dsp)
 
-        # KARTA 5: Režim zápisu & Kalibrace
+        # CARD 5: Write mode & calibration
         self.card_mode = QFrame()
         self.card_mode.setObjectName("card")
         cm_layout = QVBoxLayout(self.card_mode)
@@ -1668,7 +1674,7 @@ class NakamichiMainWindow(QMainWindow):
         cm_layout.addWidget(self.rb_mouse)
         cm_layout.addWidget(self.rb_kb)
 
-        # Řádky chování při zápisu (formulář: štítek vpravo od vstupu)
+        # Write behavior rows (form: label to the right of the input)
         kb_layout = QHBoxLayout()
         lbl_tab = QLabel(_t("Chování TAB:"))
         lbl_tab.setObjectName("label_normal")
@@ -1681,7 +1687,7 @@ class NakamichiMainWindow(QMainWindow):
         self.combo_tab_mode.addItem(_t("Po řadách (Freq1->Freq2->Freq3)"), "rows")
         self.combo_tab_mode.setMinimumWidth(250)
         self.combo_tab_mode.setToolTip(_t("Platí jen pro režim A (klávesnice) — pořadí procházení TAB"))
-        # Výchozí režim = myš → TAB sekence se zatím nepoužívá (skill §5: disable)
+        # Default mode = mouse → TAB sequence not used yet (skill §5: disable)
         self.lbl_tab.setEnabled(False)
         self.combo_tab_mode.setEnabled(False)
         kb_layout.addWidget(lbl_tab)
@@ -1704,7 +1710,7 @@ class NakamichiMainWindow(QMainWindow):
         clr_row.addStretch()
         cm_layout.addLayout(clr_row)
 
-        # Formát a potvrzování psaných hodnot (platí pro oba režimy)
+        # Format & confirmation of typed values (applies to both modes)
         self.chk_comma = QCheckBox(_t("Změnit desetinnou tečku na čárku ',' (CZ Windows)"))
         self.chk_enter = QCheckBox(_t("Po zapsání každé hodnoty stisknout ENTER"))
         self.chk_enter.setChecked(True)
@@ -1714,7 +1720,7 @@ class NakamichiMainWindow(QMainWindow):
         cm_layout.addWidget(self.chk_enter)
         cm_layout.addWidget(self.chk_lock_axis)
 
-        # Kalibrace myši — akce hned před spuštěním (v režimu klávesnice se skryje)
+        # Mouse calibration — action right before starting (hidden in keyboard mode)
         self.calib_box = QFrame()
         self.calib_box.setObjectName("card_alt")
         cb_layout = QVBoxLayout(self.calib_box)
@@ -1753,7 +1759,7 @@ class NakamichiMainWindow(QMainWindow):
         cm_layout.addWidget(self.calib_box)
         pw_inner_layout.addWidget(self.card_mode)
 
-        # KARTA 6: Spuštění automatizace
+        # CARD 6: Run automation
         self.card_start = QFrame()
         self.card_start.setObjectName("card")
         cs_layout = QVBoxLayout(self.card_start)
@@ -1823,7 +1829,7 @@ class NakamichiMainWindow(QMainWindow):
         pw_layout.addWidget(pw_inner, 0, Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
         pw_layout.addStretch(1)
 
-        # Každý pohled má vlastní scroll oblast (při zápisu zůstává kompaktní)
+        # Each view has its own scroll area (stays compact while writing)
         self.analyze_scroll = QScrollArea()
         self.analyze_scroll.setWidgetResizable(True)
         self.analyze_scroll.setFrameShape(QFrame.Shape.NoFrame)
@@ -1850,7 +1856,7 @@ class NakamichiMainWindow(QMainWindow):
 
     def _resize_for_view(self, idx: int, animate: bool = True):
         target_w = self._view_widths.get(idx, 920)
-        # Výška: nikdy menší, než kolik pohled potřebuje (růst), nikdy přes obrazovku
+        # Height: never smaller than what the view needs (grow only), never off-screen
         target_h = max(self.height(), self._view_min_heights.get(idx, 928))
         screen = self.screen()
         if screen is not None:
@@ -1956,7 +1962,7 @@ class NakamichiMainWindow(QMainWindow):
             self.profiles[profile_idx].filters = filters
             return len(filters) > 0
         except Exception as e:
-            print(f"Chyba při čtení {filepath}: {e}")
+            print(f"Error reading {filepath}: {e}")
             return False
 
     def batch_load_files(self):
@@ -2055,15 +2061,15 @@ class NakamichiMainWindow(QMainWindow):
 
     def _on_mode_toggled(self):
         is_mouse = self.rb_mouse.isChecked()
-        self.calib_box.setVisible(is_mouse)          # kalibrace patří jen k myši
-        self.chk_lock_axis.setEnabled(is_mouse)      # zamčení osy = pohyb myši
-        self.lbl_tab.setEnabled(not is_mouse)        # TAB sekence = jen klávesnice
+        self.calib_box.setVisible(is_mouse)          # calibration belongs to the mouse only
+        self.chk_lock_axis.setEnabled(is_mouse)      # axis lock = mouse movement
+        self.lbl_tab.setEnabled(not is_mouse)        # TAB sequence = keyboard only
         self.combo_tab_mode.setEnabled(not is_mouse)
         self.check_ready()
         self.save_config()
 
     def _apply_pending_settings(self):
-        """Obnoví uložená nastavení widgetů (načtená v _load_config)."""
+        """Restores saved widget settings (loaded in _load_config)."""
         s = getattr(self, '_pending_settings', None) or {}
         if not s:
             return
@@ -2092,11 +2098,11 @@ class NakamichiMainWindow(QMainWindow):
                 self.chk_enter.setChecked(bool(s['enter_after']))
             if 'lock_axis' in s:
                 self.chk_lock_axis.setChecked(bool(s['lock_axis']))
-            # režim nakonec — přepne enable/viditelnost a uloží i ostatní hodnoty
+            # mode last — toggles enable/visibility and also saves the other values
             if str(s.get('nav_mode', 'mouse')) == 'keyboard':
                 self.rb_kb.setChecked(True)
         except Exception as e:
-            print(f"Chyba při obnově nastavení: {e}")
+            print(f"Error restoring settings: {e}")
 
     def _check_pyautogui(self):
         if not PYAUTOGUI_AVAILABLE:
@@ -2193,7 +2199,7 @@ class NakamichiMainWindow(QMainWindow):
             QMessageBox.critical(self, _t("Chyba"), _t("Knihovna 'pyautogui' není nainstalována."))
             return
 
-        # PŘIDÁNO: Validace max. počtu filtrů z verze dspskript_final
+        # ADDED: validation of the DSP max. filter count from dspskript_final
         max_f = self.spin_max_filters.value()
         excess_profiles = [p.name for p in profiles_to_run if len(p.filters) > max_f]
 
@@ -2290,33 +2296,34 @@ class NakamichiMainWindow(QMainWindow):
 
 
 def _is_admin() -> bool:
-    """Vrátí True, pokud proces běží s právy administrátora (jen Windows)."""
+    """Returns True if the process runs with administrator rights (Windows only)."""
     if sys.platform != "win32":
-        return True  # na jiných platformách se elevation neřeší
+        return True  # other platforms do not deal with elevation
     try:
         import ctypes
-        # shell32.IsUserAnAdmin() — žádné handly, žádné ořezávání na 32 bitů
+        # shell32.IsUserAnAdmin() — no handles, no 32-bit truncation
         return bool(ctypes.windll.shell32.IsUserAnAdmin())
     except Exception:
         return False
 
 
-# Flag pro elevovanou kopii — chrání proti nekonečnému relaunchi (smyčce)
+# Flag for the elevated copy — guards against an infinite relaunch (loop)
 _ADMIN_FLAG = "--admin-elevated"
 
-# Drží aktuální okno, aby ho Python neuklidil při rebuild po změně jazyka
+# Keeps the current window alive so Python does not garbage-collect it
+# while rebuilding after a language change
 _MAIN_WINDOW = None
 
 
 def _relaunch_as_admin() -> bool:
-    """Pokud aplikace neběží jako admin, restartuje ji s právy (UAC prompt).
+    """Relaunches the app with admin rights (UAC prompt) if it is not running as admin.
 
-    Vrátí True, pokud byl restart spuštěn → původní proces se má ukončit.
+    Returns True if the relaunch was started → the original process should exit.
     """
     if sys.platform != "win32":
         return False
     if _ADMIN_FLAG in sys.argv:
-        return False  # už jsme elevovaná kopie — nikdy znovu (ochrana proti smyčce)
+        return False  # we are the elevated copy — never again (loop protection)
     if _is_admin():
         return False
     try:
@@ -2328,9 +2335,9 @@ def _relaunch_as_admin() -> bool:
             wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR,
             wintypes.LPCWSTR, wintypes.LPCWSTR, ctypes.c_int
         ]
-        shell32.ShellExecuteW.restype = ctypes.c_void_p  # 64bitový handle
+        shell32.ShellExecuteW.restype = ctypes.c_void_p  # 64-bit handle
 
-        # Vždy spouštíme přes python.exe / exe — runas verb na .py často nefunguje
+        # Always launch via python.exe / exe — the runas verb often fails on .py
         args = []
         if not getattr(sys, "frozen", False):
             args.append(f'"{os.path.abspath(sys.argv[0])}"')
@@ -2344,7 +2351,7 @@ def _relaunch_as_admin() -> bool:
             return True
     except Exception:
         pass
-    return False  # uživatel zrušil UAC / chyba → pokračovat bez elevation
+    return False  # user cancelled UAC / error → continue without elevation
 
 
 def main():
@@ -2365,7 +2372,7 @@ def main():
 
 
 def _apply_app_icon(app):
-    """Nastaví ikonu aplikace (okno + taskbar) z assets/, pokud existuje."""
+    """Sets the app icon (window + taskbar) from assets/, if it exists."""
     try:
         from PyQt6.QtGui import QIcon
         base = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
