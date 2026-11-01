@@ -24,7 +24,7 @@ Jak Rew2DSP spustit, upravit, otestovat a vydat.
 
 ```bash
 git clone <url-repo>.git
-cd Test_auto_dsp
+cd Rew2DSP
 
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate

@@ -101,7 +101,7 @@ automatizace myši/klávesnice míří na Windows DSP editor).
 
 ```bash
 git clone <url-repo>.git
-cd Test_auto_dsp
+cd Rew2DSP
 
 python -m venv .venv
 # Windows:
@@ -206,7 +206,7 @@ vědomě ignoruje — po aktualizaci jednou zkalibrujte znovu.
 ## Struktura projektu
 
 ```text
-Test_auto_dsp/
+Rew2DSP/
 ├── Rew2DSP.py          # Celá aplikace (UI + byznys logika + vlákna)
 ├── Rew2DSP.spec        # recept pro PyInstaller build
 ├── requirements.txt    # Závislosti pro běh

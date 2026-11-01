@@ -207,7 +207,7 @@ ignored — recalibrate once after upgrading.
 ## Project structure
 
 ```text
-Test_auto_dsp/
+Rew2DSP/
 ├── Rew2DSP.py          # The whole application (UI + business logic + workers)
 ├── Rew2DSP.spec        # PyInstaller build recipe
 ├── requirements.txt    # Runtime dependencies
