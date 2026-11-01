@@ -52,7 +52,7 @@ Read these first:
 - Describe: what changed, why, how you tested it, and screenshots for any UI
   change.
 - By contributing you agree that your work is released under the
-  [MIT License](LICENSE) of this project.
+  [GNU GPL v3.0](LICENSE) of this project.
 
 ## Reporting bugs
 

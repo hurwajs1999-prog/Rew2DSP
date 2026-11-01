@@ -14,7 +14,7 @@
   <img alt="Python" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white">
   <img alt="GUI" src="https://img.shields.io/badge/GUI-PyQt6-41cd52?logo=qt&logoColor=white">
   <img alt="Automation" src="https://img.shields.io/badge/automation-pyautogui-FF5722">
-  <img alt="License" src="https://img.shields.io/badge/license-MIT-green">
+  <img alt="License" src="https://img.shields.io/badge/license-GPLv3-blue">
   <img alt="i18n" src="https://img.shields.io/badge/i18n-EN%20%7C%20CS-blue">
 </p>
 
@@ -216,7 +216,7 @@ Rew2DSP/
 ├── README.md           # This file (English)
 ├── README.cs.md        # Český README
 ├── CONTRIBUTING.md
-└── LICENSE             # MIT
+└── LICENSE             # GPL-3.0
 ```
 
 ## Documentation
@@ -231,7 +231,12 @@ Rew2DSP/
 
 ## License
 
-Released under the [MIT License](LICENSE).
+Released under the [GNU General Public License v3.0](LICENSE).
+
+GPLv3 is required because the GUI is built on **PyQt6**, which itself is
+distributed under GPLv3 (or a commercial Riverbank license). If you need a
+permissive license for your own fork, switch the GUI layer to **PySide6**
+(LGPLv3) — the author may then relicense this project.
 
 > **Disclaimer:** Rew2DSP automates input into a third-party DSP application
 > by simulating mouse/keyboard events. Use it at your own risk and always keep

@@ -14,7 +14,7 @@
   <img alt="Python" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white">
   <img alt="GUI" src="https://img.shields.io/badge/GUI-PyQt6-41cd52?logo=qt&logoColor=white">
   <img alt="Automation" src="https://img.shields.io/badge/automation-pyautogui-FF5722">
-  <img alt="License" src="https://img.shields.io/badge/license-MIT-green">
+  <img alt="License" src="https://img.shields.io/badge/license-GPLv3-blue">
   <img alt="i18n" src="https://img.shields.io/badge/i18n-EN%20%7C%20CS-blue">
 </p>
 
@@ -215,7 +215,7 @@ Rew2DSP/
 ├── README.md           # Anglický README
 ├── README.cs.md        # Tento soubor
 ├── CONTRIBUTING.md
-└── LICENSE             # MIT
+└── LICENSE             # GPL-3.0
 ```
 
 ## Dokumentace
@@ -230,7 +230,12 @@ Rew2DSP/
 
 ## Licence
 
-Distribuováno pod [MIT licencí](LICENSE).
+Distribuováno pod [GNU General Public License v3.0](LICENSE).
+
+GPLv3 je vyžadována proto, že GUI staví na **PyQt6**, který je sám šířen pod
+GPLv3 (nebo pod komerční licencí Riverbank). Pokud pro svůj fork potřebuješ
+permisivní licenci, přepni GUI vrstvu na **PySide6** (LGPLv3) — autor pak může
+projekt přelicencovat.
 
 > **Prohlášení:** Rew2DSP automatizuje zadávání do cizího DSP softwaru
 > simulací událostí myši/klávesnice. Používejte na vlastní nebezpečí a mějte
