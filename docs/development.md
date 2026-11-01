@@ -23,8 +23,8 @@ How to run, change, test and ship Rew2DSP.
 - A virtual environment keeps PyQt6/pyautogui out of the system interpreter.
 
 ```bash
-git clone <your-repo-url>.git
-cd Test_auto_dsp
+git clone https://github.com/hurwajs1999-prog/Rew2DSP.git
+cd Rew2DSP
 
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate

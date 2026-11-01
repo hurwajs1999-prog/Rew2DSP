@@ -8,8 +8,8 @@ live in `README.cs.md` and `docs/*.cs.md`.
 ## Getting started
 
 ```bash
-git clone <your-repo-url>.git
-cd Test_auto_dsp
+git clone https://github.com/hurwajs1999-prog/Rew2DSP.git
+cd Rew2DSP
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python Rew2DSP.py

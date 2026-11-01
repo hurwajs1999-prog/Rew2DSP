@@ -102,8 +102,8 @@ Requirements: **Python 3.10+**, a desktop session (Windows recommended — the
 mouse/keyboard automation targets a Windows DSP editor).
 
 ```bash
-git clone <your-repo-url>.git
-cd Test_auto_dsp
+git clone https://github.com/hurwajs1999-prog/Rew2DSP.git
+cd Rew2DSP
 
 python -m venv .venv
 # Windows:
