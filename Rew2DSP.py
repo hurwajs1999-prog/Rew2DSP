@@ -22,7 +22,7 @@ from ui.stylesheet import build_stylesheet
 from ui.widgets import (
     CalibrationStepper, EQCurveWidget, IconButton, M3Button, M3Chip,
     M3Dialog, M3NumberField, M3ProgressBar, M3Select, M3Snackbar, M3Switch, M3Table, M3Tabs,
-    M3TextField, SectionCard, SegmentedControl, StatusBanner,
+    M3TextField, SectionCard, SegmentedControl, StatusBanner, WheelScrollArea,
 )
 
 ### Safe pyautogui import
@@ -1148,7 +1148,7 @@ class NakamichiMainWindow(QMainWindow):
         tag.setObjectName("typeLabelSmall")
         layout.addWidget(tag)
 
-        self.channel_scroll = QScrollArea()
+        self.channel_scroll = WheelScrollArea()
         self.channel_scroll.setWidgetResizable(True)
         self.channel_scroll.setFrameShape(QFrame.Shape.NoFrame)
         self.channel_scroll.setFixedHeight(56)

@@ -81,6 +81,13 @@ class M3Select(QComboBox):
         painter.drawLine(QPointF(x, y + 4), QPointF(x + 4, y))
         painter.end()
 
+    def wheelEvent(self, event):
+        # Do not steal the page scroll when the pointer merely hovers the select.
+        if self.hasFocus():
+            super().wheelEvent(event)
+        else:
+            event.ignore()
+
     def showPopup(self):
         super().showPopup()
         popup = self.view().window()
@@ -160,6 +167,11 @@ class M3NumberField(QWidget):
         super().mousePressEvent(event)
 
     def wheelEvent(self, event):
+        # Only change the value when the field is being edited; otherwise the
+        # wheel belongs to the surrounding scroll area.
+        if not self.edit.hasFocus():
+            event.ignore()
+            return
         self.setValue(self._value + (self._step if event.angleDelta().y() > 0 else -self._step))
         event.accept()
 

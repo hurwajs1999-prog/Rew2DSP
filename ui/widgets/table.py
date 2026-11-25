@@ -54,6 +54,19 @@ class M3Table(QTableWidget):
         if empty:
             self._empty.raise_()
 
+    def wheelEvent(self, event):
+        bar = self.verticalScrollBar()
+        if bar.maximum() <= bar.minimum():
+            event.ignore()          # nothing to scroll inside the table
+            return
+        delta = event.angleDelta().y()
+        at_top = bar.value() <= bar.minimum()
+        at_bottom = bar.value() >= bar.maximum()
+        if (delta > 0 and at_top) or (delta < 0 and at_bottom):
+            event.ignore()          # let the page continue scrolling
+            return
+        super().wheelEvent(event)
+
     def resizeEvent(self, event):
         super().resizeEvent(event)
         self._empty.setGeometry(self.viewport().rect())

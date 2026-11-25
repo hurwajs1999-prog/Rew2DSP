@@ -6,6 +6,7 @@ from .chip import M3Chip
 from .dialog import M3Dialog
 from .field import M3NumberField, M3Select, M3TextField
 from .progress import M3ProgressBar
+from .scroller import WheelScrollArea
 from .segmented import M3Segment, SegmentedControl
 from .snackbar import M3Snackbar
 from .status import StatusBanner
@@ -17,6 +18,6 @@ from .tabs import M3Tabs
 __all__ = [
     "IconButton", "M3Button", "M3Card", "SectionCard", "EQCurveWidget",
     "calculate_eq_response_curve", "M3Chip", "M3Dialog", "M3NumberField", "M3Select", "M3TextField",
-    "M3ProgressBar", "M3Segment", "SegmentedControl", "M3Snackbar", "StatusBanner",
+    "M3ProgressBar", "M3Segment", "SegmentedControl", "WheelScrollArea", "M3Snackbar", "StatusBanner",
     "CalibrationStepper", "StepItem", "M3Switch", "M3Table", "M3Tabs",
 ]
