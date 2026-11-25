@@ -23,8 +23,8 @@ Read these first:
 
 ## Ground rules
 
-1. **One source of truth.** Colours live only in `COLORS`, styles only in
-   `build_stylesheet()`, strings only in `STRINGS`.
+1. **One source of truth.** Colours and typography live only in `ui/theme.py`,
+   styles only in `ui/stylesheet.py`, strings only in `STRINGS`.
 2. **Everything user-visible is translated.** Add the Czech key *and* the
    English value to `STRINGS`, wrap the text in `_t()` / `_tf()`.
 3. **Logic never reads translated text.** Combo boxes carry canonical data

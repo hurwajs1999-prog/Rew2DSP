@@ -59,12 +59,14 @@ Notes:
 
 ## 3. Code conventions
 
-The file is one module with clearly marked sections
-(`### === SECTION ===` banners). Follow what is already there:
+`Rew2DSP.py` holds the logic and the main window; the `ui/` package holds the
+Material 3 theme and the widget library. Follow what is already there:
 
 | Rule | Detail |
 |---|---|
-| **Colours** | Never hard-code a colour — always use `COLORS['…']`. New colours go into the `COLORS` dict only. |
+| **Colours** | Never hard-code a colour — use `ui_theme.c('role')` (or the legacy `COLORS['…']` proxy). New roles go into `ui/theme.py`. |
+| **Widgets** | Compose screens from `ui/widgets` (`M3Button`, `SectionCard`, `M3Chip`, `M3TextField`, …) instead of raw Qt widgets. |
+| **Styling** | No inline `setStyleSheet`. Style via object names / dynamic properties in `ui/stylesheet.py`. |
 | **Translations** | Every user-visible Czech string is wrapped in `_t("…")` or `_tf("…", …)` and has an entry in `STRINGS`. |
 | **Combo boxes** | Store canonical codes in `addItem(label, data)` and read `currentData()`; never compare `currentText()`. |
 | **Logic vs UI** | Anything that does not touch widgets belongs in the pure-logic section (section 8 of the layer map). |
@@ -89,17 +91,15 @@ verify both languages (switch the language combo — the window rebuilds).
 
 ### 4.2 Add a widget to a card
 
-Cards are built in `NakamichiMainWindow._build_content()`. Pattern:
+Cards are built in `_build_analyze_view()` / `_build_write_view()` using the
+`ui/widgets` kit:
 
 ```python
-row = QHBoxLayout()
-lbl = QLabel(_t("Popisek"))
-lbl.setObjectName("label_normal")          # style role from build_stylesheet()
-self.spin_example = QSpinBox()
+card = SectionCard(_t("Moje karta"), icon_name="tune")
+self.spin_example = M3SpinBox()
 self.spin_example.setRange(0, 100)
-row.addWidget(lbl)
-row.addWidget(self.spin_example)
-cd_layout.addLayout(row)                  # cd_layout = the card's layout
+card.body.addLayout(self._labeled(_t("Popisek"), self.spin_example))
+left_column.addWidget(card)
 ```
 
 Persist the value in `save_config()` (`settings` dict) and restore it in
@@ -124,10 +124,18 @@ def my_calc(values: List[str], scale: float = 1.0) -> List[float]:
 - **Keyboard mode:** adjust `generate_keyboard_sequence()` (value order comes
   from `order`, traversal from `tab_mode`).
 
-### 4.5 Change the theme
+### 4.5 Change the theme or accent
 
-Edit `COLORS` (single source of truth) — the QSS, badges, curve colours and
-dialogs all derive from it. Then eyeball every card in both views.
+Edit the palettes in `ui/theme.py` (`_DARK` / `_LIGHT`). State layers,
+disabled tints, chart fills and the whole QSS are derived from them, so two
+base colours are enough for a new accent. Then check both modes (app bar
+toggle) on both views.
+
+### 4.6 Add an icon
+
+Drop the Material Symbols SVG into `assets/icons/<name>.svg` and call
+`icons.icon("<name>", color, size)`. No build step — the files are bundled by
+`datas=[('assets', 'assets')]`.
 
 ## 5. Testing
 

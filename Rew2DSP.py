@@ -930,6 +930,11 @@ class NakamichiMainWindow(QMainWindow):
         if hasattr(self, "view_stack"):
             self._set_view(last_view, animate=False)
 
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if hasattr(self, "_snackbar") and self._snackbar.isVisible():
+            self._snackbar._place()
+
     def closeEvent(self, event):
         try:
             if hasattr(self, 'view_stack'):

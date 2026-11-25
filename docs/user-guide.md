@@ -24,18 +24,20 @@ The window is organised in four horizontal strips:
 
 | Strip | Contents |
 |---|---|
-| **Top bar** | App title, language selector (English / Čeština), status badge |
-| **Channel bar** | `KANÁL:` combo box with all profiles, **＋ Add**, **✏️ Edit**, **🗑 Delete** |
-| **View switch** | **📥 Import & analysis** (`Ctrl+1`) and **📤 Export to DSP** (`Ctrl+2`) |
+| **App bar** | Logo and title, **status chip**, light/dark toggle, language selector (English / Čeština) |
+| **Tabs** | **Import & analysis** (`Ctrl+1`) and **Write to DSP** (`Ctrl+2`) |
+| **Channel bar** | Channel chips (name + number of loaded filters), **＋**, **✏️**, **🗑** icon buttons |
 | **Content** | Scrollable cards belonging to the selected view |
 
-The window resizes automatically to the active view (wider for the graph,
-narrower for the export column) and remembers its size and last view between
-starts.
+The window keeps one size (it no longer jumps when you switch views) and
+remembers its geometry and the last opened view between starts.
 
-**Status badge** (top right) always shows the current state, e.g.
+**Status chip** (top right) always shows the current state, e.g.
 `● READY`, `● IMPORT OK`, `● CALIBRATING`, `● CALIBRATED`, `● WRITING`,
 `● SWITCH CHANNEL`, `● RUNNING`, `● DONE`, `● INTERRUPTED`.
+
+The **sun / moon** button switches between the dark and light Material 3
+theme; the choice is stored in `config.json`.
 
 ## 2. Channels
 

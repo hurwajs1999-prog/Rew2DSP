@@ -64,7 +64,9 @@ Soubor je jeden modul s jasně oddělenými sekcemi (oddělovače
 
 | Pravidlo | Detail |
 |---|---|
-| **Barvy** | Nikdy netvrdě kód — vždy `COLORS['…']`. Nové barvy patří výhradně do slovníku `COLORS`. |
+| **Barvy** | Nikdy nehardkóduj barvu — používej `ui_theme.c('role')` (nebo legacy proxy `COLORS['…']`). Nové role patří do `ui/theme.py`. |
+| **Widgety** | Skládej obrazovky z `ui/widgets` (`M3Button`, `SectionCard`, `M3Chip`, `M3TextField`, …), ne z holých Qt widgetů. |
+| **Styly** | Žádný inline `setStyleSheet`. Styluj přes object names / dynamické vlastnosti v `ui/stylesheet.py`. |
 | **Překlady** | Každý viditelný český řetězec je zabalený v `_t("…")` nebo `_tf("…", …)` a má záznam v `STRINGS`. |
 | **Combo boxy** | Ukládejte kanonické kódy přes `addItem(label, data)` a čtěte `currentData()`; nikdy neporovnávejte `currentText()`. |
 | **Logika vs. UI** | Cokoliv, co nesahá na widgety, patří do sekce čisté logiky (sekce 8 v mapování vrstev). |
@@ -89,22 +91,16 @@ klíče ověřte oba jazyky (přepnutím combo boxu — okno se přestaví).
 
 ### 4.2 Přidat widget do karty
 
-Karty se staví v `NakamichiMainWindow._build_content()`. Vzor:
+Karty se staví v `_build_analyze_view()` / `_build_write_view()` pomocí kitu
+`ui/widgets`:
 
 ```python
-row = QHBoxLayout()
-lbl = QLabel(_t("Popisek"))
-lbl.setObjectName("label_normal")          # stylová role z build_stylesheet()
-self.spin_example = QSpinBox()
+card = SectionCard(_t("Moje karta"), icon_name="tune")
+self.spin_example = M3SpinBox()
 self.spin_example.setRange(0, 100)
-row.addWidget(lbl)
-row.addWidget(self.spin_example)
-cd_layout.addLayout(row)                  # cd_layout = layout karty
-
+card.body.addLayout(self._labeled(_t("Popisek"), self.spin_example))
+left_column.addWidget(card)
 ```
-
-Hodnotu zapište do `save_config()` (slovník `settings`) a obnovte v
-`_apply_pending_settings()`.
 
 ### 4.3 Přidat novou čistou funkci
 
@@ -125,10 +121,18 @@ def my_calc(values: List[str], scale: float = 1.0) -> List[float]:
 - **Režim klávesnice:** upravte `generate_keyboard_sequence()` (pořadí hodnot
   přichází z `order`, procházení z `tab_mode`).
 
-### 4.5 Změnit téma
+### 4.5 Změna tématu nebo akcentu
 
-Upravte `COLORS` (jediný zdroj pravdy) — QSS, odznaky, barvy křivky i dialogy
-se z něj odvozují. Pak si projděte vizuálně oba pohledy.
+Uprav palety v `ui/theme.py` (`_DARK` / `_LIGHT`). Stavové vrstvy, disabled
+odstíny, výplň grafu i celý QSS se odvozují, takže na nový akcent stačí dvě
+základní barvy. Pak zkontroluj oba režimy (přepínač v horní liště) v obou
+pohledech.
+
+### 4.6 Přidání ikony
+
+Vlož SVG z Material Symbols do `assets/icons/<nazev>.svg` a volej
+`icons.icon("<nazev>", barva, velikost)`. Žádný build krok — soubory se
+balí přes `datas=[('assets', 'assets')]`.
 
 ## 5. Testování
 

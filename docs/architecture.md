@@ -21,14 +21,17 @@ Technical overview of the codebase for contributors and reviewers.
 
 ## 1. Shape of the project
 
-Rew2DSP is deliberately a **single-module application**: the whole program —
-theme, translations, business logic, widgets, threads and `main()` — lives in
-[`Rew2DSP.py`](../Rew2DSP.py) (~2 400 lines). Supporting files:
+The program is split into a **logic module** and a **UI kit**:
 
 ```text
-Rew2DSP.py        application (see layer map below)
+Rew2DSP.py        entry point: i18n, domain model, pure logic, workers, window
+ui/theme.py       Material 3 tokens (light + dark palettes, type, shape, motion)
+ui/stylesheet.py  QSS generated from the active theme tokens
+ui/icons.py       Material Symbols loader with runtime tinting
+ui/widgets/       widget library (buttons, cards, chips, fields, tabs, …)
 Rew2DSP.spec      PyInstaller recipe (bundles assets/, windowed, icon)
-assets/           logo SVG/PNG/ICO (loaded at runtime from assets/Rew2DSP_logo.png)
+assets/fonts/     Roboto Regular / Medium / Bold
+assets/icons/     Material Symbols SVGs
 requirements.txt  PyQt6, pyautogui
 ```
 
@@ -42,17 +45,17 @@ half of the app works even without it.
 | # | Section | Contents |
 |---|---|---|
 | 1 | Imports & optional deps | `pyautogui` / `winsound` guarded imports, PyQt6 imports |
-| 2 | **Theme palette** | `COLORS` dict — the single source of truth for every colour |
+| 2 | **Theme** | `ui/theme.py` — Material 3 roles for dark/light, typography, shape, motion |
 | 3 | Sound | `play_sound_beep(freq, ms)` — `winsound.Beep` with BEL fallback |
 | 4 | **i18n** | `LANG`, `STRINGS`, `set_language()`, `_t()`, `_tf()` |
 | 5 | Combo normalization | `_NORM_ORDER`, `_NORM_TAB_MODE`, `_NORM_CLEAR` + `_normalize_*()` |
 | 6 | Domain model | `Point`, `ChannelProfile` (+ `to_dict`/`from_dict`) |
 | 7 | Text helpers | `_norm_text()`, `parse_tags()`, `match_batch_target()` |
 | 8 | **Pure business logic** | `parse_rew_text`, `format_val`, `calculate_eq_response_curve`, `calculate_mouse_grid`, `generate_keyboard_sequence` |
-| 9 | `EQCurveWidget` | custom `QPainter` widget drawing the EQ curve |
+| 9 | Chart widget | `ui/widgets/chart.py` — `EQCurveWidget` + response math |
 | 10 | **Workers** | `CalibrationWorker(QThread)`, `AutomationWorker(QThread)` |
-| 11 | Stylesheet | `build_stylesheet()` → `QSS_STYLE` |
-| 12 | Dialogs | `ComboPopup` (dark popup fix), `ChannelEditDialog` |
+| 11 | Stylesheet | `ui/stylesheet.py` — `build_stylesheet()` from the active tokens |
+| 12 | Dialogs | `ChannelEditDialog` (Material 3 dialog + `M3TextField`) |
 | 13 | **Main window** | `NakamichiMainWindow` — UI construction, handlers, config |
 | 14 | Platform | `_is_admin()`, `_relaunch_as_admin()`, `_ADMIN_FLAG` |
 | 15 | Entry point | `main()`, `_apply_app_icon()`, `if __name__ == "__main__"` |
@@ -196,51 +199,54 @@ text** — this is what makes the i18n switch safe.
 
 ## 6. Theming
 
-- `COLORS` is the **only** place colours are defined (dark "Studio" palette:
-  `deep`, `surface`, `elevated`, `accent`, `ok`, `warn`, `err`, …).
-- `build_stylesheet()` generates the complete QSS from that palette at import
-  time → `QSS_STYLE`, applied both to `QApplication` and the main window.
-- Widget roles are expressed with object names (`card`, `card_alt`,
-  `tabs_bar`, `status_console`, `step_box`, `title`, `card_title`, `chip`,
-  `btn_accent`, `btn_start`, `btn_purple`, `btn_danger`, `view_btn`, …) so
-  style rules stay declarative.
-- `ComboPopup.showPopup()` re-styles the popup frame after opening — without
-  it Qt's Fusion style draws a light "menu" border inside a dark theme. The
-  CSS frame must **not** contain `border` (it would show as a light strip).
+- All colour roles live in **`ui/theme.py`** as Material 3 tokens
+  (`primary`, `on_primary`, `surface_container`, `outline_variant`, `error`, …)
+  for both a **dark** and a **light** palette.
+- `theme.set_mode("dark" | "light")` switches the palette; state layers
+  (hover/pressed), disabled tints and chart fills are **derived** from the
+  palette with `theme.mix()`, so a new accent only needs two base colours.
+- `ui/stylesheet.py:build_stylesheet()` generates the complete QSS from the
+  tokens and is applied to `QApplication` (dialogs and file dialogs included).
+- Widgets identify themselves with object names and dynamic properties
+  (`card[variant="outlined"]`, `banner[kind="err"]`, `step[state="done"]`,
+  `QPushButton[variant="filled"]`) — no inline `setStyleSheet` anywhere.
+- Icons are Material Symbols SVGs, tinted at load time (`ui/icons.py`) and
+  cached per (name, colour, size).
+- The theme is persisted in `config.json` (`settings.theme`). Switching it
+  saves the config and rebuilds the window, so icons pick up the new colour.
+- `M3Select.showPopup()` re-styles the popup frame after opening — Qt's Fusion
+  style would otherwise draw a light border inside the list.
 
 ## 7. UI structure
 
 ```text
 NakamichiMainWindow (QMainWindow)
-└── central widget (QHBoxLayout, margins 0)
-    └── content_wrap #content (QVBoxLayout, margins 16)
-        ├── top bar          : title · language combo · status badge
-        ├── channel bar      : channel combo · Add / Edit / Delete
-        ├── view switch      : [📥 Import & analysis] [📤 Export to DSP]  (Ctrl+1 / Ctrl+2)
-        └── view_stack (QStackedWidget)
-            ├── analyze_scroll ── page_analyze
-            │     ├── card_file   (browse + bulk import)
-            │     ├── card_graph  (EQCurveWidget)
-            │     └── card_table  (bands table + stats chip)
-            └── write_scroll ──── page_write
-                  ├── card_dsp    (max filters, order, delay)
-                  ├── card_mode   (radio mouse/keyboard, TAB mode, clear,
-                  │                comma, enter, lock axis, calibration box)
-                  └── card_start  (write buttons, countdown, progress, console)
+└── central widget (QVBoxLayout, margins 0)
+    ├── app bar           : logo · title/subtitle · status chip · theme · language
+    ├── tabs              : [Import & analysis] [Write to DSP]   (Ctrl+1 / Ctrl+2)
+    ├── channel bar       : channel chips (scrollable) · add / edit / delete
+    └── view_stack (QStackedWidget)
+        ├── analyze_scroll ── page_analyze (max width 1280, centred)
+        │     ├── card_file   (drop zone, browse, bulk import)
+        │     ├── card_graph  (EQCurveWidget + hover tooltips)
+        │     └── card_table  (M3 data table + stats chip)
+        └── write_scroll ──── page_write (two responsive columns)
+              ├── left : DSP parameters · write method & calibration
+              └── right: grid calibration (stepper) · run automation
 ```
 
-- Each view has its own `QScrollArea`; the window animates between two widths
-  (`_view_widths = {0: 920, 1: 660}`) with a `QPropertyAnimation` (240 ms,
-  OutCubic) and is clamped to the available screen height.
-- `_set_view(idx)` is used by the buttons **and** by the `Ctrl+1`/`Ctrl+2`
+- Each view is a `QScrollArea`; the window keeps a single size (default
+  1180×860) instead of resizing when the view changes.
+- `_set_view(idx)` is used by the tabs **and** by the `Ctrl+1`/`Ctrl+2`
   shortcuts.
-- `EQCurveWidget.paintEvent()` renders: rounded clipped background → dB grid
-  (0 dB highlighted) → frequency grid (20…20k, decade labels) → gradient fill
-  → 2.5 px curve → band dots with de-overlapped `#n` labels (≥ 26 px apart) →
-  1 px border.
+- `EQCurveWidget.paintEvent()` renders: rounded surface → dB grid (0 dB
+  highlighted) → frequency grid → gradient fill → 2.4 px curve → band dots
+  with de-overlapped `#n` labels → hover tooltip with Fc/Gain/Q.
+- Files can be dropped on the window: a single `.txt` loads into the active
+  channel, several files go through the bulk-import matcher.
 - Enabling/disabling is centralised in `check_ready()` (needs filters; in
   mouse mode also a valid calibration) and `_on_mode_toggled()` (calibration
-  box ↔ TAB-mode row).
+  card ↔ TAB-mode row).
 
 ## 8. Concurrency
 

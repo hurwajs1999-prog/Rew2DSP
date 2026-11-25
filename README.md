@@ -27,6 +27,7 @@
 ## Table of contents
 
 - [What it does](#what-it-does)
+- [Screenshots](#screenshots)
 - [Key features](#key-features)
 - [How it works](#how-it-works)
 - [Installation](#installation)
@@ -56,19 +57,30 @@
 
 Everything runs locally; no files leave your computer.
 
+
+## Screenshots
+
+| Import & analysis | Write to DSP |
+|---|---|
+| ![Import & analysis — dark](docs/images/ui-dark-import.png) | ![Write to DSP — dark](docs/images/ui-dark-write.png) |
+| ![Import & analysis — light](docs/images/ui-light-import.png) | ![Write to DSP — light](docs/images/ui-light-write.png) |
+
+The interface uses **Material 3** (violet accent), switches between **dark and
+light** from the app bar, and every control is reachable with the keyboard.
+
 ## Key features
 
 | Area | Features |
 |---|---|
 | **Channels** | Unlimited channel profiles (6 sensible defaults: FL, FR, RL, RR, Center, SW), add / edit / delete, per-channel **tags/aliases** |
-| **Import** | Single-file load or **bulk import** — files are matched to channels by tags, then by fixed patterns (FL/FR/RL/RR/C/SW, CZ+EN keywords), then by first free channel |
+| **Import** | Single-file load, **drag & drop** or **bulk import** — files are matched to channels by tags, then by fixed patterns (FL/FR/RL/RR/C/SW, CZ+EN keywords), then by first free channel |
 | **Analysis** | Vector EQ curve on a logarithmic 20 Hz – 20 kHz axis (−18…+12 dB), band table with frequency range and gain statistics |
 | **DSP parameters** | Max. filters **1–31**, entry order `Freq → Q → Gain` or `Freq → Gain → Q`, per-value delay 10–500 ms |
 | **Write mode B (mouse)** | Physical clicking into the DSP grid — 4-point **mouse calibration** (F1, Q1, G1, last band) with span computed over the whole table, optional axis lock |
 | **Write mode A (keyboard)** | Pure `TAB` traversal — either *by filter* (F1→Q1→G1) or *by row* (Freq1→Freq2→…) |
 | **Formatting** | Decimal **comma** for CZ Windows locales, optional `ENTER` after each value, three ways to clear a field |
 | **Wizard** | Write all channels one after another, with countdown + "switch channel in Nakamichi DSP" prompt between them |
-| **UX** | Dark "Studio" theme, live status badge, progress bar, sound beeps, **emergency stop**, EN/CZ interface |
+| **UX** | **Material 3** design, **light/dark theme**, keyboard navigation, snackbar and status banner, sound beeps, **emergency stop**, EN/CZ interface |
 | **Platform** | Auto-requests Administrator rights on Windows (single, loop-guarded UAC relaunch), one-file PyInstaller build |
 
 ## How it works
@@ -208,11 +220,16 @@ ignored — recalibrate once after upgrading.
 
 ```text
 Rew2DSP/
-├── Rew2DSP.py          # The whole application (UI + business logic + workers)
+├── Rew2DSP.py          # Entry point: business logic, workers, automation
+├── ui/                 # Material 3 kit (theme tokens, widgets, stylesheet)
 ├── Rew2DSP.spec        # PyInstaller build recipe
 ├── requirements.txt    # Runtime dependencies
-├── assets/             # App logo (SVG / PNG / ICO)
+├── assets/
+│   ├── fonts/          # Roboto (Regular / Medium / Bold)
+│   ├── icons/          # Material Symbols (SVG)
+│   └── Rew2DSP_logo.*  # App logo (SVG / PNG / ICO)
 ├── docs/               # User guide, architecture, development docs (EN + CS)
+│   └── images/         # UI screenshots
 ├── README.md           # This file (English)
 ├── README.cs.md        # Český README
 ├── CONTRIBUTING.md

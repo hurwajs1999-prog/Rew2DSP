@@ -21,14 +21,17 @@ Technický přehled kódu pro přispěvatele a recenzenty.
 
 ## 1. Tvar projektu
 
-Rew2DSP je záměrně **jednosouborová aplikace** — celý program (téma,
-překlady, byznys logika, widgety, vlákna i `main()`) leží v
-[`Rew2DSP.py`](../Rew2DSP.py) (≈ 2 400 řádků). Doprovodné soubory:
+Program je rozdělený na **logický modul** a **UI kit**:
 
 ```text
-Rew2DSP.py        aplikace (viz mapování níže)
+Rew2DSP.py        vstupní bod: i18n, doménový model, čistá logika, vlákna, okno
+ui/theme.py       Material 3 tokeny (světlá + tmavá paleta, typografie, tvary)
+ui/stylesheet.py  QSS generovaný z aktivních tokenů
+ui/icons.py       načítání Material Symbols s obarvením za běhu
+ui/widgets/       knihovna widgetů (tlačítka, karty, chipy, pole, taby, …)
 Rew2DSP.spec      recept pro PyInstaller (vkládá assets/, windowed, ikona)
-assets/           logo SVG/PNG/ICO (za běhu se čte assets/Rew2DSP_logo.png)
+assets/fonts/     Roboto Regular / Medium / Bold
+assets/icons/     Material Symbols (SVG)
 requirements.txt  PyQt6, pyautogui
 ```
 
@@ -42,17 +45,17 @@ i bez něj.
 | # | Sekce | Obsah |
 |---|---|---|
 | 1 | Importy & volitelné závislosti | defenzivní importy `pyautogui` / `winsound`, importy PyQt6 |
-| 2 | **Paleta tématu** | slovník `COLORS` — jediný zdroj pravdy pro všechny barvy |
+| 2 | **Téma** | `ui/theme.py` — Material 3 role pro tmavý/světlý režim, typografie, tvary |
 | 3 | Zvuk | `play_sound_beep(freq, ms)` — `winsound.Beep` s fallbackem na BEL |
 | 4 | **i18n** | `LANG`, `STRINGS`, `set_language()`, `_t()`, `_tf()` |
 | 5 | Normalizace combo boxů | `_NORM_ORDER`, `_NORM_TAB_MODE`, `_NORM_CLEAR` + `_normalize_*()` |
 | 6 | Doménový model | `Point`, `ChannelProfile` (+ `to_dict`/`from_dict`) |
 | 7 | Textové pomůcky | `_norm_text()`, `parse_tags()`, `match_batch_target()` |
 | 8 | **Čistá byznys logika** | `parse_rew_text`, `format_val`, `calculate_eq_response_curve`, `calculate_mouse_grid`, `generate_keyboard_sequence` |
-| 9 | `EQCurveWidget` | vlastní widget kreslící EQ křivku přes `QPainter` |
+| 9 | Graf | `ui/widgets/chart.py` — `EQCurveWidget` + výpočet odezvy |
 | 10 | **Vlákna** | `CalibrationWorker(QThread)`, `AutomationWorker(QThread)` |
-| 11 | Stylesheet | `build_stylesheet()` → `QSS_STYLE` |
-| 12 | Dialogy | `ComboPopup` (oprava tmavého popupu), `ChannelEditDialog` |
+| 11 | Stylesheet | `ui/stylesheet.py` — `build_stylesheet()` z aktivních tokenů |
+| 12 | Dialogy | `ChannelEditDialog` (Material 3 dialog + `M3TextField`) |
 | 13 | **Hlavní okno** | `NakamichiMainWindow` — stavba UI, handlery, konfigurace |
 | 14 | Platforma | `_is_admin()`, `_relaunch_as_admin()`, `_ADMIN_FLAG` |
 | 15 | Vstupní bod | `main()`, `_apply_app_icon()`, `if __name__ == "__main__"` |
@@ -195,50 +198,53 @@ právě to dělá bezpečné přepínání jazyka.
 
 ## 6. Téma (vzhled)
 
-- `COLORS` je **jediné místo**, kde se definují barvy (tmavá paleta „Studio":
-  `deep`, `surface`, `elevated`, `accent`, `ok`, `warn`, `err`, …).
-- `build_stylesheet()` generuje celý QSS z této palety při importu →
-  `QSS_STYLE`, aplikuje se na `QApplication` i hlavní okno.
-- Role widgetů se vyjadřují object names (`card`, `card_alt`, `tabs_bar`,
-  `status_console`, `step_box`, `title`, `card_title`, `chip`, `btn_accent`,
-  `btn_start`, `btn_purple`, `btn_danger`, `view_btn`, …), takže pravidla
-  stylů zůstávají deklarativní.
-- `ComboPopup.showPopup()` po otevření přebarví rám popupu — bez toho kreslí
-  Fusion styl světlý „menu" rám do tmavého tématu. V CSS rámu **nesmí** být
-  `border` (objevil by se jako světlý pruh).
+- Všechny barevné role jsou v **`ui/theme.py`** jako Material 3 tokeny
+  (`primary`, `on_primary`, `surface_container`, `outline_variant`, `error`, …)
+  pro **tmavou** i **světlou** paletu.
+- `theme.set_mode("dark" | "light")` přepne paletu; stavové vrstvy
+  (hover/pressed), disabled odstíny i výplň grafu se **odvozují** pomocí
+  `theme.mix()`, takže nový akcent vyžaduje jen dvě základní barvy.
+- `ui/stylesheet.py:build_stylesheet()` generuje celý QSS z tokenů a aplikuje
+  se na `QApplication` (dialogy a file dialogy nevyjímaje).
+- Widgety se identifikují object names a dynamickými vlastnostmi
+  (`card[variant="outlined"]`, `banner[kind="err"]`, `step[state="done"]`,
+  `QPushButton[variant="filled"]`) — žádný inline `setStyleSheet`.
+- Ikony jsou SVG z Material Symbols, obarví se při načtení (`ui/icons.py`)
+  a cachují podle (název, barva, velikost).
+- Téma se ukládá do `config.json` (`settings.theme`). Přepnutí uloží config
+  a znovu postaví okno, aby ikony dostaly novou barvu.
+- `M3Select.showPopup()` přebarví rám popupu — Fusion styl by jinak kreslil
+  světlý rámeček.
 
 ## 7. Struktura UI
 
 ```text
 NakamichiMainWindow (QMainWindow)
-└── centrální widget (QHBoxLayout, marginy 0)
-    └── content_wrap #content (QVBoxLayout, marginy 16)
-        ├── horní lišta       : název · jazykové combo · stavový odznak
-        ├── lišta kanálů      : combo kanálů · Přidat / Upravit / Smazat
-        ├── přepínač pohledů  : [📥 Import a analýza] [📤 Export do DSP]  (Ctrl+1 / Ctrl+2)
-        └── view_stack (QStackedWidget)
-            ├── analyze_scroll ── page_analyze
-            │     ├── card_file   (procházet + hromadný import)
-            │     ├── card_graph  (EQCurveWidget)
-            │     └── card_table  (tabulka pásem + štítek statistik)
-            └── write_scroll ──── page_write
-                  ├── card_dsp    (max filtrů, pořadí, prodleva)
-                  ├── card_mode   (radio myš/klávesnice, chování TAB, mazání,
-                  │                čárka, enter, zamčení osy, kalibrace)
-                  └── card_start  (tlačítka zápisu, odpočet, průběh, konzole)
+└── centrální widget (QVBoxLayout, marginy 0)
+    ├── app bar           : logo · název/podtitul · stavový chip · téma · jazyk
+    ├── taby              : [Import a analýza] [Export do DSP]   (Ctrl+1 / Ctrl+2)
+    ├── lišta kanálů      : chipy kanálů (scrollovatelné) · přidat / upravit / smazat
+    └── view_stack (QStackedWidget)
+        ├── analyze_scroll ── page_analyze (max. šířka 1280, vycentrováno)
+        │     ├── card_file   (drop zóna, procházet, hromadný import)
+        │     ├── card_graph  (EQCurveWidget + tooltipy)
+        │     └── card_table  (M3 tabulka + štítek statistik)
+        └── write_scroll ──── page_write (dva responzivní sloupce)
+              ├── vlevo : parametry DSP · způsob zápisu a kalibrace
+              └── vpravo: kalibrace mřížky (stepper) · spuštění automatizace
 ```
 
-- Každý pohled má vlastní `QScrollArea`; okno animovaně přeskakuje mezi dvěma
-  šířkami (`_view_widths = {0: 920, 1: 660}`) přes `QPropertyAnimation`
-  (240 ms, OutCubic) a ořezává se na dostupnou výšku obrazovky.
-- `_set_view(idx)` používají tlačítka **i** zkratky `Ctrl+1`/`Ctrl+2`.
-- `EQCurveWidget.paintEvent()` kreslí: zaoblené oříznuté pozadí → mřížku dB
-  (0 dB zvýrazněno) → frekvenční mřížku (20…20k, popisky dekád) → gradientovou
-  výplň → křivku 2,5 px → tečky pásem s popisky `#n` (min. 26 px od sebe) →
-  rámeček 1 px.
+- Každý pohled je `QScrollArea`; okno drží jednu velikost (výchozí 1180×860)
+  místo přeskakování šířek při změně pohledu.
+- `_set_view(idx)` používají taby **i** zkratky `Ctrl+1`/`Ctrl+2`.
+- `EQCurveWidget.paintEvent()` kreslí: zaoblený povrch → mřížku dB (0 dB
+  zvýrazněno) → frekvenční mřížku → gradientovou výplň → křivku 2,4 px →
+  tečky pásem s popisky `#n` → tooltip s Fc/Gain/Q.
+- Soubory lze přetáhnout na okno: jeden `.txt` se načte do aktivního kanálu,
+  více souborů projde párováním hromadného importu.
 - Zapínání/vypínání se soustředí do `check_ready()` (potřeba filtry; v režimu
-  myši i platnou kalibraci) a `_on_mode_toggled()` (kalibrační box ↔ řádek
-  chování TAB).
+  myši i platnou kalibraci) a `_on_mode_toggled()` (kalibrační karta ↔ řádek
+  TAB).
 
 ## 8. Souběžnost
 

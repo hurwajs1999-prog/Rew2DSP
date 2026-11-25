@@ -24,17 +24,20 @@ Okno je rozděleno do čtyř vodorovných pruhů:
 
 | Pruh | Obsah |
 |---|---|
-| **Horní lišta** | Název aplikace, přepínač jazyka (English / Čeština), stavový odznak |
-| **Lišta kanálů** | Rozbalovací seznam `KANÁL:`, **＋ Přidat**, **✏️ Upravit**, **🗑 Smazat** |
-| **Přepínač pohledů** | **📥 Import a analýza** (`Ctrl+1`) a **📤 Export do DSP** (`Ctrl+2`) |
+| **Horní lišta** | Logo a název, **stavový chip**, přepínač světlého/tmavého režimu, jazyk (English / Čeština) |
+| **Taby** | **Import a analýza** (`Ctrl+1`) a **Export do DSP** (`Ctrl+2`) |
+| **Lišta kanálů** | Chipy kanálů (název + počet načtených filtrů), ikony **＋**, **✏️**, **🗑** |
 | **Obsah** | Scrollovatelné karty vybraného pohledu |
 
-Okno se podle aktivního pohledu samo zvětší/zmenší (širší pro graf, užší pro
-sloupec exportu) a velikost i poslední pohled si pamatuje mezi spuštěními.
+Okno drží jednu velikost (už nepřeskakuje při změně pohledu) a pamatuje si
+geometrii i poslední otevřený pohled mezi spuštěními.
 
-**Stavový odznak** (vpravo nahoře) vždy ukazuje aktuální stav, např.
+**Stavový chip** (vpravo nahoře) vždy ukazuje aktuální stav, např.
 `● PŘIPRAVENO`, `● IMPORT OK`, `● KALIBRACE`, `● ZKALIBROVÁNO`, `● ZAPISUJI`,
 `● PŘEPNĚTE KANÁL`, `● BĚŽÍ`, `● HOTOVO`, `● PŘERUŠENO`.
+
+Tlačítko **slunce / měsíc** přepíná tmavé a světlé téma Material 3; volba se
+ukládá do `config.json`.
 
 ## 2. Kanály
 

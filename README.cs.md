@@ -27,6 +27,7 @@
 ## Obsah
 
 - [Co program dělá](#co-program-dělá)
+- [Screenshoty](#screenshoty)
 - [Hlavní funkce](#hlavní-funkce)
 - [Jak to funguje](#jak-to-funguje)
 - [Instalace](#instalace)
@@ -55,19 +56,29 @@ světy:
 
 Vše běží lokálně, žádné soubory neopouštějí váš počítač.
 
+## Screenshoty
+
+| Import a analýza | Export do DSP |
+|---|---|
+| ![Import a analýza — tmavé](docs/images/ui-dark-import.png) | ![Export do DSP — tmavé](docs/images/ui-dark-write.png) |
+| ![Import a analýza — světlé](docs/images/ui-light-import.png) | ![Export do DSP — světlé](docs/images/ui-light-write.png) |
+
+Rozhraní používá **Material 3** (fialový akcent), v horní liště přepíná
+**tmavý a světlý režim** a všechny ovládací prvky jsou dostupné klávesnicí.
+
 ## Hlavní funkce
 
 | Oblast | Funkce |
 |---|---|
 | **Kanály** | Neomezený počet profilů kanálů (6 výchozích: FL, FR, RL, RR, Center, SW), přidání / úprava / mazání, **zkratky/aliasy** pro kanály |
-| **Import** | Načtení jednoho souboru nebo **hromadný import** — soubory se párují podle zkratek, pak podle pevných vzorů (FL/FR/RL/RR/C/SW, klíčová slova CZ+EN), pak na první volný kanál |
+| **Import** | Načtení jednoho souboru, **drag & drop** nebo **hromadný import** — soubory se párují podle zkratek, pak podle pevných vzorů (FL/FR/RL/RR/C/SW, klíčová slova CZ+EN), pak na první volný kanál |
 | **Analýza** | Vektorová EQ křivka na logaritmické ose 20 Hz – 20 kHz (−18…+12 dB), tabulka pásem se statistikou rozsahu a zisku |
 | **Parametry DSP** | Max. filtrů **1–31**, pořadí `Frekvence → Q → Zisk` nebo `Frekvence → Zisk → Q`, prodleva na hodnotu 10–500 ms |
 | **Režim zápisu B (myš)** | Fyzické klikání do mřížky DSP — **kalibrace myši na 4 body** (F1, Q1, G1, poslední pásmo) s roztečí počítanou přes celou tabulku, volitelné zamčení osy |
 | **Režim zápisu A (klávesnice)** | Čisté procházení `TAB` — *po filtrech* (F1→Q1→G1) nebo *po řadách* (Freq1→Freq2→…) |
 | **Formát** | Desetinná **čárka** pro CZ Windows, volitelný `ENTER` po každé hodnotě, tři způsoby mazání pole |
 | **Asistent** | Zápis všech kanálů za sebou, s odpočtem a hláškou „přepněte kanál v Nakamichi DSP“ mezi kanály |
-| **UX** | Tmavé téma „Studio“, živý stavový odznak, průběh, zvuková pípnutí, **nouzové zastavení**, rozhraní EN/CZ |
+| **UX** | Design **Material 3**, **světlé/tmavé téma**, ovládání klávesnicí, stavový banner a snackbar, zvuková pípnutí, **nouzové zastavení**, rozhraní EN/CZ |
 | **Platforma** | Automatické vyžádání práv administrátora na Windows (jeden relaunch s ochranou proti smyčce), one-file build přes PyInstaller |
 
 ## Jak to funguje
@@ -207,11 +218,16 @@ vědomě ignoruje — po aktualizaci jednou zkalibrujte znovu.
 
 ```text
 Rew2DSP/
-├── Rew2DSP.py          # Celá aplikace (UI + byznys logika + vlákna)
+├── Rew2DSP.py          # Vstupní bod: byznys logika, vlákna, automatizace
+├── ui/                 # Material 3 kit (tokeny, widgety, stylesheet)
 ├── Rew2DSP.spec        # recept pro PyInstaller build
 ├── requirements.txt    # Závislosti pro běh
-├── assets/             # Logo aplikace (SVG / PNG / ICO)
+├── assets/
+│   ├── fonts/          # Roboto (Regular / Medium / Bold)
+│   ├── icons/          # Material Symbols (SVG)
+│   └── Rew2DSP_logo.*  # Logo aplikace (SVG / PNG / ICO)
 ├── docs/               # Uživatelský manuál, architektura, vývoj (EN + CZ)
+│   └── images/         # Screenshoty rozhraní
 ├── README.md           # Anglický README
 ├── README.cs.md        # Tento soubor
 ├── CONTRIBUTING.md
