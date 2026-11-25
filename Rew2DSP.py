@@ -21,7 +21,7 @@ from ui import theme as ui_theme
 from ui.stylesheet import build_stylesheet
 from ui.widgets import (
     CalibrationStepper, EQCurveWidget, IconButton, M3Button, M3Chip,
-    M3ProgressBar, M3Select, M3Snackbar, M3SpinBox, M3Switch, M3Table, M3Tabs,
+    M3Dialog, M3ProgressBar, M3Select, M3Snackbar, M3SpinBox, M3Switch, M3Table, M3Tabs,
     M3TextField, SectionCard, SegmentedControl, StatusBanner,
 )
 
@@ -48,14 +48,14 @@ from PyQt6.QtWidgets import (
     QTableWidget, QTableWidgetItem, QHeaderView, QSpinBox, QComboBox,
     QCheckBox, QRadioButton, QButtonGroup, QProgressBar, QVBoxLayout,
     QHBoxLayout, QGridLayout, QFrame, QScrollArea, QStackedWidget, QFileDialog,
-    QMessageBox, QInputDialog, QSizePolicy, QDialog
+    QSizePolicy, QDialog, QBoxLayout
 )
 from PyQt6.QtCore import (
-    Qt, QThread, QSettings, QSize, pyqtSignal, QRectF, QPointF,
+    Qt, QThread, QSettings, QSize, QTimer, pyqtSignal, QRectF, QPointF,
     QPropertyAnimation, QEasingCurve
 )
 from PyQt6.QtGui import (
-    QPainter, QPen, QBrush, QColor, QFont, QFontDatabase, QPainterPath,
+    QPainter, QPen, QBrush, QColor, QFont, QFontDatabase, QFontMetrics, QPainterPath,
     QLinearGradient, QIcon, QShortcut, QKeySequence
 )
 
@@ -303,6 +303,12 @@ STRINGS = {
     "Název a zkratky se používají při hromadném importu.": "Name and aliases are used by the bulk import.",
     "Spustit kalibraci myši (4 body)": "Run mouse calibration (4 points)",
     "Zamknout osu (zabrání uhýbání myši)": "Lock axis (prevents mouse drift)",
+    # ---- Material 3 dialogs / empty states ----
+    "Zapsat vše": "Write all",
+    "Pokračovat": "Continue",
+    "Kalibrace myši se v režimu klávesnice nepoužívá.": "Mouse calibration is not used in keyboard mode.",
+    "Tento kanál zatím nemá filtry. Načtěte REW export v pohledu Import a analýza.": "This channel has no filters yet. Load a REW export in the Import view.",
+    "Zatím žádná pásma. Načtěte REW export pro tento kanál.": "No bands yet. Load a REW export for this channel.",
 }
 
 
@@ -926,12 +932,20 @@ class NakamichiMainWindow(QMainWindow):
         if geom is not None and len(geom) > 0:
             self.restoreGeometry(geom)
         else:
-            self.resize(self._default_size)
+            screen = QApplication.primaryScreen()
+            available = screen.availableGeometry() if screen else None
+            size = self._default_size
+            if available is not None:
+                size = QSize(min(size.width(), available.width() - 40),
+                             min(size.height(), available.height() - 60))
+            self.resize(size)
+            self.move(available.center() - self.rect().center() if available else self.pos())
         if hasattr(self, "view_stack"):
             self._set_view(last_view, animate=False)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        self._apply_responsive_layout(event.size().width())
         if hasattr(self, "_snackbar") and self._snackbar.isVisible():
             self._snackbar._place()
 
@@ -1048,10 +1062,13 @@ class NakamichiMainWindow(QMainWindow):
         self.view_stack.addWidget(self.write_scroll)
         root.addWidget(self.view_stack, 1)
 
+        self._build_status_footer(root)
+
         self._snackbar = M3Snackbar(self)
         self.setAcceptDrops(True)
 
         self._apply_pending_settings()
+        self._apply_responsive_layout(self.width())
 
     # -- top app bar ----------------------------------------------------
     def _build_app_bar(self, root: QVBoxLayout):
@@ -1114,6 +1131,11 @@ class NakamichiMainWindow(QMainWindow):
         self.view_buttons = self.tabs.buttons
         root.addWidget(self.tabs)
 
+        self.sc_import = QShortcut(QKeySequence("Ctrl+1"), self)
+        self.sc_import.activated.connect(lambda: self._set_view(0))
+        self.sc_export = QShortcut(QKeySequence("Ctrl+2"), self)
+        self.sc_export.activated.connect(lambda: self._set_view(1))
+
     # -- channel selector -------------------------------------------------
     def _build_channel_bar(self, root: QVBoxLayout):
         bar = QFrame()
@@ -1129,7 +1151,7 @@ class NakamichiMainWindow(QMainWindow):
         self.channel_scroll = QScrollArea()
         self.channel_scroll.setWidgetResizable(True)
         self.channel_scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self.channel_scroll.setFixedHeight(44)
+        self.channel_scroll.setFixedHeight(56)
         self.channel_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.channel_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.channel_row = QWidget()
@@ -1209,6 +1231,7 @@ class NakamichiMainWindow(QMainWindow):
             _t("# Pásmo"), _t("Frekvence (Hz)"), _t("Zisk (dB)"), _t("Šířka (Q)"), _t("Stav"),
         ])
         self.table_filters.setMinimumHeight(240)
+        self.table_filters.set_empty_text(_t("Zatím žádná pásma. Načtěte REW export pro tento kanál."))
         self.card_table.body.addWidget(self.table_filters, 1)
         column.addWidget(self.card_table, 2)
         return page
@@ -1216,18 +1239,27 @@ class NakamichiMainWindow(QMainWindow):
     # -- view B: write to DSP ---------------------------------------------
     def _build_write_view(self) -> QWidget:
         page = QWidget()
-        outer = QHBoxLayout(page)
-        outer.setContentsMargins(24, 24, 24, 24)
-        outer.setSpacing(16)
+        self.write_page = page
+        self.write_outer = QBoxLayout(QBoxLayout.Direction.LeftToRight, page)
+        self.write_outer.setContentsMargins(24, 24, 24, 24)
+        self.write_outer.setSpacing(16)
 
-        left = QVBoxLayout()
+        self.write_left = QWidget()
+        left = QVBoxLayout(self.write_left)
+        left.setContentsMargins(0, 0, 0, 0)
         left.setSpacing(16)
-        right = QVBoxLayout()
-        right.setSpacing(16)
-        outer.addLayout(left, 1)
-        outer.addLayout(right, 1)
 
-        # DSP parameters
+        self.write_right = QWidget()
+        right = QVBoxLayout(self.write_right)
+        right.setContentsMargins(0, 0, 0, 0)
+        right.setSpacing(16)
+
+        self.write_outer.addWidget(self.write_left, 1)
+        self.write_outer.addWidget(self.write_right, 1)
+        self.write_outer.addStretch(1)
+        self._write_narrow = False
+
+        # ---- left column: DSP parameters + write method ----------------
         self.card_dsp = SectionCard(_t("Parametry DSP"), "tune")
         grid = QGridLayout()
         grid.setHorizontalSpacing(16)
@@ -1253,7 +1285,6 @@ class NakamichiMainWindow(QMainWindow):
         self.card_dsp.body.addLayout(grid)
         left.addWidget(self.card_dsp)
 
-        # Write mode
         self.card_mode = SectionCard(_t("Způsob zápisu a kalibrace"), "mouse")
         self.lbl_calib_status = QLabel(_t("Nekalibrováno"))
         self.lbl_calib_status.setObjectName("chipStatic")
@@ -1266,6 +1297,12 @@ class NakamichiMainWindow(QMainWindow):
         self.rb_mouse.setChecked(True)
         self.rb_mouse.toggled.connect(self._on_mode_toggled)
         self.card_mode.body.addWidget(mode)
+
+        self.lbl_mode_hint = QLabel(_t("Kalibrace myši se v režimu klávesnice nepoužívá."))
+        self.lbl_mode_hint.setObjectName("typeBodySmall")
+        self.lbl_mode_hint.setWordWrap(True)
+        self.lbl_mode_hint.setVisible(False)
+        self.card_mode.body.addWidget(self.lbl_mode_hint)
 
         self.combo_tab_mode = M3Select()
         self.combo_tab_mode.addItem(_t("Po filtrech (F1->Q1->G1)"), "filters")
@@ -1290,7 +1327,44 @@ class NakamichiMainWindow(QMainWindow):
         left.addWidget(self.card_mode)
         left.addStretch(1)
 
-        # Calibration
+        # ---- right column: run first (primary action), calibration below
+        self.card_start = SectionCard(_t("Spuštění automatizace"), "play_arrow")
+        run_row = QHBoxLayout()
+        run_row.setSpacing(8)
+        self.btn_start_active = M3Button(_t("Zapsat aktivní profil"), "filled", "play_arrow")
+        self.btn_start_active.clicked.connect(self.start_automation_active)
+        self.btn_start_all = M3Button(_t("Asistent: všechny kanály"), "tonal", "auto_awesome")
+        self.btn_start_all.clicked.connect(self.start_automation_all)
+        run_row.addWidget(self.btn_start_active, 1)
+        run_row.addWidget(self.btn_start_all, 1)
+        self.card_start.body.addLayout(run_row)
+
+        self.lbl_run_hint = QLabel(_t("Tento kanál zatím nemá filtry. Načtěte REW export v pohledu Import a analýza."))
+        self.lbl_run_hint.setObjectName("typeBodySmall")
+        self.lbl_run_hint.setWordWrap(True)
+        self.card_start.body.addWidget(self.lbl_run_hint)
+
+        self.spin_countdown = M3SpinBox()
+        self.spin_countdown.setRange(3, 10)
+        self.spin_countdown.setValue(5)
+        self.spin_countdown.setFixedWidth(96)
+        self.card_start.body.addLayout(
+            self._labeled(_t("Prodleva před zápisem kanálu (s):"), self.spin_countdown)
+        )
+
+        failsafe_row = QHBoxLayout()
+        failsafe_row.setSpacing(8)
+        warn_icon = QLabel()
+        warn_icon.setPixmap(ui_icons.pixmap("warning", ui_theme.c("error"), 16))
+        warn_icon.setFixedSize(16, 16)
+        failsafe = QLabel(_t("Nouzové zastavení: trhněte myší do libovolného rohu obrazovky."))
+        failsafe.setObjectName("typeBodySmall")
+        failsafe.setWordWrap(True)
+        failsafe_row.addWidget(warn_icon, 0, Qt.AlignmentFlag.AlignTop)
+        failsafe_row.addWidget(failsafe, 1)
+        self.card_start.body.addLayout(failsafe_row)
+        right.addWidget(self.card_start)
+
         self.card_calib = SectionCard(_t("Kalibrace mřížky"), "my_location")
         self.calib_box = QFrame()
         self.calib_box.setObjectName("card")
@@ -1310,48 +1384,56 @@ class NakamichiMainWindow(QMainWindow):
         calib_layout.addWidget(self.btn_calibrate)
         self.card_calib.body.addWidget(self.calib_box)
         right.addWidget(self.card_calib)
-
-        # Run automation
-        self.card_start = SectionCard(_t("Spuštění automatizace"), "play_arrow")
-        run_row = QHBoxLayout()
-        run_row.setSpacing(8)
-        self.btn_start_active = M3Button(_t("Zapsat aktivní profil"), "filled", "play_arrow")
-        self.btn_start_active.clicked.connect(self.start_automation_active)
-        self.btn_start_all = M3Button(_t("Asistent: všechny kanály"), "tonal", "auto_awesome")
-        self.btn_start_all.clicked.connect(self.start_automation_all)
-        run_row.addWidget(self.btn_start_active, 1)
-        run_row.addWidget(self.btn_start_all, 1)
-        self.card_start.body.addLayout(run_row)
-
-        self.spin_countdown = M3SpinBox()
-        self.spin_countdown.setRange(3, 10)
-        self.spin_countdown.setValue(5)
-        self.spin_countdown.setFixedWidth(96)
-        self.card_start.body.addLayout(
-            self._labeled(_t("Prodleva před zápisem kanálu (s):"), self.spin_countdown)
-        )
-
-        self.progressbar = M3ProgressBar()
-        self.card_start.body.addWidget(self.progressbar)
-
-        self.banner = StatusBanner(_t("Připraveno. Vyberte kanál nebo načtěte soubory."))
-        self.lbl_status = self.banner.label
-        self.card_start.body.addWidget(self.banner)
-
-        failsafe_row = QHBoxLayout()
-        failsafe_row.setSpacing(8)
-        warn_icon = QLabel()
-        warn_icon.setPixmap(ui_icons.pixmap("warning", ui_theme.c("error"), 16))
-        warn_icon.setFixedSize(16, 16)
-        failsafe = QLabel(_t("Nouzové zastavení: trhněte myší do libovolného rohu obrazovky."))
-        failsafe.setObjectName("typeBodySmall")
-        failsafe.setWordWrap(True)
-        failsafe_row.addWidget(warn_icon, 0, Qt.AlignmentFlag.AlignTop)
-        failsafe_row.addWidget(failsafe, 1)
-        self.card_start.body.addLayout(failsafe_row)
-        right.addWidget(self.card_start)
         right.addStretch(1)
         return page
+
+    # -- fixed status footer ----------------------------------------------
+    def _build_status_footer(self, root: QVBoxLayout):
+        footer = QFrame()
+        footer.setObjectName("statusFooter")
+        layout = QVBoxLayout(footer)
+        layout.setContentsMargins(20, 8, 20, 8)
+        layout.setSpacing(6)
+
+        row = QHBoxLayout()
+        row.setSpacing(12)
+        self.banner = StatusBanner(
+            _t("Připraveno. Vyberte kanál nebo načtěte soubory."), compact=True
+        )
+        self.banner.set_status(self.banner.label.text(), "neutral")
+        self.lbl_status = self.banner.label
+        row.addWidget(self.banner, 1)
+
+        self.lbl_progress = QLabel("")
+        self.lbl_progress.setObjectName("progressLabel")
+        self.lbl_progress.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        row.addWidget(self.lbl_progress, 0, Qt.AlignmentFlag.AlignVCenter)
+        layout.addLayout(row)
+
+        self.progressbar = M3ProgressBar()
+        layout.addWidget(self.progressbar)
+        root.addWidget(footer)
+
+    def _apply_responsive_layout(self, width: int):
+        """Stacks the two write columns on narrow windows (<1080 px)."""
+        if not hasattr(self, "write_outer"):
+            return
+        narrow = width < 1080
+        if narrow == getattr(self, "_write_narrow", None):
+            return
+        self._write_narrow = narrow
+        self.write_outer.setDirection(
+            QBoxLayout.Direction.TopToBottom if narrow else QBoxLayout.Direction.LeftToRight
+        )
+        for index in (0, 1):
+            self.write_outer.setStretch(index, 0 if narrow else 1)
+
+    @staticmethod
+    def _elide_label(label: QLabel, text: str, max_width: int = 320):
+        metrics = label.fontMetrics()
+        label.setText(metrics.elidedText(text, Qt.TextElideMode.ElideRight, max_width))
+        label.setToolTip(text)
+        label.setMaximumWidth(max_width + 24)
 
     @staticmethod
     def _labeled(label, widget) -> QVBoxLayout:
@@ -1412,14 +1494,38 @@ class NakamichiMainWindow(QMainWindow):
         self.channel_chips: List[M3Chip] = []
         for idx, prof in enumerate(self.profiles):
             count = len(prof.filters)
-            text = prof.name + (f"  ·  {count}" if count else "")
-            chip = M3Chip(text, checkable=True)
+            full = prof.name + (f"  ·  {count}" if count else "")
+            chip = M3Chip("", checkable=True)
+            # Measure with the same font the stylesheet uses (14 px medium);
+            # the widget's default font would produce a slightly too narrow chip.
+            font = QFont(ui_theme.FONT_FAMILY)
+            font.setPixelSize(ui_theme.TYPE["label_large"][0])
+            font.setWeight(QFont.Weight.Medium)
+            metrics = QFontMetrics(font)
+            text = metrics.elidedText(full, Qt.TextElideMode.ElideRight, 180)
+            chip.setText(text)
+            chip.setToolTip(f"{full}\n" + _tf("{n} filtrů", n=count))
+            chip.setFixedWidth(max(96, min(metrics.horizontalAdvance(text) + 40, 224)))
+            chip.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
             chip.setChecked(idx == self.active_profile_idx)
-            chip.setToolTip(_tf("{n} filtrů", n=count))
             chip.clicked.connect(lambda _=False, i=idx: self.select_channel(i))
             self.channel_layout.addWidget(chip)
             self.channel_chips.append(chip)
         self.channel_layout.addStretch(1)
+
+        if self.channel_chips:
+            self._active_chip = self.channel_chips[min(self.active_profile_idx, len(self.channel_chips) - 1)]
+            QTimer.singleShot(0, self._scroll_active_chip)
+
+    def _scroll_active_chip(self):
+        """Scrolls the selected chip into view (only when the strip overflows)."""
+        chip = getattr(self, "_active_chip", None)
+        if chip is None:
+            return
+        bar = self.channel_scroll.horizontalScrollBar()
+        if bar.maximum() <= 0:
+            return  # everything fits — do not force a scrollbar to appear
+        self.channel_scroll.ensureWidgetVisible(chip, 24, 0)
 
     def select_channel(self, index: int):
         if 0 <= index < len(self.profiles):
@@ -1458,11 +1564,14 @@ class NakamichiMainWindow(QMainWindow):
 
     def delete_current_channel(self):
         if len(self.profiles) <= 1:
-            QMessageBox.warning(self, _t("Upozornění"), _t("Nelze smazat jediný zbývající kanál."))
+            M3Dialog.info(self, _t("Upozornění"), _t("Nelze smazat jediný zbývající kanál."),
+                          icon_name="warning", kind="warn")
             return
         curr = self.profiles[self.active_profile_idx]
-        reply = QMessageBox.question(self, _t("Smazat kanál"), _tf("Opravdu chcete smazat kanál '{name}'?", name=curr.name))
-        if reply == QMessageBox.StandardButton.Yes:
+        if M3Dialog.ask(self, _t("Smazat kanál"),
+                        _tf("Opravdu chcete smazat kanál '{name}'?", name=curr.name),
+                        _t("Smazat"), _t("Zrušit"), icon_name="delete",
+                        kind="error", danger=True):
             del self.profiles[self.active_profile_idx]
             self.active_profile_idx = max(0, self.active_profile_idx - 1)
             self._render_channel_tabs()
@@ -1558,8 +1667,10 @@ class NakamichiMainWindow(QMainWindow):
             return
 
         prof = self.profiles[self.active_profile_idx]
-        self.lbl_channel_tag.setText(_tf("Aktivní: {name}", name=prof.name))
-        self.edit_file_path.setText(prof.file_path or _t("Zatím nenačten žádný soubor..."))
+        self._elide_label(self.lbl_channel_tag, _tf("Aktivní: {name}", name=prof.name), 260)
+        path_text = prof.file_path or _t("Zatím nenačten žádný soubor...")
+        self.edit_file_path.setText(path_text)
+        self.edit_file_path.setToolTip(path_text)
 
         filters = prof.filters
         self.table_filters.setRowCount(len(filters))
@@ -1593,18 +1704,20 @@ class NakamichiMainWindow(QMainWindow):
             max_g = max(gains) if gains else 0
             min_g = min(gains) if gains else 0
 
-            self.lbl_stats.setText(_tf("Pásma: {n} | Rozsah: {rf}–{rt} Hz | Gain: {lg}/{hg} dB",
-                                    n=len(filters), rf=f"{min_f:.0f}", rt=f"{max_f:.0f}",
-                                    lg=f"{min_g:+.1f}", hg=f"{max_g:+.1f}"))
+            self._elide_label(self.lbl_stats, _tf("Pásma: {n} | Rozsah: {rf}–{rt} Hz | Gain: {lg}/{hg} dB",
+                                   n=len(filters), rf=f"{min_f:.0f}", rt=f"{max_f:.0f}",
+                                   lg=f"{min_g:+.1f}", hg=f"{max_g:+.1f}"), 420)
         else:
-            self.lbl_stats.setText(_t("Pásma: 0 | Rozsah: -- | Gain: --"))
+            self._elide_label(self.lbl_stats, _t("Pásma: 0 | Rozsah: -- | Gain: --"), 420)
 
+        self.table_filters.set_empty(not filters)
         self.eq_widget.set_filters(filters)
         self.check_ready()
 
     def _on_mode_toggled(self):
         is_mouse = self.rb_mouse.isChecked()
-        self.calib_box.setVisible(is_mouse)          # calibration belongs to the mouse only
+        self.card_calib.setVisible(is_mouse)         # calibration belongs to the mouse only
+        self.lbl_mode_hint.setVisible(not is_mouse)
         self.chk_lock_axis.setEnabled(is_mouse)      # axis lock = mouse movement
         self.lbl_tab.setEnabled(not is_mouse)        # TAB sequence = keyboard only
         self.combo_tab_mode.setEnabled(not is_mouse)
@@ -1660,6 +1773,8 @@ class NakamichiMainWindow(QMainWindow):
 
         self.btn_start_active.setEnabled(has_active_filters and is_calibrated)
         self.btn_start_all.setEnabled(has_any_filters and is_calibrated)
+        if hasattr(self, "lbl_run_hint"):
+            self.lbl_run_hint.setVisible(not has_active_filters)
 
         if self.calibrated_points:
             p0, p3 = self.calibrated_points[0], self.calibrated_points[3]
@@ -1671,7 +1786,8 @@ class NakamichiMainWindow(QMainWindow):
 
     def start_calibration(self):
         if not PYAUTOGUI_AVAILABLE:
-            QMessageBox.critical(self, _t("Chyba"), _t("Knihovna 'pyautogui' není nainstalována."))
+            M3Dialog.info(self, _t("Chyba"), _t("Knihovna 'pyautogui' není nainstalována."),
+                          icon_name="error", kind="error")
             return
 
         self.btn_calibrate.setEnabled(False)
@@ -1726,19 +1842,21 @@ class NakamichiMainWindow(QMainWindow):
     def start_automation_all(self):
         valid = [p for p in self.profiles if p.filters]
         if not valid:
-            QMessageBox.warning(self, _t("Upozornění"), _t("Žádný profil nemá načtené filtry."))
+            M3Dialog.info(self, _t("Upozornění"), _t("Žádný profil nemá načtené filtry."),
+                          icon_name="warning", kind="warn")
             return
 
         lines = "\n".join(_tf("• {name} ({n} filtrů)", name=p.name, n=len(p.filters)) for p in valid)
         msg = _tf("Bude postupně zapsáno {count} kanálů:\n{lines}\n\nMezi kanály budete vyzváni k přepnutí kanálu v Nakamichi DSP.\nChcete pokračovat?",
                   count=len(valid), lines=lines)
-        reply = QMessageBox.question(self, _t("Asistent zápisu všech kanálů"), msg)
-        if reply == QMessageBox.StandardButton.Yes:
+        if M3Dialog.ask(self, _t("Asistent zápisu všech kanálů"), msg,
+                        _t("Zapsat vše"), _t("Zrušit"), icon_name="auto_awesome"):
             self._run_macro_worker(valid, is_wizard=True)
 
     def _run_macro_worker(self, profiles_to_run: List[ChannelProfile], is_wizard: bool):
         if not PYAUTOGUI_AVAILABLE:
-            QMessageBox.critical(self, _t("Chyba"), _t("Knihovna 'pyautogui' není nainstalována."))
+            M3Dialog.info(self, _t("Chyba"), _t("Knihovna 'pyautogui' není nainstalována."),
+                          icon_name="error", kind="error")
             return
 
         # ADDED: validation of the DSP max. filter count from dspskript_final
@@ -1749,8 +1867,8 @@ class NakamichiMainWindow(QMainWindow):
             names = ", ".join(excess_profiles)
             msg = _tf("Následující profily mají více načtených filtrů, než je nastavené maximum DSP ({max_f}):\n\n{names}\n\nChcete pokračovat s tím, že se pro tyto kanály zapíše pouze prvních {max_f} filtrů?",
                       max_f=max_f, names=names)
-            reply = QMessageBox.question(self, _t("Varování ohledně počtu filtrů"), msg)
-            if reply != QMessageBox.StandardButton.Yes:
+            if not M3Dialog.ask(self, _t("Varování ohledně počtu filtrů"), msg,
+                               _t("Pokračovat"), _t("Zrušit"), icon_name="warning", kind="warn"):
                 return
 
         self.btn_start_active.setEnabled(False)
@@ -1759,6 +1877,7 @@ class NakamichiMainWindow(QMainWindow):
         if hasattr(self, 'combo_lang'):
             self.combo_lang.setEnabled(False)
         self.progressbar.setValue(0)
+        self.lbl_progress.setText("0 %")
 
         mode = "mouse" if self.rb_mouse.isChecked() else "keyboard"
         order = self.combo_order.currentData()
@@ -1808,6 +1927,7 @@ class NakamichiMainWindow(QMainWindow):
 
     def _on_macro_progress(self, val: float):
         self.progressbar.setValue(int(val))
+        self.lbl_progress.setText(f"{int(val)} %")
 
     def _on_macro_finished(self, msg: str):
         self._set_status(msg, "ok")
@@ -1841,10 +1961,25 @@ class NakamichiMainWindow(QMainWindow):
         self._recreate_window()
 
     def _recreate_window(self):
-        """Rebuilds the window so all icons and the stylesheet pick up the new theme."""
+        """Rebuilds the window so all icons and the stylesheet pick up the new theme.
+
+        The current geometry and view are persisted first — otherwise the new
+        window would restore the geometry of the last *closed* session.
+        """
         global _MAIN_WINDOW
         old = self
+        geometry = self.saveGeometry()
+        self._settings.setValue("geometry", geometry)
+        if hasattr(self, "view_stack"):
+            self._settings.setValue("last_view", self.view_stack.currentIndex())
+        self.save_config()
+
         new_win = NakamichiMainWindow()
+        new_win.restoreGeometry(geometry)
+        # restoreGeometry clamps to the current screen; keep the exact size the
+        # user had before the rebuild.
+        new_win.resize(self.size())
+        new_win.move(self.pos())
         _MAIN_WINDOW = new_win
         new_win.show()
         old.close()

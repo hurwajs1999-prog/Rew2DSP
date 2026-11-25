@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 from PyQt6.QtCore import QSize, Qt
+from PyQt6.QtGui import QPainter
 from PyQt6.QtWidgets import QPushButton
 
 from .. import icons, theme
+from .focus import paint_focus_ring
 
 
 class M3Chip(QPushButton):
@@ -18,6 +20,7 @@ class M3Chip(QPushButton):
         self.setCheckable(checkable)
         self.setMinimumHeight(32)
         self.setIconSize(QSize(18, 18))
+        self._icon_name: str | None = None
         if icon_name:
             self.set_icon(icon_name)
 
@@ -25,7 +28,10 @@ class M3Chip(QPushButton):
         self._icon_name = icon_name
         self.setIcon(icons.icon(icon_name, color or theme.c("on_surface_variant"), 18))
 
-    def refresh_icon(self):
-        name = getattr(self, "_icon_name", None)
-        if name:
-            self.set_icon(name)
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        visible = self.isVisible()
+        if not visible:
+            return
+        color = theme.c("on_secondary_container") if self.isChecked() else theme.c("primary")
+        paint_focus_ring(self, theme.SHAPE["sm"], color, inset=2)

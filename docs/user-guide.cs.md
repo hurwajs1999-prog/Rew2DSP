@@ -28,9 +28,11 @@ Okno je rozděleno do čtyř vodorovných pruhů:
 | **Taby** | **Import a analýza** (`Ctrl+1`) a **Export do DSP** (`Ctrl+2`) |
 | **Lišta kanálů** | Chipy kanálů (název + počet načtených filtrů), ikony **＋**, **✏️**, **🗑** |
 | **Obsah** | Scrollovatelné karty vybraného pohledu |
+| **Stavový footer** | Živý průběh, procenta a aktuální stavová zpráva — vždy viditelné |
 
 Okno drží jednu velikost (už nepřeskakuje při změně pohledu) a pamatuje si
-geometrii i poslední otevřený pohled mezi spuštěními.
+geometrii i poslední otevřený pohled mezi spuštěními. Pod 1080 px se oba
+sloupce exportu poskládají pod sebe, takže nic není uříznuté.
 
 **Stavový chip** (vpravo nahoře) vždy ukazuje aktuální stav, např.
 `● PŘIPRAVENO`, `● IMPORT OK`, `● KALIBRACE`, `● ZKALIBROVÁNO`, `● ZAPISUJI`,

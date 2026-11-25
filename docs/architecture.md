@@ -225,14 +225,15 @@ NakamichiMainWindow (QMainWindow)
     ├── app bar           : logo · title/subtitle · status chip · theme · language
     ├── tabs              : [Import & analysis] [Write to DSP]   (Ctrl+1 / Ctrl+2)
     ├── channel bar       : channel chips (scrollable) · add / edit / delete
-    └── view_stack (QStackedWidget)
-        ├── analyze_scroll ── page_analyze (max width 1280, centred)
-        │     ├── card_file   (drop zone, browse, bulk import)
-        │     ├── card_graph  (EQCurveWidget + hover tooltips)
-        │     └── card_table  (M3 data table + stats chip)
-        └── write_scroll ──── page_write (two responsive columns)
-              ├── left : DSP parameters · write method & calibration
-              └── right: grid calibration (stepper) · run automation
+    ├── view_stack (QStackedWidget)
+    │   ├── analyze_scroll ── page_analyze (max width 1280, centred)
+    │   │     ├── card_file   (drop zone, browse, bulk import)
+    │   │     ├── card_graph  (EQCurveWidget + hover tooltips)
+    │   │     └── card_table  (M3 data table + stats chip + empty state)
+    │   └── write_scroll ──── page_write (two columns ≥ 1080 px, stacked below)
+    │         ├── left : DSP parameters · write method
+    │         └── right: run automation · grid calibration (hidden in keyboard mode)
+    └── status footer     : progress bar + percentage + status banner
 ```
 
 - Each view is a `QScrollArea`; the window keeps a single size (default

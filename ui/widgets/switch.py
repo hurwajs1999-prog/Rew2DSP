@@ -6,6 +6,7 @@ from PyQt6.QtGui import QColor, QFont, QPainter, QPen
 from PyQt6.QtWidgets import QCheckBox
 
 from .. import theme
+from .focus import paint_focus_ring
 
 TRACK_W = 52
 TRACK_H = 32
@@ -79,3 +80,6 @@ class M3Switch(QCheckBox):
             painter.setFont(font)
             text_rect = QRectF(TRACK_W + GAP, 0, self.width() - TRACK_W - GAP, self.height())
             painter.drawText(text_rect, int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), self.text())
+        painter.end()
+
+        paint_focus_ring(self, theme.SHAPE["sm"], inset=1)

@@ -224,14 +224,15 @@ NakamichiMainWindow (QMainWindow)
     ├── app bar           : logo · název/podtitul · stavový chip · téma · jazyk
     ├── taby              : [Import a analýza] [Export do DSP]   (Ctrl+1 / Ctrl+2)
     ├── lišta kanálů      : chipy kanálů (scrollovatelné) · přidat / upravit / smazat
-    └── view_stack (QStackedWidget)
-        ├── analyze_scroll ── page_analyze (max. šířka 1280, vycentrováno)
-        │     ├── card_file   (drop zóna, procházet, hromadný import)
-        │     ├── card_graph  (EQCurveWidget + tooltipy)
-        │     └── card_table  (M3 tabulka + štítek statistik)
-        └── write_scroll ──── page_write (dva responzivní sloupce)
-              ├── vlevo : parametry DSP · způsob zápisu a kalibrace
-              └── vpravo: kalibrace mřížky (stepper) · spuštění automatizace
+    ├── view_stack (QStackedWidget)
+    │   ├── analyze_scroll ── page_analyze (max. šířka 1280, vycentrováno)
+    │   │     ├── card_file   (drop zóna, procházet, hromadný import)
+    │   │     ├── card_graph  (EQCurveWidget + tooltipy)
+    │   │     └── card_table  (M3 tabulka + štítek statistik + prázdný stav)
+    │   └── write_scroll ──── page_write (dva sloupce ≥ 1080 px, pod tím pod sebou)
+    │         ├── vlevo : parametry DSP · způsob zápisu
+    │         └── vpravo: spuštění automatizace · kalibrace mřížky (skrytá v režimu klávesnice)
+    └── stavový footer    : progress bar + procenta + stavový banner
 ```
 
 - Každý pohled je `QScrollArea`; okno drží jednu velikost (výchozí 1180×860)

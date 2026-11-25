@@ -6,6 +6,7 @@ from PyQt6.QtGui import QColor, QPainter
 from PyQt6.QtWidgets import QPushButton, QWidget
 
 from .. import icons, theme
+from .focus import paint_focus_ring
 
 _ICON_COLOR = {
     "filled": "on_primary",
@@ -75,6 +76,12 @@ class M3Button(QPushButton):
             self.setIcon(icons.icon(icon_name, theme.c(_ICON_COLOR.get(variant, "primary")), 18))
             self.setIconSize(QSize(18, 18))
 
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        ring = theme.c("on_primary") if self._variant == "filled" else (
+            theme.c("on_error") if self._variant == "filledDanger" else theme.c("primary"))
+        paint_focus_ring(self, 20, ring, inset=2)
+
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton and self.isEnabled():
             color = theme.c("on_primary") if self._variant == "filled" else theme.c("primary")
@@ -100,3 +107,7 @@ class IconButton(QPushButton):
 
     def set_icon(self, icon_name: str, color: str | None = None, size: int = 20):
         self.setIcon(icons.icon(icon_name, color or theme.c("on_surface_variant"), size))
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        paint_focus_ring(self, 20, inset=2)

@@ -28,9 +28,11 @@ The window is organised in four horizontal strips:
 | **Tabs** | **Import & analysis** (`Ctrl+1`) and **Write to DSP** (`Ctrl+2`) |
 | **Channel bar** | Channel chips (name + number of loaded filters), **＋**, **✏️**, **🗑** icon buttons |
 | **Content** | Scrollable cards belonging to the selected view |
+| **Status footer** | Live progress bar, percentage and the current status message — always visible |
 
 The window keeps one size (it no longer jumps when you switch views) and
-remembers its geometry and the last opened view between starts.
+remembers its geometry and the last opened view between starts. Below
+1080 px the two export columns stack vertically so nothing is cut off.
 
 **Status chip** (top right) always shows the current state, e.g.
 `● READY`, `● IMPORT OK`, `● CALIBRATING`, `● CALIBRATED`, `● WRITING`,

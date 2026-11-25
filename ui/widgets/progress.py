@@ -14,7 +14,7 @@ class M3ProgressBar(QProgressBar):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setTextVisible(False)
-        self.setFixedHeight(6)
+        self.setFixedHeight(8)
         self._indeterminate = False
         self._phase = 0.0
         self._timer = QTimer(self)
@@ -51,5 +51,7 @@ class M3ProgressBar(QProgressBar):
 
         maximum = max(1, self.maximum())
         ratio = max(0.0, min(1.0, self.value() / maximum))
-        if ratio > 0:
-            painter.drawRoundedRect(QRectF(0, 0, max(self.height(), self.width() * ratio), self.height()), radius, radius)
+        if ratio <= 0:
+            return  # empty track only, no misleading dot
+        width = max(self.height(), self.width() * ratio)
+        painter.drawRoundedRect(QRectF(0, 0, width, self.height()), radius, radius)

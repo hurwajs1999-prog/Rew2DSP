@@ -109,6 +109,8 @@ QPushButton[variant="outlined"]:disabled {{ border-color: {t['outline_disabled']
 QPushButton[variant="text"] {{ color: {t['primary']}; padding: 0 16px; background-color: transparent; }}
 QPushButton[variant="text"]:hover {{ background-color: {t['primary_overlay']}; }}
 QPushButton[variant="text"]:pressed {{ background-color: {t['primary_overlay_pressed']}; }}
+QPushButton[variant="filledDanger"] {{ background-color: {t['error']}; color: {t['on_error']}; }}
+QPushButton[variant="filledDanger"]:hover {{ background-color: {t['error_hover']}; }}
 QPushButton[variant="danger"] {{ background-color: {t['error_overlay']}; color: {t['error']}; }}
 QPushButton[variant="danger"]:hover {{ background-color: {t['error_hover']}; color: {t['on_error']}; }}
 QPushButton#iconButton {{ padding: 0; border-radius: 20px; min-width: 40px; max-width: 40px; min-height: 40px; max-height: 40px; }}
@@ -140,6 +142,7 @@ QPushButton#tab {{
 }}
 QPushButton#tab:hover {{ background-color: {t['surface_hover']}; }}
 QPushButton#tab:checked {{ color: {t['primary']}; border-bottom: 3px solid {t['primary']}; }}
+QPushButton#tab:focus {{ background-color: {t['primary_overlay']}; }}
 
 /* ----------------------------------------------------------- segmented */
 QFrame#segmented {{
@@ -177,10 +180,12 @@ QFrame#step[state="done"] QLabel#stepBadge {{ background-color: {t['success']}; 
 
 /* -------------------------------------------------------------- banner */
 QFrame#banner {{ background-color: {t['primary_container']}; border-radius: {theme.SHAPE['md']}px; }}
+QFrame#banner[kind="neutral"] {{ background-color: {t['surface_container_high']}; }}
 QFrame#banner[kind="ok"] {{ background-color: {t['success_container']}; }}
 QFrame#banner[kind="warn"] {{ background-color: {t['warning_container']}; }}
 QFrame#banner[kind="err"] {{ background-color: {t['error_container']}; }}
 QLabel#bannerText {{ color: {t['on_primary_container']}; font-size: {theme.TYPE['body_medium'][0]}px; }}
+QFrame#banner[kind="neutral"] QLabel#bannerText {{ color: {t['on_surface_variant']}; }}
 QFrame#banner[kind="ok"] QLabel#bannerText {{ color: {t['on_success_container']}; }}
 QFrame#banner[kind="warn"] QLabel#bannerText {{ color: {t['on_warning_container']}; }}
 QFrame#banner[kind="err"] QLabel#bannerText {{ color: {t['on_error_container']}; }}
@@ -269,7 +274,21 @@ QDialog QLabel {{ color: {t['on_surface']}; }}
 QDialog QPushButton {{ min-width: 88px; }}
 QFrame#dialogIcon {{
     background-color: {t['primary_container']};
-    border-radius: {theme.SHAPE['md']}px;
+    border-radius: 22px;
+}}
+QFrame#dialogIcon[kind="error"], QFrame#dialogIcon[kind="err"] {{ background-color: {t['error_container']}; }}
+QFrame#dialogIcon[kind="warning"], QFrame#dialogIcon[kind="warn"] {{ background-color: {t['warning_container']}; }}
+QFrame#dialogIcon[kind="success"], QFrame#dialogIcon[kind="ok"] {{ background-color: {t['success_container']}; }}
+
+/* ------------------------------------------------------- status footer */
+QFrame#statusFooter {{
+    background-color: {t['surface_container']};
+    border-top: 1px solid {t['outline_variant']};
+}}
+QLabel#progressLabel {{
+    color: {t['on_surface_variant']};
+    font-size: {theme.TYPE['label_medium'][0]}px; font-weight: 500;
+    min-width: 48px;
 }}
 
 /* ------------------------------------------------------------ snackbar */
