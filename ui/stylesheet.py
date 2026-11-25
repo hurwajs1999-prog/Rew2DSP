@@ -226,6 +226,20 @@ QComboBox QAbstractItemView {{
 QComboBox QAbstractItemView::item {{ min-height: 36px; padding: 0 10px; border-radius: 6px; }}
 QComboBox QAbstractItemView::item:hover {{ background-color: {t['surface_hover']}; }}
 
+QWidget#numberField {{
+    background-color: {t['surface_container_high']};
+    border: 1px solid {t['outline_variant']};
+    border-radius: {theme.SHAPE['sm']}px;
+}}
+QWidget#numberField:hover {{ border-color: {t['outline']}; }}
+QLineEdit#numberEdit {{
+    background: transparent; border: none; padding: 0;
+    color: {t['on_surface']}; font-size: {theme.TYPE['body_medium'][0]}px;
+    selection-background-color: {t['primary_container']};
+    selection-color: {t['on_primary_container']};
+}}
+QLineEdit#numberEdit:focus {{ border: none; }}
+
 QSpinBox {{
     background-color: {t['surface_container_high']};
     border: 1px solid {t['outline_variant']};

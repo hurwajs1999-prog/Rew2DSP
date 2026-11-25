@@ -21,7 +21,7 @@ from ui import theme as ui_theme
 from ui.stylesheet import build_stylesheet
 from ui.widgets import (
     CalibrationStepper, EQCurveWidget, IconButton, M3Button, M3Chip,
-    M3Dialog, M3ProgressBar, M3Select, M3Snackbar, M3SpinBox, M3Switch, M3Table, M3Tabs,
+    M3Dialog, M3NumberField, M3ProgressBar, M3Select, M3Snackbar, M3Switch, M3Table, M3Tabs,
     M3TextField, SectionCard, SegmentedControl, StatusBanner,
 )
 
@@ -1265,7 +1265,7 @@ class NakamichiMainWindow(QMainWindow):
         grid.setHorizontalSpacing(16)
         grid.setVerticalSpacing(12)
 
-        self.spin_max_filters = M3SpinBox()
+        self.spin_max_filters = M3NumberField()
         self.spin_max_filters.setRange(1, 31)
         self.spin_max_filters.setValue(31)
         grid.addLayout(self._labeled(_t("Max. počet filtrů (1–31):"), self.spin_max_filters), 0, 0)
@@ -1275,7 +1275,7 @@ class NakamichiMainWindow(QMainWindow):
         self.combo_order.addItem(_t("Frekvence -> Gain -> Q"), "freq_gain_q")
         grid.addLayout(self._labeled(_t("Pořadí zadávání:"), self.combo_order), 0, 1)
 
-        self.spin_delay = M3SpinBox()
+        self.spin_delay = M3NumberField()
         self.spin_delay.setRange(10, 500)
         self.spin_delay.setSingleStep(10)
         self.spin_delay.setValue(100)
@@ -1344,7 +1344,7 @@ class NakamichiMainWindow(QMainWindow):
         self.lbl_run_hint.setWordWrap(True)
         self.card_start.body.addWidget(self.lbl_run_hint)
 
-        self.spin_countdown = M3SpinBox()
+        self.spin_countdown = M3NumberField()
         self.spin_countdown.setRange(3, 10)
         self.spin_countdown.setValue(5)
         self.spin_countdown.setFixedWidth(96)

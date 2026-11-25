@@ -1,10 +1,11 @@
 """Material 3 text fields and selects."""
 from __future__ import annotations
 
-from PyQt6.QtCore import QPointF, QRectF, QSize, Qt
+from PyQt6.QtCore import QPointF, QRectF, QSize, pyqtSignal, Qt
 from PyQt6.QtGui import QColor, QPainter, QPen
+from PyQt6.QtGui import QIntValidator
 from PyQt6.QtWidgets import (
-    QAbstractSpinBox, QComboBox, QFrame, QLabel, QLineEdit, QSpinBox, QVBoxLayout, QWidget,
+    QComboBox, QFrame, QLabel, QLineEdit, QVBoxLayout, QWidget,
 )
 
 from .. import theme
@@ -94,25 +95,39 @@ class M3Select(QComboBox):
         popup.setMinimumWidth(max(self.width(), 220))
 
 
-class M3SpinBox(QSpinBox):
-    """Spin box with M3 chevrons drawn by the widget itself.
+class M3NumberField(QWidget):
+    """Compact numeric field with M3 chevrons.
 
-    Qt's Fusion arrows are nearly invisible on the dark surface, so the native
-    buttons are disabled and two chevrons are painted on the right edge.
+    Qt's QSpinBox renders its inner line edit incorrectly on Windows (the value
+    text disappears when the widget is styled), so this widget owns a plain
+    QLineEdit plus two painted chevron hit areas instead.
     """
+
+    valueChanged = pyqtSignal(int)
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
+        self.setObjectName("numberField")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setMinimumHeight(44)
+        self.setCursor(Qt.CursorShape.IBeamCursor)
 
-    def _chevron_rects(self):
-        x = self.width() - 26
-        middle = self.height() / 2
-        return (
-            QRectF(x, middle - 13, 14, 10),
-            QRectF(x, middle + 3, 14, 10),
-        )
+        self._minimum = 0
+        self._maximum = 999
+        self._step = 1
+        self._value = 0
+
+        self.edit = QLineEdit(self)
+        self.edit.setObjectName("numberEdit")
+        self.edit.setValidator(QIntValidator(self))
+        self.edit.setFrame(False)
+        self.edit.editingFinished.connect(self._commit_text)
+        self.setFocusProxy(self.edit)
+
+    # -- geometry / painting ------------------------------------------------
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.edit.setGeometry(12, 2, max(0, self.width() - 48), self.height() - 4)
 
     def paintEvent(self, event):
         super().paintEvent(event)
@@ -121,22 +136,54 @@ class M3SpinBox(QSpinBox):
         pen = QPen(QColor(theme.c("on_surface_variant")), 1.8)
         pen.setCapStyle(Qt.PenCapStyle.RoundCap)
         painter.setPen(pen)
-        for rect, up in zip(self._chevron_rects(), (True, False)):
-            cx, cy = rect.center().x(), rect.center().y()
-            if up:
-                painter.drawLine(QPointF(cx - 4, cy + 2), QPointF(cx, cy - 2))
-                painter.drawLine(QPointF(cx, cy - 2), QPointF(cx + 4, cy + 2))
-            else:
-                painter.drawLine(QPointF(cx - 4, cy - 2), QPointF(cx, cy + 2))
-                painter.drawLine(QPointF(cx, cy + 2), QPointF(cx + 4, cy - 2))
+        x = self.width() - 22
+        middle = self.height() / 2
+        painter.drawLine(QPointF(x - 4, middle - 9), QPointF(x, middle - 13))
+        painter.drawLine(QPointF(x, middle - 13), QPointF(x + 4, middle - 9))
+        painter.drawLine(QPointF(x - 4, middle + 9), QPointF(x, middle + 13))
+        painter.drawLine(QPointF(x, middle + 13), QPointF(x + 4, middle + 9))
+        if self.edit.hasFocus():
+            painter.setPen(QPen(QColor(theme.c("primary")), 2))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.drawRoundedRect(self.rect().adjusted(1, 1, -1, -1), theme.SHAPE["sm"], theme.SHAPE["sm"])
         painter.end()
 
+    # -- interaction ----------------------------------------------------------
     def mousePressEvent(self, event):
-        if event.button() == Qt.MouseButton.LeftButton and event.position().x() >= self.width() - 34:
+        if event.button() == Qt.MouseButton.LeftButton and event.position().x() >= self.width() - 38:
             if event.position().y() < self.height() / 2:
-                self.stepUp()
+                self.setValue(self._value + self._step)
             else:
-                self.stepDown()
+                self.setValue(self._value - self._step)
             event.accept()
             return
         super().mousePressEvent(event)
+
+    def wheelEvent(self, event):
+        self.setValue(self._value + (self._step if event.angleDelta().y() > 0 else -self._step))
+        event.accept()
+
+    def _commit_text(self):
+        try:
+            self.setValue(int(self.edit.text()))
+        except ValueError:
+            self.edit.setText(str(self._value))
+
+    # -- value API (QSpinBox-compatible) --------------------------------------
+    def setRange(self, minimum: int, maximum: int):
+        self._minimum, self._maximum = int(minimum), int(maximum)
+        self.setValue(self._value)
+
+    def setSingleStep(self, step: int):
+        self._step = max(1, int(step))
+
+    def setValue(self, value: int):
+        value = max(self._minimum, min(self._maximum, int(value)))
+        changed = value != self._value
+        self._value = value
+        self.edit.setText(str(value))
+        if changed:
+            self.valueChanged.emit(value)
+
+    def value(self) -> int:
+        return self._value
