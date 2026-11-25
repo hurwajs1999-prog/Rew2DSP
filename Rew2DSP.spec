@@ -1,12 +1,12 @@
 # -*- mode: python ; coding: utf-8 -*-
 # Build:  pyinstaller Rew2DSP.spec
-# Výstup: dist/Rew2DSP.exe  (onefile, windowed, ikona + assets)
+# Output: dist/Rew2DSP.exe  (onefile, windowed, icon + bundled assets)
 
 a = Analysis(
     ['Rew2DSP.py'],
     pathex=[],
     binaries=[],
-    datas=[('assets', 'assets')],          # = --add-data "assets;assets"
+    datas=[('assets', 'assets')],          # icons, fonts, logo = --add-data "assets;assets"
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
@@ -31,11 +31,11 @@ exe = EXE(
     upx=True,
     upx_exclude=[],
     runtime_tmpdir=None,
-    console=False,                         # = --windowed (bez okna terminálu)
+    console=False,                         # = --windowed (no console window)
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['assets/Rew2DSP_logo.ico'],      # ikona exe souboru
+    icon=['assets/Rew2DSP_logo.ico'],      # executable icon
 )

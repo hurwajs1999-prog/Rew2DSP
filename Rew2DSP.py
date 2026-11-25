@@ -15,6 +15,16 @@ import time
 import unicodedata
 from typing import List, Dict, Tuple, Optional
 
+### Material 3 UI kit (theme tokens + widget library)
+from ui import icons as ui_icons
+from ui import theme as ui_theme
+from ui.stylesheet import build_stylesheet
+from ui.widgets import (
+    CalibrationStepper, EQCurveWidget, IconButton, M3Button, M3Chip,
+    M3ProgressBar, M3Select, M3Snackbar, M3SpinBox, M3Switch, M3Table, M3Tabs,
+    M3TextField, SectionCard, SegmentedControl, StatusBanner,
+)
+
 ### Safe pyautogui import
 try:
     import pyautogui
@@ -45,36 +55,50 @@ from PyQt6.QtCore import (
     QPropertyAnimation, QEasingCurve
 )
 from PyQt6.QtGui import (
-    QPainter, QPen, QBrush, QColor, QFont, QPainterPath, QLinearGradient, QIcon,
-    QShortcut, QKeySequence
+    QPainter, QPen, QBrush, QColor, QFont, QFontDatabase, QPainterPath,
+    QLinearGradient, QIcon, QShortcut, QKeySequence
 )
 
 ### =====================================================================
 ### THEME (CENTRALIZED PALETTE — SINGLE SOURCE OF TRUTH)
 ### =====================================================================
-COLORS = {
-    'ink':          '#0b0f19',   # darkest ink (text on accent surfaces)
-    'deep':         '#0b1120',   # canvas / graph background
-    'surface':      '#151c2c',   # main window, dialogs
-    'elevated':     '#1b253b',   # cards, headers
-    'elevated_2':   '#1e293b',   # hover surfaces, inactive tab
-    'border':       '#2a3754',   # input borders
-    'border_hover': '#3c4f79',   # border on card hover
-    'grid':         '#1e293b',   # graph grid
-    'text':         '#f8fafc',   # primary text
-    'body':         '#cbd5e1',   # regular text
-    'muted':        '#94a3b8',   # secondary text
-    'dim':          '#64748b',   # disabled text
-    'accent':       '#38bdf8',   # primary accent (sky)
-    'accent_hover': '#0284c7',   # accent hover
-    'blue':         '#2563eb',   # selection / links
-    'ok':           '#10b981',   # success
-    'ok_hover':     '#059669',   # success hover
-    'warn':         '#fbbf24',   # warning / waiting
-    'err':          '#f87171',   # error / writing
-    'purple':       '#8b5cf6',   # secondary accent
-    'purple_hover': '#7c3aed',   # secondary accent hover
+# Legacy color keys mapped onto the Material 3 roles. Workers and older call
+# sites still use COLORS['ok'] etc.; the proxy resolves them against the
+# palette that is active right now, so light/dark switching keeps working.
+_COLOR_ALIASES = {
+    'ink': 'on_primary',
+    'deep': 'surface_container_lowest',
+    'surface': 'surface',
+    'elevated': 'surface_container',
+    'elevated_2': 'surface_container_high',
+    'border': 'outline_variant',
+    'border_hover': 'outline',
+    'grid': 'outline_variant',
+    'text': 'on_surface',
+    'body': 'on_surface',
+    'muted': 'on_surface_variant',
+    'dim': 'outline',
+    'accent': 'primary',
+    'accent_hover': 'primary_hover',
+    'blue': 'primary',
+    'ok': 'success',
+    'ok_hover': 'success',
+    'warn': 'warning',
+    'err': 'error',
+    'purple': 'primary',
+    'purple_hover': 'primary_hover',
 }
+
+
+class _ColorsProxy(dict):
+    def __getitem__(self, key):
+        return ui_theme.c(_COLOR_ALIASES.get(key, key))
+
+    def get(self, key, default=None):
+        return ui_theme.c(_COLOR_ALIASES.get(key, key))
+
+
+COLORS = _ColorsProxy()
 
 def play_sound_beep(freq: int = 1500, duration_ms: int = 200) -> None:
     if BEEP_AVAILABLE and winsound:
@@ -252,6 +276,33 @@ STRINGS = {
     "např. FLT, TW — soubor s FLT v názvu se přiřadí sem": "e.g. FLT, TW — a file with FLT in its name is matched here",
     "Zrušit": "Cancel",
     "Uložit": "Save",
+    # ---- Material 3 redesign (labels without emoji) ----
+    "Import a analýza": "Import && analysis",
+    "Export do DSP": "Write to DSP",
+    "REW → DSP automatizace": "REW → DSP automation",
+    "Přepnout světlý / tmavý režim": "Toggle light / dark theme",
+    "REW soubor pro kanál": "REW file for channel",
+    "Hromadný import…": "Bulk import…",
+    "Frekvenční odezva (EQ křivka)": "Frequency response (EQ curve)",
+    "20 Hz – 20 kHz · logaritmická osa": "20 Hz – 20 kHz · logarithmic scale",
+    "Načtěte REW soubor pro zobrazení křivky": "Load a REW file to see the EQ curve",
+    "Pásma a statistiky": "Bands & statistics",
+    "Parametry DSP": "DSP parameters",
+    "Způsob zápisu a kalibrace": "Write method & calibration",
+    "Myš (fyzické klikání)": "Mouse (physical clicks)",
+    "Klávesnice (TAB)": "Keyboard (TAB)",
+    "Kalibrace mřížky": "Grid calibration",
+    "Spuštění automatizace": "Run automation",
+    "Zapsat aktivní profil": "Write active profile",
+    "Asistent: všechny kanály": "Wizard: all channels",
+    "Nouzové zastavení: trhněte myší do libovolného rohu obrazovky.": "Emergency stop: flick the mouse into any screen corner.",
+    "Frekvence 1": "Frequency 1",
+    "Frekvence max.": "Frequency max.",
+    "Frekvence {n}.": "Frequency {n}.",
+    "{n} filtrů": "{n} filters",
+    "Název a zkratky se používají při hromadném importu.": "Name and aliases are used by the bulk import.",
+    "Spustit kalibraci myši (4 body)": "Run mouse calibration (4 points)",
+    "Zamknout osu (zabrání uhýbání myši)": "Lock axis (prevents mouse drift)",
 }
 
 
@@ -594,166 +645,6 @@ def generate_keyboard_sequence(filters: List[Dict[str, any]], max_filters: int, 
 ### =====================================================================
 ### INTERACTIVE VECTOR GRAPH (QPAINTER EQ CURVE WIDGET)
 ### =====================================================================
-class EQCurveWidget(QWidget):
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.filters: List[Dict[str, any]] = []
-        self.setMinimumHeight(300)
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        self.setMouseTracking(True)
-
-    def set_filters(self, filters: List[Dict[str, any]]):
-        self.filters = filters or []
-        self.update()
-
-    def paintEvent(self, event):
-        C = COLORS
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
-
-        w = self.width()
-        h = self.height()
-        radius = 10.0
-
-        # Rounded background with a clipped paint canvas
-        bg_path = QPainterPath()
-        bg_path.addRoundedRect(QRectF(0.5, 0.5, w - 1, h - 1), radius, radius)
-        painter.fillPath(bg_path, QColor(C['deep']))
-        painter.save()
-        painter.setClipPath(bg_path)
-
-        pad_left = 55
-        pad_right = 25
-        pad_top = 22
-        pad_bottom = 28
-
-        plot_w = w - pad_left - pad_right
-        plot_h = h - pad_top - pad_bottom
-
-        if plot_w <= 0 or plot_h <= 0:
-            painter.restore()
-            return
-
-        min_f = 20.0
-        max_f = 20000.0
-        log_min = math.log10(min_f)
-        log_max = math.log10(max_f)
-
-        db_min = -18.0
-        db_max = 12.0
-        db_range = db_max - db_min
-
-        def f_to_x(freq: float) -> float:
-            lf = math.log10(max(min_f, min(max_f, freq)))
-            return pad_left + ((lf - log_min) / (log_max - log_min)) * plot_w
-
-        def db_to_y(db: float) -> float:
-            clamped = max(db_min, min(db_max, db))
-            return pad_top + ((db_max - clamped) / db_range) * plot_h
-
-        db_lines = [12, 6, 0, -6, -12, -18]
-        # The axis carries numbers → monospace for precise alignment (skill §3)
-        font_axis = QFont("Consolas", 8, QFont.Weight.Bold)
-        font_axis.setStyleHint(QFont.StyleHint.Monospace)
-        painter.setFont(font_axis)
-
-        for db in db_lines:
-            y = db_to_y(db)
-            if db == 0:
-                pen_zero = QPen(QColor(C['accent']), 1.5, Qt.PenStyle.SolidLine)
-                painter.setPen(pen_zero)
-                painter.drawLine(int(pad_left), int(y), int(pad_left + plot_w), int(y))
-                painter.setPen(QColor(C['accent']))
-                painter.drawText(QRectF(0, y - 8, pad_left - 8, 16), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, "0 dB")
-            else:
-                pen_grid = QPen(QColor(C['grid']), 1, Qt.PenStyle.DashLine)
-                painter.setPen(pen_grid)
-                painter.drawLine(int(pad_left), int(y), int(pad_left + plot_w), int(y))
-                painter.setPen(QColor(C['muted']))
-                label = f"{db:+d} dB"
-                painter.drawText(QRectF(0, y - 8, pad_left - 8, 16), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, label)
-
-        grid_freqs = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000]
-        for gf in grid_freqs:
-            x = f_to_x(gf)
-            pen_grid = QPen(QColor(C['grid']), 1, Qt.PenStyle.DashLine)
-            painter.setPen(pen_grid)
-            painter.drawLine(int(x), int(pad_top), int(x), int(pad_top + plot_h))
-            label = f"{int(gf/1000)}k" if gf >= 1000 else str(gf)
-            painter.setPen(QColor(C['muted']))
-            painter.drawText(QRectF(x - 20, pad_top + plot_h + 4, 40, 18), Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop, label)
-
-        curve_data = calculate_eq_response_curve(self.filters, num_points=260)
-        zero_y = db_to_y(0.0)
-
-        path_line = QPainterPath()
-        path_fill = QPainterPath()
-
-        first_pt = True
-        for f, db in curve_data:
-            x = f_to_x(f)
-            y = db_to_y(db)
-            if first_pt:
-                path_line.moveTo(x, y)
-                path_fill.moveTo(x, zero_y)
-                path_fill.lineTo(x, y)
-                first_pt = False
-            else:
-                path_line.lineTo(x, y)
-                path_fill.lineTo(x, y)
-
-        path_fill.lineTo(f_to_x(20000.0), zero_y)
-        path_fill.closeSubpath()
-
-        accent_c = QColor(C['accent'])
-        gradient = QLinearGradient(0, pad_top, 0, pad_top + plot_h)
-        c_top = QColor(accent_c)
-        c_top.setAlpha(60)
-        c_bot = QColor(accent_c)
-        c_bot.setAlpha(5)
-        gradient.setColorAt(0.0, c_top)
-        gradient.setColorAt(1.0, c_bot)
-        painter.fillPath(path_fill, QBrush(gradient))
-
-        pen_curve = QPen(accent_c, 2.5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
-        painter.strokePath(path_line, pen_curve)
-
-        font_node = QFont("Segoe UI", 7, QFont.Weight.Bold)
-        painter.setFont(font_node)
-
-        last_label_x: Optional[float] = None
-        for filt in self.filters:
-            if not filt.get('enabled', True):
-                continue
-            try:
-                fc = float(filt['freq'])
-                g = float(filt['gain'])
-                b_num = str(filt['band'])
-                fx = f_to_x(fc)
-                fy = db_to_y(g)
-
-                painter.setPen(QPen(QColor(C['text']), 1.5))
-                painter.setBrush(QBrush(accent_c))
-                painter.drawEllipse(QPointF(fx, fy), 4.5, 4.5)
-
-                # Band number labels must not overlap their neighbours (dense bands in the highs)
-                if last_label_x is None or abs(fx - last_label_x) >= 26.0:
-                    offset_y = -13 if g >= 0 else 7
-                    painter.setPen(accent_c)
-                    painter.drawText(QRectF(fx - 15, fy + offset_y, 30, 14), Qt.AlignmentFlag.AlignCenter, f"#{b_num}")
-                    last_label_x = fx
-            except ValueError:
-                continue
-
-        painter.restore()
-
-        # Subtle frame around the graph
-        painter.setPen(QPen(QColor(C['border']), 1))
-        painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.drawRoundedRect(QRectF(0.5, 0.5, w - 1, h - 1), radius, radius)
-
-
 ### =====================================================================
 ### WORKER THREADS (QTHREAD FOR SAFE AUTOMATION AND CALIBRATION)
 ### =====================================================================
@@ -924,298 +815,69 @@ class AutomationWorker(QThread):
             self.macro_failed.emit(_tf("Chyba při zápisu: {e}", e=e))
 
 
-### =====================================================================
-### STYLESHEET (SINGLE SOURCE OF TRUTH — BUILT FROM THE PALETTE)
-### =====================================================================
-def build_stylesheet() -> str:
-    C = COLORS
-    return f"""
-* {{ outline: none; }}
-
-QMainWindow {{ background-color: {C['deep']}; }}
-QWidget {{
-    font-family: 'Segoe UI', -apple-system, sans-serif;
-    color: {C['text']};
-    font-size: 11px;
-    selection-background-color: {C['blue']};
-    selection-color: #ffffff;
-}}
-
-/* ---------------- Dialogy ---------------- */
-QDialog, QMessageBox, QInputDialog {{ background-color: {C['surface']}; }}
-QDialog QLabel, QMessageBox QLabel, QInputDialog QLabel {{
-    color: {C['text']}; font-size: 11px; font-weight: 600;
-}}
-QDialog QPushButton, QMessageBox QPushButton, QInputDialog QPushButton {{
-    background-color: {C['elevated']}; color: {C['text']};
-    border: 1px solid {C['border']}; border-radius: 8px;
-    padding: 8px 18px; min-width: 84px; font-size: 11px; font-weight: bold;
-}}
-QDialog QPushButton:hover, QMessageBox QPushButton:hover, QInputDialog QPushButton:hover {{
-    background-color: {C['accent']}; color: {C['ink']}; border-color: {C['accent']};
-}}
-QDialog QPushButton:pressed, QMessageBox QPushButton:pressed, QInputDialog QPushButton:pressed {{
-    background-color: {C['accent_hover']}; color: #ffffff;
-}}
-
-/* ---------------- Souborové dialogy ---------------- */
-QFileDialog QTreeView, QFileDialog QListView, QFileDialog QTableView, QTreeView, QListView {{
-    background-color: {C['deep']}; color: {C['text']}; border: 1px solid {C['border']};
-    border-radius: 8px; selection-background-color: {C['blue']}; selection-color: #ffffff;
-    outline: none; font-size: 11px;
-}}
-QFileDialog QTreeView::item, QFileDialog QListView::item {{ padding: 5px; color: {C['text']}; }}
-QFileDialog QTreeView::item:hover, QFileDialog QListView::item:hover {{ background-color: {C['elevated']}; color: {C['accent']}; }}
-QFileDialog QTreeView::item:selected, QFileDialog QListView::item:selected {{ background-color: {C['blue']}; color: #ffffff; }}
-QFileDialog QHeaderView::section {{
-    background-color: {C['elevated']}; color: {C['accent']}; font-size: 10px; font-weight: bold;
-    border: none; border-bottom: 1px solid {C['border']}; padding: 6px;
-}}
-QFileDialog QToolButton {{
-    background-color: {C['elevated']}; color: {C['text']}; border: 1px solid {C['border']};
-    border-radius: 6px; padding: 5px 10px; font-size: 11px;
-}}
-QFileDialog QToolButton:hover {{ background-color: {C['elevated_2']}; border-color: {C['accent']}; }}
-QFileDialog QToolButton:pressed {{ background-color: {C['accent']}; color: {C['ink']}; }}
-
-/* ---------------- Plocha obsahu ---------------- */
-QScrollArea {{ background-color: {C['deep']}; border: none; }}
-QScrollArea > QWidget > QWidget {{ background-color: {C['deep']}; }}
-QWidget#content {{ background-color: {C['deep']}; }}
-
-/* ---------------- Karty sekcí ---------------- */
-QFrame#card {{
-    background-color: {C['elevated']}; border: 1px solid {C['border']}; border-radius: 14px;
-}}
-QFrame#card:hover {{ border-color: {C['border_hover']}; }}
-QFrame#card_alt {{ background-color: {C['surface']}; border: 1px solid {C['border']}; border-radius: 10px; }}
-QFrame#tabs_bar {{ background-color: {C['surface']}; border: 1px solid {C['border']}; border-radius: 12px; }}
-QFrame#status_console {{
-    background-color: {C['deep']}; border: 1px solid {C['border']};
-    border-left: 3px solid {C['accent']}; border-radius: 8px;
-}}
-QFrame#step_box {{ background-color: {C['surface']}; border: 1px solid {C['border']}; border-radius: 8px; }}
-
-/* ---------------- Texty ---------------- */
-QLabel#title {{ font-size: 17px; font-weight: bold; color: {C['text']}; }}
-QLabel#card_title {{ font-size: 11px; font-weight: bold; color: {C['accent']}; }}
-QLabel#start_title {{ font-size: 11px; font-weight: bold; color: {C['ok']}; }}
-QLabel#card_subtitle {{ font-size: 10px; color: {C['muted']}; }}
-QLabel#label_normal {{ font-size: 11px; color: {C['body']}; }}
-QLabel#chip {{
-    background-color: {C['blue']}; color: #ffffff; border-radius: 8px;
-    padding: 4px 10px; font-size: 10px; font-weight: bold;
-}}
-QLabel#chip_stats {{
-    background-color: {C['elevated_2']}; color: {C['body']}; border: 1px solid {C['border']};
-    border-radius: 8px; padding: 4px 10px; font-size: 10px; font-weight: bold;
-}}
-QLabel#status_badge {{
-    background-color: {C['elevated']}; color: {C['accent']}; border: 1px solid {C['border']};
-    border-radius: 8px; padding: 6px 12px; font-weight: bold; font-size: 10px;
-}}
-QLabel#failsafe_note {{ color: {C['err']}; font-weight: bold; font-size: 10px; }}
-QLabel#step_tag {{ font-size: 9px; font-weight: bold; color: {C['muted']}; }}
-QLabel#step_val {{ font-size: 10px; font-weight: bold; color: {C['warn']}; }}
-
-/* ---------------- Vstupy ---------------- */
-QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox {{
-    background-color: {C['deep']}; border: 1px solid {C['border']}; border-radius: 8px;
-    padding: 7px 10px; font-size: 11px; color: {C['text']};
-}}
-QLineEdit:hover, QSpinBox:hover, QDoubleSpinBox:hover, QComboBox:hover {{ border-color: {C['border_hover']}; }}
-QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {{
-    border: 1px solid {C['accent']}; background-color: #0e1626;
-}}
-QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled, QComboBox:disabled {{
-    color: {C['dim']}; background-color: {C['surface']}; border-color: {C['border']};
-}}
-QComboBox::drop-down {{ border: none; width: 26px; }}
-QComboBox::down-arrow {{
-    border-left: 4px solid transparent; border-right: 4px solid transparent;
-    border-top: 5px solid {C['accent']}; margin-right: 6px;
-}}
-QComboBox QAbstractItemView {{
-    background-color: {C['surface']}; color: {C['text']}; border: none;
-    selection-background-color: {C['blue']}; selection-color: #ffffff; outline: none;
-}}
-QComboBox QAbstractItemView::item {{ min-height: 28px; padding: 4px 10px; color: {C['text']}; }}
-QComboBox QAbstractItemView::item:hover {{ background-color: {C['elevated']}; color: {C['accent']}; }}
-QComboBox QAbstractItemView::item:selected {{ background-color: {C['blue']}; color: #ffffff; }}
-QSpinBox::up-button, QSpinBox::down-button {{
-    background-color: {C['elevated_2']}; border: 1px solid {C['border']};
-    border-radius: 5px; width: 18px; margin: 1px;
-}}
-QSpinBox::up-button:hover, QSpinBox::down-button:hover {{ background-color: {C['accent']}; border-color: {C['accent']}; }}
-QSpinBox::up-button:pressed, QSpinBox::down-button:pressed {{ background-color: {C['accent_hover']}; }}
-
-/* ---------------- Zaškrtávací a přepínací prvky ---------------- */
-QCheckBox, QRadioButton {{ font-size: 11px; color: {C['body']}; spacing: 8px; }}
-QCheckBox::indicator, QRadioButton::indicator {{
-    width: 16px; height: 16px; border: 1.5px solid {C['accent']};
-    background-color: {C['deep']}; border-radius: 4px;
-}}
-QCheckBox::indicator:hover, QRadioButton::indicator:hover {{ background-color: {C['elevated_2']}; }}
-QCheckBox::indicator:checked, QRadioButton::indicator:checked {{
-    background-color: {C['accent']}; border-color: {C['accent']};
-}}
-QCheckBox::indicator:disabled, QRadioButton::indicator:disabled {{
-    border-color: {C['border']}; background-color: {C['surface']};
-}}
-QRadioButton::indicator {{ border-radius: 8px; }}
-
-/* ---------------- Tlačítka ---------------- */
-QPushButton {{
-    background-color: {C['elevated']}; color: {C['text']}; border: 1px solid {C['border']};
-    border-radius: 8px; padding: 8px 14px; font-size: 11px; font-weight: 600;
-}}
-QPushButton:hover {{ background-color: {C['elevated_2']}; border-color: {C['accent']}; color: {C['text']}; }}
-QPushButton:pressed {{ background-color: {C['accent']}; color: {C['ink']}; }}
-QPushButton:disabled {{ background-color: {C['elevated']}; color: {C['dim']}; border-color: {C['border']}; }}
-QPushButton:focus {{ border-color: {C['accent']}; }}
-QPushButton#btn_accent {{ background-color: {C['accent']}; color: {C['ink']}; border: none; }}
-QPushButton#btn_accent:hover {{ background-color: {C['accent_hover']}; color: #ffffff; }}
-QPushButton#btn_accent:pressed {{ background-color: #0369a1; color: #ffffff; }}
-QPushButton#btn_accent:disabled {{ background-color: {C['elevated']}; color: {C['dim']}; }}
-QPushButton#btn_purple {{ background-color: {C['purple']}; color: #ffffff; border: none; padding: 12px; font-size: 11px; border-radius: 10px; }}
-QPushButton#btn_purple:hover {{ background-color: {C['purple_hover']}; }}
-QPushButton#btn_purple:pressed {{ background-color: #6d28d9; }}
-QPushButton#btn_purple:disabled {{ background-color: {C['elevated_2']}; color: {C['dim']}; }}
-QPushButton#btn_start {{
-    background-color: {C['ok']}; color: #ffffff; border: none;
-    font-size: 12px; padding: 12px; border-radius: 10px;
-}}
-QPushButton#btn_start:hover {{ background-color: {C['ok_hover']}; }}
-QPushButton#btn_start:pressed {{ background-color: #047857; }}
-QPushButton#btn_start:disabled {{ background-color: {C['elevated_2']}; color: {C['dim']}; }}
-QPushButton#btn_danger {{
-    background-color: rgba(248, 113, 113, 0.10); color: {C['err']};
-    border: 1px solid rgba(248, 113, 113, 0.35);
-}}
-QPushButton#btn_danger:hover {{ background-color: {C['err']}; color: #ffffff; border-color: {C['err']}; }}
-QPushButton#btn_danger:disabled {{ background-color: {C['elevated']}; color: {C['dim']}; border-color: {C['border']}; }}
-
-/* ---------------- Popisek sekce (malý tučný) ---------------- */
-QLabel#section_tag {{ color: {C['muted']}; font-size: 10px; font-weight: bold; }}
-
-/* ---------------- Přepínač pohledů (Analýza × Zápis) ---------------- */
-QPushButton#view_btn {{
-    background-color: {C['elevated_2']}; color: {C['body']}; border: 1px solid {C['border']};
-    border-radius: 9px; padding: 8px 22px; font-weight: 700; font-size: 11px;
-}}
-QPushButton#view_btn:hover {{ background-color: {C['elevated']}; color: {C['accent']}; border-color: {C['accent']}; }}
-QPushButton#view_btn:checked {{
-    background-color: {C['accent']}; color: {C['ink']}; border: 1px solid {C['accent']};
-}}
-
-/* ---------------- Tabulka pásem ---------------- */
-QTableWidget {{
-    background-color: {C['deep']}; alternate-background-color: #101a2e;
-    border: 1px solid {C['border']}; border-radius: 8px; gridline-color: {C['grid']};
-    font-size: 11px; color: {C['text']};
-}}
-QTableWidget::item {{ padding: 6px 8px; border: none; }}
-QTableWidget::item:selected {{ background-color: {C['blue']}; color: #ffffff; }}
-QHeaderView::section {{
-    background-color: {C['elevated']}; color: {C['accent']}; font-size: 10px; font-weight: bold;
-    border: none; border-bottom: 1px solid {C['border']}; padding: 8px;
-}}
-QTableCornerButton::section {{ background-color: {C['elevated']}; border: none; border-bottom: 1px solid {C['border']}; }}
-
-/* ---------------- Scrollbary ---------------- */
-QScrollBar:vertical {{ background-color: transparent; width: 10px; margin: 2px; }}
-QScrollBar::handle:vertical {{ background-color: {C['border']}; min-height: 30px; border-radius: 5px; }}
-QScrollBar::handle:vertical:hover {{ background-color: {C['accent']}; }}
-QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
-QScrollBar:horizontal {{ background-color: transparent; height: 10px; margin: 2px; }}
-QScrollBar::handle:horizontal {{ background-color: {C['border']}; min-width: 30px; border-radius: 5px; }}
-QScrollBar::handle:horizontal:hover {{ background-color: {C['accent']}; }}
-QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {{ width: 0; }}
-
-/* ---------------- Progress bar ---------------- */
-QProgressBar {{
-    background-color: {C['deep']}; border: 1px solid {C['border']}; border-radius: 6px;
-    min-height: 12px; color: {C['body']}; font-size: 9px; font-weight: bold; text-align: center;
-}}
-QProgressBar::chunk {{
-    border-radius: 5px;
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {C['accent']}, stop:0.55 {C['ok']}, stop:1 {C['purple']});
-}}
-
-/* ---------------- Tooltip ---------------- */
-QToolTip {{
-    background-color: {C['elevated']}; color: {C['text']};
-    border: 1px solid {C['accent']}; padding: 6px; border-radius: 6px; font-size: 11px;
-}}
-"""
-
-QSS_STYLE = build_stylesheet()
-
-### =====================================================================
-### MAIN APPLICATION WINDOW (PYQT6 MODERN UI)
-### =====================================================================
-class ComboPopup(QComboBox):
-    """QComboBox with a dark dropdown list.
-
-    Without a fix, Qt (Fusion) draws its own light "menu" frame around the list,
-    which shows up as a white stripe in a dark theme. After the popup opens we
-    recolor it with the surface color — note the CSS frame must NOT contain the
-    ``border`` property (it causes a light stripe inside the list), a plain
-    ``background-color`` is enough.
-    """
-
-    def showPopup(self):
-        super().showPopup()
-        popup = self.view().window()
-        if popup is not self.window():
-            popup.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-            popup.setStyleSheet(f"QFrame {{ background-color: {COLORS['surface']}; }}")
-
-
 class ChannelEditDialog(QDialog):
-    """Dialog for adding/editing a channel: name + optional tags/aliases.
+    """Material 3 dialog for adding/editing a channel (name + import aliases).
 
-    Tags drive the bulk import: a file containing 'FLT' in its name is assigned
-    exactly to the channel tagged FLT (with priority over the fixed patterns).
-    Styling is inherited from the global QSS (QDialog, QLineEdit, btn_accent).
+    Tags drive the bulk import: a file containing ``FLT`` in its name is
+    assigned exactly to the channel tagged ``FLT`` (priority over patterns).
     """
 
     def __init__(self, parent=None, name: str = "", tags: Optional[List[str]] = None):
         super().__init__(parent)
         self.setWindowTitle(_t("Kanál"))
         self.setModal(True)
-        self.setMinimumWidth(400)
+        self.setMinimumWidth(460)
 
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(20, 20, 20, 20)
-        lay.setSpacing(12)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(24, 24, 24, 24)
+        layout.setSpacing(16)
 
-        lbl_name = QLabel(_t("Název kanálu"))
-        self.edit_name = QLineEdit(name)
-        self.edit_name.setPlaceholderText(_t("např. Levý přední tweeter"))
-        lay.addWidget(lbl_name)
-        lay.addWidget(self.edit_name)
+        header = QHBoxLayout()
+        header.setSpacing(16)
+        icon_box = QFrame()
+        icon_box.setObjectName("dialogIcon")
+        icon_box.setFixedSize(44, 44)
+        icon_layout = QVBoxLayout(icon_box)
+        icon_layout.setContentsMargins(0, 0, 0, 0)
+        icon_label = QLabel()
+        icon_label.setPixmap(ui_icons.pixmap("edit", ui_theme.c("primary"), 22))
+        icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        icon_layout.addWidget(icon_label)
+        header.addWidget(icon_box)
 
-        lbl_tags = QLabel(_t("Zkratky / aliasy pro hromadný import"))
-        self.edit_tags = QLineEdit(", ".join(tags) if tags else "")
-        self.edit_tags.setPlaceholderText(_t("např. FLT, TW — soubor s FLT v názvu se přiřadí sem"))
-        lay.addWidget(lbl_tags)
-        lay.addWidget(self.edit_tags)
+        titles = QVBoxLayout()
+        titles.setSpacing(2)
+        headline = QLabel(_t("Kanál"))
+        headline.setObjectName("typeHeadline")
+        supporting = QLabel(_t("Název a zkratky se používají při hromadném importu."))
+        supporting.setObjectName("typeBodySmall")
+        supporting.setWordWrap(True)
+        titles.addWidget(headline)
+        titles.addWidget(supporting)
+        header.addLayout(titles, 1)
+        layout.addLayout(header)
 
-        btns = QHBoxLayout()
-        btns.setContentsMargins(0, 8, 0, 0)
-        btns.addStretch(1)
-        btn_cancel = QPushButton(_t("Zrušit"))
-        btn_cancel.setMinimumWidth(96)
+        self.edit_name = M3TextField(_t("Název kanálu"), name, _t("např. Levý přední tweeter"))
+        layout.addWidget(self.edit_name)
+
+        self.edit_tags = M3TextField(
+            _t("Zkratky / aliasy pro hromadný import"),
+            ", ".join(tags) if tags else "",
+            _t("např. FLT, TW — soubor s FLT v názvu se přiřadí sem"),
+        )
+        layout.addWidget(self.edit_tags)
+
+        buttons = QHBoxLayout()
+        buttons.setContentsMargins(0, 8, 0, 0)
+        buttons.addStretch(1)
+        btn_cancel = M3Button(_t("Zrušit"), "text")
         btn_cancel.clicked.connect(self.reject)
-        btn_ok = QPushButton(_t("Uložit"))
-        btn_ok.setObjectName("btn_accent")
-        btn_ok.setMinimumWidth(96)
+        btn_ok = M3Button(_t("Uložit"), "filled")
         btn_ok.setDefault(True)
         btn_ok.clicked.connect(self.accept)
-        btns.addWidget(btn_cancel)
-        btns.addWidget(btn_ok)
-        lay.addLayout(btns)
+        buttons.addWidget(btn_cancel)
+        buttons.addWidget(btn_ok)
+        layout.addLayout(buttons)
 
     def tags_value(self) -> List[str]:
         return parse_tags(self.edit_tags.text())
@@ -1225,8 +887,8 @@ class NakamichiMainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Rew2DSP")
-        self.setMinimumSize(640, 620)
-        self.setStyleSheet(QSS_STYLE)
+        self.setMinimumSize(900, 640)
+        self._theme_mode = "dark"
         self._init_window_state()
 
         self._config_file = self._get_config_path()
@@ -1240,6 +902,12 @@ class NakamichiMainWindow(QMainWindow):
         self._init_default_profiles()
         self._load_config()
 
+        ui_theme.set_mode(self._theme_mode)
+        app = QApplication.instance()
+        if app is not None:
+            app.setStyleSheet(build_stylesheet())
+        self.setStyleSheet(build_stylesheet())
+
         self._build_ui()
         self._check_pyautogui()
         self.refresh_active_profile_ui()
@@ -1247,12 +915,7 @@ class NakamichiMainWindow(QMainWindow):
 
     def _init_window_state(self):
         self._settings = QSettings("Studio", "NakamichiDSP")
-        # Window size per view: import = wide graph, export = narrow column
-        self._view_widths = {0: 920, 1: 660}
-        # Minimum view height so all cards are visible without scrolling
-        # (measured: chrome 182 + import 740 / export 781, rounded to 8)
-        self._view_min_heights = {0: 928, 1: 968}
-        self._default_height = 928
+        self._default_size = QSize(1180, 860)
 
     def _restore_window_state(self):
         try:
@@ -1262,12 +925,9 @@ class NakamichiMainWindow(QMainWindow):
         geom = self._settings.value("geometry")
         if geom is not None and len(geom) > 0:
             self.restoreGeometry(geom)
-            height = self.height()
         else:
-            height = self._default_height
-        target_w = self._view_widths.get(last_view, 920)
-        self.resize(target_w, height)
-        if hasattr(self, 'view_stack'):
+            self.resize(self._default_size)
+        if hasattr(self, "view_stack"):
             self._set_view(last_view, animate=False)
 
     def closeEvent(self, event):
@@ -1323,6 +983,7 @@ class NakamichiMainWindow(QMainWindow):
             if lang_code in ("en", "cs"):
                 global LANG
                 LANG = lang_code
+            self._theme_mode = 'light' if str(self._pending_settings.get('theme', 'dark')).lower() == 'light' else 'dark'
         except Exception as e:
             print(f"Error reading config: {e}")
 
@@ -1335,6 +996,7 @@ class NakamichiMainWindow(QMainWindow):
                 'calibration_scheme': 'first_last_max',
                 'settings': {
                     'lang': LANG,
+                    'theme': ui_theme.mode(),
                     'max_filters': self.spin_max_filters.value() if hasattr(self, 'spin_max_filters') else 31,
                     'use_comma': self.chk_comma.isChecked() if hasattr(self, 'chk_comma') else False,
                     'order': self.combo_order.currentData() if hasattr(self, 'combo_order') else 'freq_q_gain',
@@ -1356,543 +1018,403 @@ class NakamichiMainWindow(QMainWindow):
     # UI CONSTRUCTION: TWO-VIEW LAYOUT (Import / Export)
     # ------------------------------------------------------------------
     def _build_ui(self):
-        C = COLORS
-        central_widget = QWidget(self)
-        self.setCentralWidget(central_widget)
-
-        root = QHBoxLayout(central_widget)
+        central = QWidget(self)
+        self.setCentralWidget(central)
+        root = QVBoxLayout(central)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
 
-        self._build_content(root, C)
+        self._build_app_bar(root)
+        self._build_tabs(root)
+        self._build_channel_bar(root)
 
-    def _build_content(self, root: QHBoxLayout, C: dict):
-        self.content_wrap = QWidget()
-        self.content_wrap.setObjectName("content")
-        main_layout = QVBoxLayout(self.content_wrap)
-        main_layout.setContentsMargins(16, 16, 16, 16)
-        main_layout.setSpacing(8)
-
-        # -------------------------------------------------------------
-        # 1. TOP BAR (compact row)
-        # -------------------------------------------------------------
-        top_bar = QHBoxLayout()
-        top_bar.setSpacing(8)
-
-        lbl_title = QLabel("🎛️ Rew2DSP")
-        lbl_title.setObjectName("title")
-        top_bar.addWidget(lbl_title)
-
-        top_bar.addStretch()
-
-        self.combo_lang = ComboPopup()
-        self.combo_lang.addItem("English", "en")
-        self.combo_lang.addItem("Čeština", "cs")
-        self.combo_lang.setFixedWidth(110)
-        self.combo_lang.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.combo_lang.setToolTip(_t("Jazyk rozhraní (čeština / angličtina)"))
-        lang_ix = self.combo_lang.findData(LANG)
-        self.combo_lang.setCurrentIndex(lang_ix if lang_ix >= 0 else 0)
-        self.combo_lang.currentIndexChanged.connect(self._on_lang_changed)
-        top_bar.addWidget(self.combo_lang)
-
-        self.badge_status = QLabel(_t("● PŘIPRAVENO"))
-        self.badge_status.setObjectName("status_badge")
-        top_bar.addWidget(self.badge_status)
-        self._update_badge(_t("● PŘIPRAVENO"), C['accent'])
-
-        main_layout.addLayout(top_bar)
-
-        # -------------------------------------------------------------
-        # 2. CHANNEL SELECTION + CHANNEL MANAGEMENT (compact)
-        # -------------------------------------------------------------
-        self.tabs_container = QWidget()
-        self.tabs_container.setObjectName("tabs_bar")
-        tabs_inner = QHBoxLayout(self.tabs_container)
-        tabs_inner.setContentsMargins(8, 8, 8, 8)
-        tabs_inner.setSpacing(8)
-
-        lbl_chan = QLabel(_t("KANÁL:"))
-        lbl_chan.setObjectName("section_tag")
-        tabs_inner.addWidget(lbl_chan)
-
-        self.combo_channel = ComboPopup()
-        self.combo_channel.setMinimumWidth(280)
-        self.combo_channel.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.combo_channel.setToolTip(_t("Vyberte reproduktor / kanál, se kterým pracujete"))
-        self.combo_channel.currentIndexChanged.connect(self.select_channel)
-        tabs_inner.addWidget(self.combo_channel)
-
-        tabs_inner.addStretch(1)
-
-        btn_add_ch = QPushButton(_t("＋ Přidat"))
-        btn_add_ch.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_add_ch.setToolTip(_t("Přidat nový kanál / profil"))
-        btn_add_ch.clicked.connect(self.add_new_channel)
-        tabs_inner.addWidget(btn_add_ch)
-
-        btn_edit_ch = QPushButton(_t("✏️ Upravit"))
-        btn_edit_ch.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_edit_ch.setToolTip(_t("Upravit název / zkratky kanálu (zkratky řídí hromadný import)"))
-        btn_edit_ch.clicked.connect(self.edit_current_channel)
-        tabs_inner.addWidget(btn_edit_ch)
-
-        btn_del_ch = QPushButton(_t("🗑 Smazat"))
-        btn_del_ch.setObjectName("btn_danger")
-        btn_del_ch.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_del_ch.setToolTip(_t("Smazat aktuálně vybraný kanál"))
-        btn_del_ch.clicked.connect(self.delete_current_channel)
-        tabs_inner.addWidget(btn_del_ch)
-
-        main_layout.addWidget(self.tabs_container)
-        self._render_channel_tabs()
-
-        # -------------------------------------------------------------
-        # 3. VIEW SWITCH: ANALYSIS × WRITE TO DSP
-        # -------------------------------------------------------------
-        view_switch = QFrame()
-        view_switch.setObjectName("tabs_bar")
-        vs_layout = QHBoxLayout(view_switch)
-        vs_layout.setContentsMargins(8, 8, 8, 8)
-        vs_layout.setSpacing(8)
-
-        self.view_buttons: List[QPushButton] = []
-        self.view_group = QButtonGroup(self)
-        self.view_group.setExclusive(True)
-        view_defs = [
-            (_t("📥 Import a analýza"), _t("Import REW souborů, grafy EQ křivek a tabulka pásem kanálů  [Ctrl+1]")),
-            (_t("📤 Export do DSP"), _t("Vše pro zápis filtrů do DSP softwaru  [Ctrl+2]")),
-        ]
-        for view_idx, (vtext, vtip) in enumerate(view_defs):
-            vbtn = QPushButton(vtext)
-            vbtn.setObjectName("view_btn")
-            vbtn.setCheckable(True)
-            vbtn.setToolTip(vtip)
-            vbtn.setCursor(Qt.CursorShape.PointingHandCursor)
-            vbtn.clicked.connect(lambda checked=False, idx=view_idx: self._set_view(idx))
-            self.view_group.addButton(vbtn, view_idx)
-            self.view_buttons.append(vbtn)
-            vs_layout.addWidget(vbtn)
-        vs_layout.addStretch()
-        self.view_buttons[0].setChecked(True)
-
-        # View shortcuts (skill §7: keyboard control)
-        sc_import = QShortcut(QKeySequence("Ctrl+1"), self)
-        sc_import.activated.connect(lambda: self._set_view(0))
-        sc_export = QShortcut(QKeySequence("Ctrl+2"), self)
-        sc_export.activated.connect(lambda: self._set_view(1))
-
-        main_layout.addWidget(view_switch)
-
-        # -------------------------------------------------------------
-        # 4. VIEW STACK
-        # -------------------------------------------------------------
-        self.view_stack = QStackedWidget()
-        self.view_stack.setStyleSheet("QStackedWidget { background: transparent; border: none; }")
-        self.view_stack.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-
-        # --- VIEW A: ANALYSIS & FILTERS ---
-        self.page_analyze = QWidget()
-        pa_layout = QVBoxLayout(self.page_analyze)
-        pa_layout.setContentsMargins(0, 0, 0, 0)
-        pa_layout.setSpacing(16)
-
-        # CARD 1: File selection
-        self.card_file = QFrame()
-        self.card_file.setObjectName("card")
-        cf_layout = QVBoxLayout(self.card_file)
-        cf_layout.setContentsMargins(16, 16, 16, 16)
-        cf_layout.setSpacing(8)
-
-        cf_head = QHBoxLayout()
-        lbl_cf1 = QLabel(_t("📁 REW SOUBOR PRO KANÁL"))
-        lbl_cf1.setObjectName("card_title")
-        self.lbl_channel_tag = QLabel(_t("Aktivní kanál"))
-        self.lbl_channel_tag.setObjectName("chip")
-        cf_head.addWidget(lbl_cf1)
-        cf_head.addStretch()
-        cf_head.addWidget(self.lbl_channel_tag)
-        cf_layout.addLayout(cf_head)
-
-        cf_row = QHBoxLayout()
-        cf_row.setSpacing(8)
-        self.edit_file_path = QLineEdit(_t("Zatím nenačten žádný soubor..."))
-        self.edit_file_path.setReadOnly(True)
-        btn_browse = QPushButton(_t("Procházet…"))
-        btn_browse.setObjectName("btn_accent")
-        btn_browse.setToolTip(_t("Vyberte REW export (*.txt) pro aktivní kanál"))
-        btn_browse.clicked.connect(self.load_single_file)
-        cf_row.addWidget(self.edit_file_path)
-        cf_row.addWidget(btn_browse)
-        btn_batch = QPushButton(_t("📂 Hromadný import…"))
-        btn_batch.setToolTip(_t("Načte více REW souborů najednou a přiřadí je ke kanálům podle názvu"))
-        btn_batch.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_batch.clicked.connect(self.batch_load_files)
-        cf_row.addWidget(btn_batch)
-        cf_layout.addLayout(cf_row)
-        pa_layout.addWidget(self.card_file)
-
-        # CARD 2: Frequency response (vector EQ widget)
-        self.card_graph = QFrame()
-        self.card_graph.setObjectName("card")
-        cg_layout = QVBoxLayout(self.card_graph)
-        cg_layout.setContentsMargins(16, 16, 16, 16)
-        cg_layout.setSpacing(8)
-
-        cg_head = QHBoxLayout()
-        lbl_cg = QLabel(_t("📈 FREKVENČNÍ ODEZVA EKVALIZÉRU (EQ CURVE)"))
-        lbl_cg.setObjectName("card_title")
-        lbl_cg_sub = QLabel(_t("20 Hz – 20 kHz | Logaritmická osa"))
-        lbl_cg_sub.setObjectName("card_subtitle")
-        cg_head.addWidget(lbl_cg)
-        cg_head.addStretch()
-        cg_head.addWidget(lbl_cg_sub)
-        cg_layout.addLayout(cg_head)
-
-        self.eq_widget = EQCurveWidget()
-        cg_layout.addWidget(self.eq_widget)
-        pa_layout.addWidget(self.card_graph)
-
-        # CARD 3: Band table
-        self.card_table = QFrame()
-        self.card_table.setObjectName("card")
-        ct_layout = QVBoxLayout(self.card_table)
-        ct_layout.setContentsMargins(16, 16, 16, 16)
-        ct_layout.setSpacing(8)
-
-        ct_head = QHBoxLayout()
-        lbl_ct = QLabel(_t("🎚️ PÁSMA EKVALIZÉRU A STATISTIKY"))
-        lbl_ct.setObjectName("card_title")
-        self.lbl_stats = QLabel(_t("Pásma: 0 | Rozsah: -- | Gain: --"))
-        self.lbl_stats.setObjectName("chip_stats")
-        ct_head.addWidget(lbl_ct)
-        ct_head.addStretch()
-        ct_head.addWidget(self.lbl_stats)
-        ct_layout.addLayout(ct_head)
-
-        self.table_filters = QTableWidget(0, 5)
-        self.table_filters.setHorizontalHeaderLabels([
-            _t("# Pásmo"), _t("Frekvence (Hz)"), _t("Zisk (dB)"), _t("Šířka (Q)"), _t("Stav")
-        ])
-        self.table_filters.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
-        self.table_filters.verticalHeader().setVisible(False)
-        self.table_filters.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
-        self.table_filters.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
-        self.table_filters.setAlternatingRowColors(True)
-        ct_layout.addWidget(self.table_filters)
-
-        pa_layout.addWidget(self.card_table)
-
-        # --- VIEW B: WRITE TO DSP ---
-        self.page_write = QWidget()
-        pw_layout = QVBoxLayout(self.page_write)
-        pw_layout.setContentsMargins(0, 0, 0, 0)
-        pw_layout.setSpacing(16)
-        pw_inner = QWidget()
-        pw_inner.setMaximumWidth(660)
-        pw_inner_layout = QVBoxLayout(pw_inner)
-        pw_inner_layout.setContentsMargins(0, 0, 0, 0)
-        pw_inner_layout.setSpacing(16)
-
-        # CARD 4: DSP parameters
-        self.card_dsp = QFrame()
-        self.card_dsp.setObjectName("card")
-        cd_layout = QVBoxLayout(self.card_dsp)
-        cd_layout.setContentsMargins(16, 16, 16, 16)
-        cd_layout.setSpacing(8)
-
-        cd_head = QHBoxLayout()
-        lbl_cd = QLabel(_t("⚙️ PARAMETRY DSP HARDWARE"))
-        lbl_cd.setObjectName("card_title")
-        cd_head.addWidget(lbl_cd)
-        cd_head.addStretch()
-        cd_layout.addLayout(cd_head)
-
-        grid_dsp = QGridLayout()
-        grid_dsp.setHorizontalSpacing(12)
-        grid_dsp.setVerticalSpacing(8)
-
-        lbl_max = QLabel(_t("Max. počet filtrů (1–31):"))
-        lbl_max.setObjectName("label_normal")
-        lbl_max.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        self.spin_max_filters = QSpinBox()
-        self.spin_max_filters.setRange(1, 31)
-        self.spin_max_filters.setValue(31)
-        self.spin_max_filters.setFixedWidth(150)
-        grid_dsp.addWidget(lbl_max, 0, 0)
-        grid_dsp.addWidget(self.spin_max_filters, 0, 1)
-
-        lbl_ord = QLabel(_t("Pořadí zadávání:"))
-        lbl_ord.setObjectName("label_normal")
-        lbl_ord.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        self.combo_order = ComboPopup()
-        self.combo_order.addItem(_t("Frekvence -> Q -> Gain"), "freq_q_gain")
-        self.combo_order.addItem(_t("Frekvence -> Gain -> Q"), "freq_gain_q")
-        self.combo_order.setMinimumWidth(220)
-        grid_dsp.addWidget(lbl_ord, 1, 0)
-        grid_dsp.addWidget(self.combo_order, 1, 1)
-
-        lbl_del = QLabel(_t("Prodleva / pauza (ms):"))
-        lbl_del.setObjectName("label_normal")
-        lbl_del.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        self.spin_delay = QSpinBox()
-        self.spin_delay.setRange(10, 500)
-        self.spin_delay.setSingleStep(10)
-        self.spin_delay.setValue(100)
-        self.spin_delay.setFixedWidth(150)
-        grid_dsp.addWidget(lbl_del, 2, 0)
-        grid_dsp.addWidget(self.spin_delay, 2, 1)
-
-        cd_layout.addLayout(grid_dsp)
-        pw_inner_layout.addWidget(self.card_dsp)
-
-        # CARD 5: Write mode & calibration
-        self.card_mode = QFrame()
-        self.card_mode.setObjectName("card")
-        cm_layout = QVBoxLayout(self.card_mode)
-        cm_layout.setContentsMargins(16, 16, 16, 16)
-        cm_layout.setSpacing(8)
-
-        cm_head = QHBoxLayout()
-        lbl_cm = QLabel(_t("🎯 ZPŮSOB ZÁPISU & KALIBRACE"))
-        lbl_cm.setObjectName("card_title")
-        self.lbl_calib_status = QLabel(_t("Nekalibrováno"))
-        self.lbl_calib_status.setStyleSheet(f"color: {C['warn']}; font-weight: bold; font-size: 10px;")
-        cm_head.addWidget(lbl_cm)
-        cm_head.addStretch()
-        cm_head.addWidget(self.lbl_calib_status)
-        cm_layout.addLayout(cm_head)
-
-        self.rb_mouse = QRadioButton(_t("🖱️ Režim B: Myš (Fyzické klikání) — DOPORUČENO"))
-        self.rb_kb = QRadioButton(_t("⌨️ Režim A: Klávesnice (Pouze TAB sekvence)"))
-        self.rb_mouse.setChecked(True)
-        self.rb_mouse.toggled.connect(self._on_mode_toggled)
-
-        mode_group = QButtonGroup(self)
-        mode_group.addButton(self.rb_mouse)
-        mode_group.addButton(self.rb_kb)
-        cm_layout.addWidget(self.rb_mouse)
-        cm_layout.addWidget(self.rb_kb)
-
-        # Write behavior rows (form: label to the right of the input)
-        kb_layout = QHBoxLayout()
-        lbl_tab = QLabel(_t("Chování TAB:"))
-        lbl_tab.setObjectName("label_normal")
-        lbl_tab.setFixedWidth(170)
-        lbl_tab.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        lbl_tab.setToolTip(_t("Platí jen pro režim A (klávesnice) — pořadí procházení TAB"))
-        self.lbl_tab = lbl_tab
-        self.combo_tab_mode = ComboPopup()
-        self.combo_tab_mode.addItem(_t("Po filtrech (F1->Q1->G1)"), "filters")
-        self.combo_tab_mode.addItem(_t("Po řadách (Freq1->Freq2->Freq3)"), "rows")
-        self.combo_tab_mode.setMinimumWidth(250)
-        self.combo_tab_mode.setToolTip(_t("Platí jen pro režim A (klávesnice) — pořadí procházení TAB"))
-        # Default mode = mouse → TAB sequence not used yet (skill §5: disable)
-        self.lbl_tab.setEnabled(False)
-        self.combo_tab_mode.setEnabled(False)
-        kb_layout.addWidget(lbl_tab)
-        kb_layout.addWidget(self.combo_tab_mode)
-        kb_layout.addStretch()
-        cm_layout.addLayout(kb_layout)
-
-        clr_row = QHBoxLayout()
-        lbl_clr = QLabel(_t("Mazání hodnoty:"))
-        lbl_clr.setObjectName("label_normal")
-        lbl_clr.setFixedWidth(170)
-        lbl_clr.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        self.combo_clear = ComboPopup()
-        self.combo_clear.addItem(_t("CTRL+A a Backspace (Nejjistější)"), "ctrla")
-        self.combo_clear.addItem(_t("Dvojklik"), "dblclick")
-        self.combo_clear.addItem(_t("Nic (jen kliknout)"), "none")
-        self.combo_clear.setMinimumWidth(250)
-        clr_row.addWidget(lbl_clr)
-        clr_row.addWidget(self.combo_clear)
-        clr_row.addStretch()
-        cm_layout.addLayout(clr_row)
-
-        # Format & confirmation of typed values (applies to both modes)
-        self.chk_comma = QCheckBox(_t("Změnit desetinnou tečku na čárku ',' (CZ Windows)"))
-        self.chk_enter = QCheckBox(_t("Po zapsání každé hodnoty stisknout ENTER"))
-        self.chk_enter.setChecked(True)
-        self.chk_lock_axis = QCheckBox(_t("🔒 Zamknout osu (zabrání uhýbání myši)"))
-        self.chk_lock_axis.setChecked(True)
-        cm_layout.addWidget(self.chk_comma)
-        cm_layout.addWidget(self.chk_enter)
-        cm_layout.addWidget(self.chk_lock_axis)
-
-        # Mouse calibration — action right before starting (hidden in keyboard mode)
-        self.calib_box = QFrame()
-        self.calib_box.setObjectName("card_alt")
-        cb_layout = QVBoxLayout(self.calib_box)
-        cb_layout.setContentsMargins(12, 12, 12, 12)
-        cb_layout.setSpacing(8)
-
-        steps_row = QHBoxLayout()
-        steps_row.setSpacing(4)
-        self.step_widgets: List[QLabel] = []
-        self.step_tags: List[QLabel] = []
-        step_titles = ["1. Freq 1", "2. Q 1", "3. Gain 1", "4. Freq max."]
-        for stitle in step_titles:
-            s_box = QFrame()
-            s_box.setObjectName("step_box")
-            sb_layout = QVBoxLayout(s_box)
-            sb_layout.setContentsMargins(4, 4, 4, 4)
-            sb_layout.setSpacing(2)
-            lbl_st = QLabel(stitle)
-            lbl_st.setObjectName("step_tag")
-            lbl_st.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            lbl_val = QLabel("--")
-            lbl_val.setObjectName("step_val")
-            lbl_val.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            sb_layout.addWidget(lbl_st)
-            sb_layout.addWidget(lbl_val)
-            self.step_tags.append(lbl_st)
-            self.step_widgets.append(lbl_val)
-            steps_row.addWidget(s_box)
-        cb_layout.addLayout(steps_row)
-
-        self.btn_calibrate = QPushButton(_t("🎯 Spustit kalibraci myši (4 body)"))
-        self.btn_calibrate.setObjectName("btn_accent")
-        self.btn_calibrate.clicked.connect(self.start_calibration)
-        cb_layout.addWidget(self.btn_calibrate)
-
-        cm_layout.addWidget(self.calib_box)
-        pw_inner_layout.addWidget(self.card_mode)
-
-        # CARD 6: Run automation
-        self.card_start = QFrame()
-        self.card_start.setObjectName("card")
-        cs_layout = QVBoxLayout(self.card_start)
-        cs_layout.setContentsMargins(16, 16, 16, 16)
-        cs_layout.setSpacing(8)
-
-        cs_head = QHBoxLayout()
-        lbl_cs = QLabel(_t("🚀 SPUŠTĚNÍ AUTOMATIZACE"))
-        lbl_cs.setObjectName("start_title")
-        cs_head.addWidget(lbl_cs)
-        cs_head.addStretch()
-        cs_layout.addLayout(cs_head)
-
-        btn_grid = QHBoxLayout()
-        btn_grid.setSpacing(8)
-        self.btn_start_active = QPushButton(_t("▶ ZAPSAT AKTIVNÍ PROFIL"))
-        self.btn_start_active.setObjectName("btn_start")
-        self.btn_start_active.clicked.connect(self.start_automation_active)
-
-        self.btn_start_all = QPushButton(_t("🎛️ ASISTENT: VŠECHNY"))
-        self.btn_start_all.setObjectName("btn_purple")
-        self.btn_start_all.clicked.connect(self.start_automation_all)
-
-        btn_grid.addWidget(self.btn_start_active, 1)
-        btn_grid.addWidget(self.btn_start_all, 1)
-        cs_layout.addLayout(btn_grid)
-
-        delay_row = QHBoxLayout()
-        delay_row.setSpacing(8)
-        lbl_cd = QLabel(_t("Prodleva před zápisem kanálu (s):"))
-        lbl_cd.setObjectName("label_normal")
-        lbl_cd.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        self.spin_countdown = QSpinBox()
-        self.spin_countdown.setRange(3, 10)
-        self.spin_countdown.setSingleStep(1)
-        self.spin_countdown.setValue(5)
-        self.spin_countdown.setFixedWidth(90)
-        delay_row.addWidget(lbl_cd)
-        delay_row.addWidget(self.spin_countdown)
-        delay_row.addStretch()
-        cs_layout.addLayout(delay_row)
-
-        self.progressbar = QProgressBar()
-        self.progressbar.setValue(0)
-        self.progressbar.setTextVisible(True)
-        self.progressbar.setFormat("%p%")
-        cs_layout.addWidget(self.progressbar)
-
-        self.status_box = QFrame()
-        self.status_box.setObjectName("status_console")
-        sb_l = QVBoxLayout(self.status_box)
-        sb_l.setContentsMargins(12, 8, 12, 8)
-        self.lbl_status = QLabel(_t("Připraveno. Vyberte kanál nebo načtěte soubory."))
-        self.lbl_status.setStyleSheet(f"color: {C['accent']}; font-weight: bold; font-size: 11px;")
-        self.lbl_status.setWordWrap(True)
-        self.lbl_status.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        sb_l.addWidget(self.lbl_status)
-        cs_layout.addWidget(self.status_box)
-
-        lbl_failsafe = QLabel(_t("⚠️ NOUZOVÉ ZASTAVENÍ: Trhněte myší do libovolného rohu obrazovky!"))
-        lbl_failsafe.setObjectName("failsafe_note")
-        lbl_failsafe.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        lbl_failsafe.setWordWrap(True)
-        cs_layout.addWidget(lbl_failsafe)
-
-        pw_inner_layout.addWidget(self.card_start)
-        pw_layout.addWidget(pw_inner, 0, Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
-        pw_layout.addStretch(1)
-
-        # Each view has its own scroll area (stays compact while writing)
         self.analyze_scroll = QScrollArea()
         self.analyze_scroll.setWidgetResizable(True)
         self.analyze_scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self.analyze_scroll.setWidget(self.page_analyze)
+        self.analyze_scroll.setWidget(self._build_analyze_view())
 
         self.write_scroll = QScrollArea()
         self.write_scroll.setWidgetResizable(True)
         self.write_scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self.write_scroll.setWidget(self.page_write)
+        self.write_scroll.setWidget(self._build_write_view())
 
+        self.view_stack = QStackedWidget()
         self.view_stack.addWidget(self.analyze_scroll)
         self.view_stack.addWidget(self.write_scroll)
-        main_layout.addWidget(self.view_stack, 1)
+        root.addWidget(self.view_stack, 1)
+
+        self._snackbar = M3Snackbar(self)
+        self.setAcceptDrops(True)
 
         self._apply_pending_settings()
-        root.addWidget(self.content_wrap, 1)
 
-    def _set_view(self, idx: int, animate: bool = True):
+    # -- top app bar ----------------------------------------------------
+    def _build_app_bar(self, root: QVBoxLayout):
+        bar = QFrame()
+        bar.setObjectName("appBar")
+        bar.setFixedHeight(64)
+        layout = QHBoxLayout(bar)
+        layout.setContentsMargins(20, 0, 12, 0)
+        layout.setSpacing(12)
+
+        logo = QLabel()
+        logo.setPixmap(ui_icons.pixmap("tune", ui_theme.c("primary"), 28))
+        logo.setFixedSize(28, 28)
+        layout.addWidget(logo)
+
+        titles = QVBoxLayout()
+        titles.setSpacing(0)
+        title = QLabel("Rew2DSP")
+        title.setObjectName("appTitle")
+        subtitle = QLabel(_t("REW → DSP automatizace"))
+        subtitle.setObjectName("appSubtitle")
+        titles.addWidget(title)
+        titles.addWidget(subtitle)
+        layout.addLayout(titles)
+        layout.addStretch(1)
+
+        self.badge_status = QLabel(_t("● PŘIPRAVENO"))
+        self.badge_status.setObjectName("statusChip")
+        self.badge_status.setProperty("kind", "info")
+        self.badge_status.setFixedHeight(32)
+        self.badge_status.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(self.badge_status, 0, Qt.AlignmentFlag.AlignVCenter)
+
+        self.btn_theme = IconButton(
+            "light_mode" if ui_theme.is_dark() else "dark_mode",
+            _t("Přepnout světlý / tmavý režim"),
+        )
+        self.btn_theme.clicked.connect(self._toggle_theme)
+        layout.addWidget(self.btn_theme)
+
+        self.combo_lang = M3Select()
+        self.combo_lang.addItem("English", "en")
+        self.combo_lang.addItem("Čeština", "cs")
+        self.combo_lang.setFixedWidth(150)
+        self.combo_lang.setToolTip(_t("Jazyk rozhraní (čeština / angličtina)"))
+        lang_ix = self.combo_lang.findData(LANG)
+        self.combo_lang.setCurrentIndex(lang_ix if lang_ix >= 0 else 0)
+        self.combo_lang.currentIndexChanged.connect(self._on_lang_changed)
+        layout.addWidget(self.combo_lang)
+
+        root.addWidget(bar)
+
+    # -- view tabs -------------------------------------------------------
+    def _build_tabs(self, root: QVBoxLayout):
+        self.tabs = M3Tabs()
+        self.tabs.add_tab(_t("Import a analýza"), "upload_file")
+        self.tabs.add_tab(_t("Export do DSP"), "tune")
+        self.tabs.add_stretch()
+        self.tabs.currentChanged.connect(self._set_view)
+        self.view_buttons = self.tabs.buttons
+        root.addWidget(self.tabs)
+
+    # -- channel selector -------------------------------------------------
+    def _build_channel_bar(self, root: QVBoxLayout):
+        bar = QFrame()
+        bar.setObjectName("channelBar")
+        layout = QHBoxLayout(bar)
+        layout.setContentsMargins(20, 10, 20, 10)
+        layout.setSpacing(10)
+
+        tag = QLabel(_t("KANÁL:"))
+        tag.setObjectName("typeLabelSmall")
+        layout.addWidget(tag)
+
+        self.channel_scroll = QScrollArea()
+        self.channel_scroll.setWidgetResizable(True)
+        self.channel_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.channel_scroll.setFixedHeight(44)
+        self.channel_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.channel_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.channel_row = QWidget()
+        self.channel_layout = QHBoxLayout(self.channel_row)
+        self.channel_layout.setContentsMargins(0, 0, 0, 0)
+        self.channel_layout.setSpacing(8)
+        self.channel_scroll.setWidget(self.channel_row)
+        layout.addWidget(self.channel_scroll, 1)
+
+        self.btn_add_channel = IconButton("add", _t("Přidat nový kanál / profil"))
+        self.btn_add_channel.clicked.connect(self.add_new_channel)
+        self.btn_edit_channel = IconButton("edit", _t("Upravit název / zkratky kanálu (zkratky řídí hromadný import)"))
+        self.btn_edit_channel.clicked.connect(self.edit_current_channel)
+        self.btn_delete_channel = IconButton("delete", _t("Smazat aktuálně vybraný kanál"),
+                                             color=ui_theme.c("error"))
+        self.btn_delete_channel.clicked.connect(self.delete_current_channel)
+        layout.addWidget(self.btn_add_channel)
+        layout.addWidget(self.btn_edit_channel)
+        layout.addWidget(self.btn_delete_channel)
+
+        root.addWidget(bar)
+        self._render_channel_tabs()
+
+    # -- view A: import & analysis ----------------------------------------
+    def _build_analyze_view(self) -> QWidget:
+        page = QWidget()
+        outer = QHBoxLayout(page)
+        outer.setContentsMargins(24, 24, 24, 24)
+        outer.setSpacing(0)
+        outer.addStretch(1)
+
+        inner = QWidget()
+        inner.setMaximumWidth(1280)
+        column = QVBoxLayout(inner)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(16)
+        outer.addWidget(inner, 12)
+        outer.addStretch(1)
+
+        # 1. REW file
+        self.card_file = SectionCard(_t("REW soubor pro kanál"), "description", variant="outlined")
+        self.lbl_channel_tag = QLabel(_t("Aktivní kanál"))
+        self.lbl_channel_tag.setObjectName("chipStatic")
+        self.card_file.add_trailing(self.lbl_channel_tag)
+
+        file_row = QHBoxLayout()
+        file_row.setSpacing(12)
+        self.edit_file_path = M3TextField("", placeholder=_t("Zatím nenačten žádný soubor..."))
+        self.edit_file_path.setReadOnly(True)
+        file_row.addWidget(self.edit_file_path, 1)
+        self.btn_browse = M3Button(_t("Procházet…"), "tonal", "folder_open")
+        self.btn_browse.clicked.connect(self.load_single_file)
+        self.btn_browse.setToolTip(_t("Vyberte REW export (*.txt) pro aktivní kanál"))
+        file_row.addWidget(self.btn_browse)
+        self.btn_batch = M3Button(_t("Hromadný import…"), "text", "upload_file")
+        self.btn_batch.clicked.connect(self.batch_load_files)
+        self.btn_batch.setToolTip(_t("Načte více REW souborů najednou a přiřadí je ke kanálům podle názvu"))
+        file_row.addWidget(self.btn_batch)
+        self.card_file.body.addLayout(file_row)
+        column.addWidget(self.card_file)
+
+        # 2. EQ curve
+        self.card_graph = SectionCard(_t("Frekvenční odezva (EQ křivka)"), "equalizer",
+                                      _t("20 Hz – 20 kHz · logaritmická osa"))
+        self.eq_widget = EQCurveWidget()
+        self.eq_widget.set_empty_text(_t("Načtěte REW soubor pro zobrazení křivky"))
+        self.card_graph.body.addWidget(self.eq_widget, 1)
+        column.addWidget(self.card_graph, 3)
+
+        # 3. Band table
+        self.card_table = SectionCard(_t("Pásma a statistiky"), "table_rows")
+        self.lbl_stats = QLabel(_t("Pásma: 0 | Rozsah: -- | Gain: --"))
+        self.lbl_stats.setObjectName("chipStatic")
+        self.card_table.add_trailing(self.lbl_stats)
+        self.table_filters = M3Table(0, 5)
+        self.table_filters.setHorizontalHeaderLabels([
+            _t("# Pásmo"), _t("Frekvence (Hz)"), _t("Zisk (dB)"), _t("Šířka (Q)"), _t("Stav"),
+        ])
+        self.table_filters.setMinimumHeight(240)
+        self.card_table.body.addWidget(self.table_filters, 1)
+        column.addWidget(self.card_table, 2)
+        return page
+
+    # -- view B: write to DSP ---------------------------------------------
+    def _build_write_view(self) -> QWidget:
+        page = QWidget()
+        outer = QHBoxLayout(page)
+        outer.setContentsMargins(24, 24, 24, 24)
+        outer.setSpacing(16)
+
+        left = QVBoxLayout()
+        left.setSpacing(16)
+        right = QVBoxLayout()
+        right.setSpacing(16)
+        outer.addLayout(left, 1)
+        outer.addLayout(right, 1)
+
+        # DSP parameters
+        self.card_dsp = SectionCard(_t("Parametry DSP"), "tune")
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(16)
+        grid.setVerticalSpacing(12)
+
+        self.spin_max_filters = M3SpinBox()
+        self.spin_max_filters.setRange(1, 31)
+        self.spin_max_filters.setValue(31)
+        grid.addLayout(self._labeled(_t("Max. počet filtrů (1–31):"), self.spin_max_filters), 0, 0)
+
+        self.combo_order = M3Select()
+        self.combo_order.addItem(_t("Frekvence -> Q -> Gain"), "freq_q_gain")
+        self.combo_order.addItem(_t("Frekvence -> Gain -> Q"), "freq_gain_q")
+        grid.addLayout(self._labeled(_t("Pořadí zadávání:"), self.combo_order), 0, 1)
+
+        self.spin_delay = M3SpinBox()
+        self.spin_delay.setRange(10, 500)
+        self.spin_delay.setSingleStep(10)
+        self.spin_delay.setValue(100)
+        grid.addLayout(self._labeled(_t("Prodleva / pauza (ms):"), self.spin_delay), 1, 0)
+        grid.setColumnStretch(0, 1)
+        grid.setColumnStretch(1, 1)
+        self.card_dsp.body.addLayout(grid)
+        left.addWidget(self.card_dsp)
+
+        # Write mode
+        self.card_mode = SectionCard(_t("Způsob zápisu a kalibrace"), "mouse")
+        self.lbl_calib_status = QLabel(_t("Nekalibrováno"))
+        self.lbl_calib_status.setObjectName("chipStatic")
+        self.lbl_calib_status.setProperty("kind", "warn")
+        self.card_mode.add_trailing(self.lbl_calib_status)
+
+        mode = SegmentedControl()
+        self.rb_mouse = mode.add_segment(_t("Myš (fyzické klikání)"), "mouse")
+        self.rb_kb = mode.add_segment(_t("Klávesnice (TAB)"), "keyboard")
+        self.rb_mouse.setChecked(True)
+        self.rb_mouse.toggled.connect(self._on_mode_toggled)
+        self.card_mode.body.addWidget(mode)
+
+        self.combo_tab_mode = M3Select()
+        self.combo_tab_mode.addItem(_t("Po filtrech (F1->Q1->G1)"), "filters")
+        self.combo_tab_mode.addItem(_t("Po řadách (Freq1->Freq2->Freq3)"), "rows")
+        self.combo_tab_mode.setToolTip(_t("Platí jen pro režim A (klávesnice) — pořadí procházení TAB"))
+        self.lbl_tab = QLabel(_t("Chování TAB:"))
+        self.card_mode.body.addLayout(self._labeled(self.lbl_tab, self.combo_tab_mode))
+
+        self.combo_clear = M3Select()
+        self.combo_clear.addItem(_t("CTRL+A a Backspace (Nejjistější)"), "ctrla")
+        self.combo_clear.addItem(_t("Dvojklik"), "dblclick")
+        self.combo_clear.addItem(_t("Nic (jen kliknout)"), "none")
+        self.card_mode.body.addLayout(self._labeled(_t("Mazání hodnoty:"), self.combo_clear))
+
+        self.chk_comma = M3Switch(_t("Změnit desetinnou tečku na čárku ',' (CZ Windows)"))
+        self.chk_enter = M3Switch(_t("Po zapsání každé hodnoty stisknout ENTER"))
+        self.chk_enter.setChecked(True)
+        self.chk_lock_axis = M3Switch(_t("Zamknout osu (zabrání uhýbání myši)"))
+        self.chk_lock_axis.setChecked(True)
+        for switch in (self.chk_comma, self.chk_enter, self.chk_lock_axis):
+            self.card_mode.body.addWidget(switch)
+        left.addWidget(self.card_mode)
+        left.addStretch(1)
+
+        # Calibration
+        self.card_calib = SectionCard(_t("Kalibrace mřížky"), "my_location")
+        self.calib_box = QFrame()
+        self.calib_box.setObjectName("card")
+        self.calib_box.setProperty("variant", "low")
+        calib_layout = QVBoxLayout(self.calib_box)
+        calib_layout.setContentsMargins(12, 12, 12, 12)
+        calib_layout.setSpacing(12)
+
+        titles = [_t("Frekvence 1"), _t("Q 1"), _t("Gain 1"), _t("Frekvence max.")]
+        self.stepper = CalibrationStepper(titles)
+        self.step_widgets = [item.value_label for item in self.stepper.items]
+        self.step_tags = [item.title_label for item in self.stepper.items]
+        calib_layout.addWidget(self.stepper)
+
+        self.btn_calibrate = M3Button(_t("Spustit kalibraci myši (4 body)"), "tonal", "my_location")
+        self.btn_calibrate.clicked.connect(self.start_calibration)
+        calib_layout.addWidget(self.btn_calibrate)
+        self.card_calib.body.addWidget(self.calib_box)
+        right.addWidget(self.card_calib)
+
+        # Run automation
+        self.card_start = SectionCard(_t("Spuštění automatizace"), "play_arrow")
+        run_row = QHBoxLayout()
+        run_row.setSpacing(8)
+        self.btn_start_active = M3Button(_t("Zapsat aktivní profil"), "filled", "play_arrow")
+        self.btn_start_active.clicked.connect(self.start_automation_active)
+        self.btn_start_all = M3Button(_t("Asistent: všechny kanály"), "tonal", "auto_awesome")
+        self.btn_start_all.clicked.connect(self.start_automation_all)
+        run_row.addWidget(self.btn_start_active, 1)
+        run_row.addWidget(self.btn_start_all, 1)
+        self.card_start.body.addLayout(run_row)
+
+        self.spin_countdown = M3SpinBox()
+        self.spin_countdown.setRange(3, 10)
+        self.spin_countdown.setValue(5)
+        self.spin_countdown.setFixedWidth(96)
+        self.card_start.body.addLayout(
+            self._labeled(_t("Prodleva před zápisem kanálu (s):"), self.spin_countdown)
+        )
+
+        self.progressbar = M3ProgressBar()
+        self.card_start.body.addWidget(self.progressbar)
+
+        self.banner = StatusBanner(_t("Připraveno. Vyberte kanál nebo načtěte soubory."))
+        self.lbl_status = self.banner.label
+        self.card_start.body.addWidget(self.banner)
+
+        failsafe_row = QHBoxLayout()
+        failsafe_row.setSpacing(8)
+        warn_icon = QLabel()
+        warn_icon.setPixmap(ui_icons.pixmap("warning", ui_theme.c("error"), 16))
+        warn_icon.setFixedSize(16, 16)
+        failsafe = QLabel(_t("Nouzové zastavení: trhněte myší do libovolného rohu obrazovky."))
+        failsafe.setObjectName("typeBodySmall")
+        failsafe.setWordWrap(True)
+        failsafe_row.addWidget(warn_icon, 0, Qt.AlignmentFlag.AlignTop)
+        failsafe_row.addWidget(failsafe, 1)
+        self.card_start.body.addLayout(failsafe_row)
+        right.addWidget(self.card_start)
+        right.addStretch(1)
+        return page
+
+    @staticmethod
+    def _labeled(label, widget) -> QVBoxLayout:
+        """Label above its field (Material form pattern)."""
+        box = QVBoxLayout()
+        box.setSpacing(4)
+        if isinstance(label, str):
+            text = QLabel(label)
+            text.setObjectName("typeLabelSmall")
+            box.addWidget(text)
+        else:
+            label.setObjectName("typeLabelSmall")
+            box.addWidget(label)
+        box.addWidget(widget)
+        return box
+
+    def _set_view(self, idx: int, animate: bool = False):
         if 0 <= idx < len(self.view_buttons):
             self.view_buttons[idx].setChecked(True)
-        if hasattr(self, 'view_stack'):
+        if hasattr(self, "view_stack"):
             self.view_stack.setCurrentIndex(idx)
-        self._resize_for_view(idx, animate)
-
-    def _resize_for_view(self, idx: int, animate: bool = True):
-        target_w = self._view_widths.get(idx, 920)
-        # Height: never smaller than what the view needs (grow only), never off-screen
-        target_h = max(self.height(), self._view_min_heights.get(idx, 928))
-        screen = self.screen()
-        if screen is not None:
-            target_h = min(target_h, max(self.minimumHeight(), screen.availableGeometry().height() - 40))
-        if animate and self.isVisible():
-            try:
-                self._size_anim.stop()
-            except AttributeError:
-                pass
-            anim = QPropertyAnimation(self, b"size", self)
-            anim.setDuration(240)
-            anim.setStartValue(self.size())
-            anim.setEndValue(QSize(target_w, target_h))
-            anim.setEasingCurve(QEasingCurve.Type.OutCubic)
-            self._size_anim = anim
-            anim.start()
-        else:
-            self.resize(target_w, target_h)
 
     def _update_badge(self, text: str, color: str):
         self.badge_status.setText(text)
-        self.badge_status.setStyleSheet(
-            f"background-color: {COLORS['elevated']}; color: {color};"
-            f"border: 1px solid {COLORS['border']}; border-radius: 8px;"
-            f"padding: 6px 12px; font-weight: bold; font-size: 10px;"
-        )
+        kind = "info"
+        if color == ui_theme.c("success"):
+            kind = "ok"
+        elif color == ui_theme.c("warning"):
+            kind = "warn"
+        elif color == ui_theme.c("error"):
+            kind = "err"
+        if self.badge_status.property("kind") != kind:
+            self.badge_status.setProperty("kind", kind)
+            self.badge_status.style().unpolish(self.badge_status)
+            self.badge_status.style().polish(self.badge_status)
+
+    def _set_status(self, text: str, kind: str = "info"):
+        self.banner.set_status(text, kind)
+
+    def _set_chip(self, label: QLabel, text: str, kind: str = "info"):
+        label.setText(text)
+        if label.property("kind") != kind:
+            label.setProperty("kind", kind)
+            label.style().unpolish(label)
+            label.style().polish(label)
 
     def _render_channel_tabs(self):
-        self.combo_channel.blockSignals(True)
-        self.combo_channel.clear()
-        for prof in self.profiles:
+        while self.channel_layout.count():
+            item = self.channel_layout.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                # Remove from screen immediately; deleteLater alone would leave
+                # the old chips visible until the event loop runs.
+                widget.hide()
+                widget.setParent(None)
+                widget.deleteLater()
+
+        self.channel_chips: List[M3Chip] = []
+        for idx, prof in enumerate(self.profiles):
             count = len(prof.filters)
-            text = f"{prof.name}" + (f"   ·   {count}×" if count > 0 else "")
-            self.combo_channel.addItem(text)
-        self.combo_channel.setCurrentIndex(self.active_profile_idx)
-        self.combo_channel.blockSignals(False)
+            text = prof.name + (f"  ·  {count}" if count else "")
+            chip = M3Chip(text, checkable=True)
+            chip.setChecked(idx == self.active_profile_idx)
+            chip.setToolTip(_tf("{n} filtrů", n=count))
+            chip.clicked.connect(lambda _=False, i=idx: self.select_channel(i))
+            self.channel_layout.addWidget(chip)
+            self.channel_chips.append(chip)
+        self.channel_layout.addStretch(1)
 
     def select_channel(self, index: int):
         if 0 <= index < len(self.profiles):
@@ -1969,9 +1491,11 @@ class NakamichiMainWindow(QMainWindow):
         paths, _ = QFileDialog.getOpenFileNames(
             self, _t("Vyberte REW soubory pro všechny kanály najednou"), "", _t("Textové soubory (*.txt);;Všechny soubory (*.*)")
         )
-        if not paths:
-            return
+        if paths:
+            self._assign_files(paths)
 
+    def _assign_files(self, paths: List[str]):
+        """Assigns REW exports to channels by file name and reports the result."""
         loaded_count = 0
         assigned_names = []
         skipped = []
@@ -1996,11 +1520,33 @@ class NakamichiMainWindow(QMainWindow):
             summary = "\n".join(assigned_names)
             if skipped:
                 summary += ("\n\n" + _t("⏭ Nepřiřazeno:") + "\n" + "\n".join(skipped))
-            QMessageBox.information(self, _t("Hromadný import dokončen"),
-                                    _tf("Načteno {count} souborů:\n\n{summary}", count=loaded_count, summary=summary))
-            self.lbl_status.setText(_tf("✓ Hromadný import: Načteno {count} souborů.", count=loaded_count))
-            self.lbl_status.setStyleSheet(f"color: {COLORS['ok']}; font-weight: bold;")
+            self._snackbar.show_message(summary, timeout=9000)
+            self._set_status(_tf("✓ Hromadný import: Načteno {count} souborů.", count=loaded_count), "ok")
             self._update_badge(_t("● IMPORT OK"), COLORS['ok'])
+
+    # -- drag & drop ------------------------------------------------------
+    def dragEnterEvent(self, event):
+        if event.mimeData().hasUrls():
+            event.acceptProposedAction()
+
+    def dropEvent(self, event):
+        paths = [
+            url.toLocalFile()
+            for url in event.mimeData().urls()
+            if url.isLocalFile() and url.toLocalFile().lower().endswith(".txt")
+        ]
+        if not paths:
+            return
+        event.acceptProposedAction()
+        if len(paths) == 1:
+            if self._load_file_into_profile(self.active_profile_idx, paths[0]):
+                self._render_channel_tabs()
+                self.refresh_active_profile_ui()
+                self.save_config()
+                self._update_badge(_t("● IMPORT OK"), COLORS['ok'])
+                self._set_status(_tf("Načteno: {name}", name=os.path.basename(paths[0])), "ok")
+        else:
+            self._assign_files(paths)
 
     def refresh_active_profile_ui(self):
         if not self.profiles:
@@ -2013,35 +1559,27 @@ class NakamichiMainWindow(QMainWindow):
         filters = prof.filters
         self.table_filters.setRowCount(len(filters))
         if filters:
-            font_num = QFont("Consolas", 10)
-            font_num.setStyleHint(QFont.StyleHint.Monospace)
+            mono = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
+            mono.setPixelSize(13)
             for row_idx, filt in enumerate(filters):
-                item_band = QTableWidgetItem(str(filt['band']))
-                item_band.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-                item_band.setFont(font_num)
-                item_freq = QTableWidgetItem(f"{filt['freq']} Hz")
-                item_freq.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-                item_freq.setFont(font_num)
-
                 gain_val = float(filt['gain'])
-                gain_col = QColor(COLORS['ok']) if gain_val >= 0 else QColor(COLORS['err'])
-                item_gain = QTableWidgetItem(f"{filt['gain']} dB")
-                item_gain.setForeground(gain_col)
-                item_gain.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-                item_gain.setFont(font_num)
-
-                item_q = QTableWidgetItem(str(filt['q']))
-                item_q.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-                item_q.setFont(font_num)
-
-                item_status = QTableWidgetItem(_t("Aktivní") if filt.get('enabled', True) else _t("Vypnuto"))
-                item_status.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-
-                self.table_filters.setItem(row_idx, 0, item_band)
-                self.table_filters.setItem(row_idx, 1, item_freq)
-                self.table_filters.setItem(row_idx, 2, item_gain)
-                self.table_filters.setItem(row_idx, 3, item_q)
-                self.table_filters.setItem(row_idx, 4, item_status)
+                gain_color = QColor(ui_theme.c('success') if gain_val >= 0 else ui_theme.c('error'))
+                cells = [
+                    (str(filt['band']), Qt.AlignmentFlag.AlignLeft, None, False),
+                    (f"{filt['freq']} Hz", Qt.AlignmentFlag.AlignRight, None, True),
+                    (f"{gain_val:+.1f} dB", Qt.AlignmentFlag.AlignRight, gain_color, True),
+                    (str(filt['q']), Qt.AlignmentFlag.AlignRight, None, True),
+                    (_t("Aktivní") if filt.get('enabled', True) else _t("Vypnuto"),
+                     Qt.AlignmentFlag.AlignLeft, None, False),
+                ]
+                for col, (text, align, color, numeric) in enumerate(cells):
+                    item = QTableWidgetItem(text)
+                    item.setTextAlignment(int(align | Qt.AlignmentFlag.AlignVCenter))
+                    if numeric:
+                        item.setFont(mono)
+                    if color is not None:
+                        item.setForeground(color)
+                    self.table_filters.setItem(row_idx, col, item)
 
             freqs = [float(f['freq']) for f in filters if f['freq'].replace('.', '', 1).isdigit()]
             gains = [float(f['gain']) for f in filters if f['gain'].replace('.', '', 1).replace('-', '', 1).isdigit()]
@@ -2107,7 +1645,7 @@ class NakamichiMainWindow(QMainWindow):
     def _check_pyautogui(self):
         if not PYAUTOGUI_AVAILABLE:
             self.lbl_status.setText(_t("UPOZORNĚNÍ: 'pyautogui' není nainstalován. Pro automatizaci: pip install pyautogui"))
-            self.lbl_status.setStyleSheet(f"color: {COLORS['warn']}; font-weight: bold;")
+            self._set_status(_t("UPOZORNĚNÍ: 'pyautogui' není nainstalován. Pro automatizaci: pip install pyautogui"), "warn")
 
     def check_ready(self):
         has_active_filters = bool(self.profiles and self.profiles[self.active_profile_idx].filters)
@@ -2121,11 +1659,10 @@ class NakamichiMainWindow(QMainWindow):
         if self.calibrated_points:
             p0, p3 = self.calibrated_points[0], self.calibrated_points[3]
             dx, dy = int(p3.x - p0.x), int(p3.y - p0.y)
-            self.lbl_calib_status.setText(_tf("✓ Zkalibrováno (ΔX:{dx}, ΔY:{dy})", dx=dx, dy=dy))
-            self.lbl_calib_status.setStyleSheet(f"color: {COLORS['ok']}; font-weight: bold; font-size: 10px;")
+            self._set_chip(self.lbl_calib_status, _tf("✓ Zkalibrováno (ΔX:{dx}, ΔY:{dy})", dx=dx, dy=dy), "ok")
             for idx, pt in enumerate(self.calibrated_points):
                 self.step_widgets[idx].setText(f"[{int(pt.x)}, {int(pt.y)}]")
-                self.step_widgets[idx].setStyleSheet(f"font-size: 10px; font-weight: bold; color: {COLORS['ok']};")
+                self.stepper.items[idx].set_state("done")
 
     def start_calibration(self):
         if not PYAUTOGUI_AVAILABLE:
@@ -2140,7 +1677,7 @@ class NakamichiMainWindow(QMainWindow):
 
         max_f = self.spin_max_filters.value()
         if hasattr(self, 'step_tags') and len(self.step_tags) == 4:
-            self.step_tags[3].setText(f"4. Freq {max_f}.")
+            self.step_tags[3].setText(_tf("Frekvence {n}.", n=max_f))
 
         self.calib_worker = CalibrationWorker(max_filters=max_f)
         self.calib_worker.step_updated.connect(self._on_calib_step_updated)
@@ -2151,11 +1688,11 @@ class NakamichiMainWindow(QMainWindow):
 
     def _on_calib_step_updated(self, idx: int, coords: str, color_hex: str):
         self.step_widgets[idx].setText(coords)
-        self.step_widgets[idx].setStyleSheet(f"font-size: 10px; font-weight: bold; color: {color_hex};")
+        self.stepper.set_active(idx)
 
     def _on_calib_countdown(self, msg: str, color_hex: str):
         self.lbl_status.setText(msg)
-        self.lbl_status.setStyleSheet(f"color: {color_hex}; font-weight: bold;")
+        self._set_status(msg, "warn")
         self._update_badge(_t("● KALIBRACE"), COLORS['warn'])
 
     def _on_calib_finished(self, points: List[Point]):
@@ -2164,8 +1701,9 @@ class NakamichiMainWindow(QMainWindow):
         self.btn_calibrate.setEnabled(True)
         if hasattr(self, 'combo_lang'):
             self.combo_lang.setEnabled(True)
-        self.lbl_status.setText(_t("✓ Kalibrace mřížky byla úspěšně uložena!"))
-        self.lbl_status.setStyleSheet(f"color: {COLORS['ok']}; font-weight: bold;")
+        for item in self.stepper.items:
+            item.set_state("done")
+        self._set_status(_t("✓ Kalibrace mřížky byla úspěšně uložena!"), "ok")
         self._update_badge(_t("● ZKALIBROVÁNO"), COLORS['ok'])
         self.check_ready()
 
@@ -2173,8 +1711,7 @@ class NakamichiMainWindow(QMainWindow):
         self.btn_calibrate.setEnabled(True)
         if hasattr(self, 'combo_lang'):
             self.combo_lang.setEnabled(True)
-        self.lbl_status.setText(_tf("Chyba při kalibraci: {err}", err=err))
-        self.lbl_status.setStyleSheet(f"color: {COLORS['err']}; font-weight: bold;")
+        self._set_status(_tf("Chyba při kalibraci: {err}", err=err), "err")
         self._update_badge(_t("● CHYBA KALIBRACE"), COLORS['err'])
         self.check_ready()
 
@@ -2249,12 +1786,18 @@ class NakamichiMainWindow(QMainWindow):
         self.auto_worker.start()
 
     def _on_macro_status(self, msg: str, color_hex: str):
-        self.lbl_status.setText(msg)
-        self.lbl_status.setStyleSheet(f"color: {color_hex}; font-weight: bold;")
+        kind = "info"
         if color_hex == COLORS['err']:
-            self._update_badge(_t("● ZAPISUJI"), color_hex)
+            kind = "err"
         elif color_hex == COLORS['warn']:
-            self._update_badge(_t("● PŘEPNĚTE KANÁL"), color_hex)
+            kind = "warn"
+        elif color_hex == COLORS['ok']:
+            kind = "ok"
+        self._set_status(msg, kind)
+        if kind == "err":
+            self._update_badge(_t("● ZAPISUJI"), COLORS['err'])
+        elif kind == "warn":
+            self._update_badge(_t("● PŘEPNĚTE KANÁL"), COLORS['warn'])
         else:
             self._update_badge(_t("● BĚŽÍ"), COLORS['accent'])
 
@@ -2262,8 +1805,7 @@ class NakamichiMainWindow(QMainWindow):
         self.progressbar.setValue(int(val))
 
     def _on_macro_finished(self, msg: str):
-        self.lbl_status.setText(msg)
-        self.lbl_status.setStyleSheet(f"color: {COLORS['ok']}; font-weight: bold;")
+        self._set_status(msg, "ok")
         self.btn_calibrate.setEnabled(True)
         if hasattr(self, 'combo_lang'):
             self.combo_lang.setEnabled(True)
@@ -2271,9 +1813,8 @@ class NakamichiMainWindow(QMainWindow):
         self.check_ready()
 
     def _on_macro_failed(self, err: str):
-        self.lbl_status.setText(_tf("⚠️ {err}", err=err))
-        self.lbl_status.setStyleSheet(f"color: {COLORS['err']}; font-weight: bold;")
-        QMessageBox.warning(self, _t("Přerušeno"), err)
+        self._set_status(_tf("⚠️ {err}", err=err), "err")
+        self._snackbar.show_message(err, timeout=8000)
         self.btn_calibrate.setEnabled(True)
         if hasattr(self, 'combo_lang'):
             self.combo_lang.setEnabled(True)
@@ -2281,12 +1822,22 @@ class NakamichiMainWindow(QMainWindow):
         self.check_ready()
 
     def _on_lang_changed(self, index: int):
-        global LANG, _MAIN_WINDOW
+        global LANG
         code = str(self.combo_lang.itemData(index) or '')
         if code == LANG or code not in ("en", "cs"):
             return
         LANG = code
         self.save_config()
+        self._recreate_window()
+
+    def _toggle_theme(self):
+        ui_theme.set_mode("light" if ui_theme.is_dark() else "dark")
+        self.save_config()
+        self._recreate_window()
+
+    def _recreate_window(self):
+        """Rebuilds the window so all icons and the stylesheet pick up the new theme."""
+        global _MAIN_WINDOW
         old = self
         new_win = NakamichiMainWindow()
         _MAIN_WINDOW = new_win
@@ -2363,7 +1914,8 @@ def main():
         app.setStyle("Fusion")
     except Exception:
         pass
-    app.setStyleSheet(QSS_STYLE)
+    ui_theme.load_fonts()
+    app.setStyleSheet(build_stylesheet())
     _apply_app_icon(app)
     window = NakamichiMainWindow()
     _MAIN_WINDOW = window
