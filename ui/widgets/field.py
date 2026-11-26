@@ -82,11 +82,9 @@ class M3Select(QComboBox):
         painter.end()
 
     def wheelEvent(self, event):
-        # Do not steal the page scroll when the pointer merely hovers the select.
-        if self.hasFocus():
-            super().wheelEvent(event)
-        else:
-            event.ignore()
+        # The wheel belongs to the page, never to the select: changing a value
+        # by accident while scrolling was the reported bug.
+        event.ignore()
 
     def showPopup(self):
         super().showPopup()
@@ -167,13 +165,8 @@ class M3NumberField(QWidget):
         super().mousePressEvent(event)
 
     def wheelEvent(self, event):
-        # Only change the value when the field is being edited; otherwise the
-        # wheel belongs to the surrounding scroll area.
-        if not self.edit.hasFocus():
-            event.ignore()
-            return
-        self.setValue(self._value + (self._step if event.angleDelta().y() > 0 else -self._step))
-        event.accept()
+        # Same as the select: never change a number while the user scrolls.
+        event.ignore()
 
     def _commit_text(self):
         try:
