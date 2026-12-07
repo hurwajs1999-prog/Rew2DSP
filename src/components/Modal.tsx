@@ -35,7 +35,7 @@ export function Modal({ title, icon, onClose, children, footer, width = 520 }: M
             {icon && <span className="modal-icon"><Icon name={icon} size={22} /></span>}
             <h2>{title}</h2>
           </div>
-          <IconButton icon="delete" label="Close" onClick={onClose} size={18} />
+          <IconButton icon="close" label="Close" onClick={onClose} size={18} />
         </header>
         <div className="modal-body">{children}</div>
         {footer && <footer className="modal-footer">{footer}</footer>}

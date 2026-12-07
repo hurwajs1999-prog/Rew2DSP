@@ -319,7 +319,9 @@ fn persist(inner: &mut Inner) -> Result<(), String> {
     config::save(&inner.config_path, &mut inner.config).map_err(|error| match error {
         ConfigError::Io(error) => format!("Konfiguraci se nepodařilo uložit: {error}"),
         ConfigError::Json(error) => format!("Konfiguraci se nepodařilo serializovat: {error}"),
-    })
+    })?;
+    inner.warning = None;
+    Ok(())
 }
 
 fn read_rew_file(path: &str) -> Result<Vec<Filter>, String> {

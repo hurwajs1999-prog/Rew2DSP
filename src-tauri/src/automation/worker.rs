@@ -75,7 +75,8 @@ fn emit_status(app: &AppHandle, key: &str, params: serde_json::Value, kind: &str
     );
 }
 
-fn emit_interrupt(app: &AppHandle, interrupt: Interrupt) {
+fn emit_interrupt(app: &AppHandle, interrupt: Interrupt, running: &AtomicBool) {
+    running.store(false, Ordering::SeqCst);
     match interrupt {
         Interrupt::Cancelled => emit(
             app,
@@ -119,8 +120,7 @@ pub fn spawn_calibration(
                     },
                 );
                 if let Err(interrupt) = sleep_cancellable(1000, &cancel, backend.as_mut()) {
-                    emit_interrupt(&app, interrupt);
-                    running.store(false, Ordering::SeqCst);
+                    emit_interrupt(&app, interrupt, &running);
                     return;
                 }
             }
@@ -133,6 +133,7 @@ pub fn spawn_calibration(
                     emit(&app, AutomationEvent::CalibrationPoint { index, point });
                 }
                 Err(error) => {
+                    running.store(false, Ordering::SeqCst);
                     emit(
                         &app,
                         AutomationEvent::Failed {
@@ -140,20 +141,20 @@ pub fn spawn_calibration(
                             params: serde_json::json!({ "error": error }),
                         },
                     );
-                    running.store(false, Ordering::SeqCst);
                     return;
                 }
             }
 
             if let Err(interrupt) = sleep_cancellable(1000, &cancel, backend.as_mut()) {
-                emit_interrupt(&app, interrupt);
-                running.store(false, Ordering::SeqCst);
+                emit_interrupt(&app, interrupt, &running);
                 return;
             }
         }
 
         let state = app.state::<AppState>();
-        if let Err(error) = state.set_calibration(points.clone()) {
+        let save_result = state.set_calibration(points.clone());
+        running.store(false, Ordering::SeqCst);
+        if let Err(error) = save_result {
             emit(
                 &app,
                 AutomationEvent::Failed {
@@ -175,7 +176,6 @@ pub fn spawn_calibration(
                 "ok",
             );
         }
-        running.store(false, Ordering::SeqCst);
     })
 }
 
@@ -200,8 +200,7 @@ pub fn spawn_write(
                     },
                 );
                 if let Err(interrupt) = sleep_cancellable(1000, &cancel, backend.as_mut()) {
-                    emit_interrupt(&app, interrupt);
-                    running.store(false, Ordering::SeqCst);
+                    emit_interrupt(&app, interrupt, &running);
                     return;
                 }
             }
@@ -219,8 +218,7 @@ pub fn spawn_write(
 
             for action in &channel.actions {
                 if let Err(interrupt) = check_interrupt(&cancel, backend.as_mut()) {
-                    emit_interrupt(&app, interrupt);
-                    running.store(false, Ordering::SeqCst);
+                    emit_interrupt(&app, interrupt, &running);
                     return;
                 }
 
@@ -235,8 +233,7 @@ pub fn spawn_write(
                         match sleep_cancellable(*milliseconds, &cancel, backend.as_mut()) {
                             Ok(()) => Ok(()),
                             Err(interrupt) => {
-                                emit_interrupt(&app, interrupt);
-                                running.store(false, Ordering::SeqCst);
+                                emit_interrupt(&app, interrupt, &running);
                                 return;
                             }
                         }
@@ -271,6 +268,7 @@ pub fn spawn_write(
                 };
 
                 if let Err(error) = result {
+                    running.store(false, Ordering::SeqCst);
                     emit(
                         &app,
                         AutomationEvent::Failed {
@@ -278,12 +276,12 @@ pub fn spawn_write(
                             params: serde_json::json!({ "error": error }),
                         },
                     );
-                    running.store(false, Ordering::SeqCst);
                     return;
                 }
             }
         }
 
+        running.store(false, Ordering::SeqCst);
         emit(
             &app,
             AutomationEvent::Finished {
@@ -291,6 +289,5 @@ pub fn spawn_write(
                 params: serde_json::json!({ "total": total_channels }),
             },
         );
-        running.store(false, Ordering::SeqCst);
     })
 }

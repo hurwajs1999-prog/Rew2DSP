@@ -130,6 +130,7 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 | 2026-12-07 | `cargo clippy --workspace --all-targets -- -D warnings` | ✅ |
 | 2026-12-07 | `cargo fmt --all -- --check` | ✅ |
 | 2026-12-07 | `cargo clippy -p rew2dsp --target x86_64-pc-windows-msvc` | ✅ (type-check) |
+| 2026-12-07 | `npm run tauri build -- --debug --no-bundle` | ✅ embedded frontend + binary |
 | 2026-12-07 | `npm run build` | ✅ TypeScript + Vite |
 | 2026-12-07 | `cargo check -p rew2dsp` (Linux) | ✅ |
 | 2026-12-07 | `npm run tauri dev` (Linux) | ✅ okno spuštěno, bez pádu |

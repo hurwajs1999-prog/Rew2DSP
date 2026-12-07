@@ -79,6 +79,16 @@ export function Chart({ points, filters, emptyText }: ChartProps) {
   }, [points]);
 
   const hoveredNode = hover === null ? null : nodes.find((node) => node.index === hover) ?? null;
+  const labelVisible = new Set<number>();
+  {
+    let lastX = Number.NEGATIVE_INFINITY;
+    for (const node of nodes) {
+      if (node.x - lastX >= 30) {
+        labelVisible.add(node.index);
+        lastX = node.x;
+      }
+    }
+  }
 
   function handleMove(event: MouseEvent<SVGSVGElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -188,7 +198,9 @@ export function Chart({ points, filters, emptyText }: ChartProps) {
           nodes.map((node) => {
             const hovered = hover === node.index;
             const radius = hovered ? 6 : 4.5;
-            const showLabel = true;
+            // Hide labels that would overlap the previous one, like the
+            // Python chart widget (minimum 30 px spacing).
+            const showLabel = labelVisible.has(node.index);
             return (
               <g key={`node-${node.index}`}>
                 <circle

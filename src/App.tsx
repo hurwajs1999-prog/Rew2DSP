@@ -106,8 +106,6 @@ function App() {
     try {
       const dto = await invoke<StateDto>("get_state");
       applyState(dto);
-      setBadge("status.ready");
-      setStatus({ key: "status.ready_message", kind: "info" });
     } catch (error) {
       setFatalError(String(error));
     }
@@ -300,12 +298,16 @@ function App() {
           void refresh();
           break;
         case "finished":
+          setCalibStep(null);
+          setCalibSeconds(0);
           setProgress(100);
           setBadge("status.done");
           setStatus({ key: payload.key, params: payload.params, kind: "ok" });
           void refresh();
           break;
         case "failed":
+          setCalibStep(null);
+          setCalibSeconds(0);
           setBadge("status.error");
           setStatus({ key: payload.key, params: payload.params, kind: "err" });
           void refresh();
@@ -922,6 +924,13 @@ function App() {
                   );
                 })}
               </div>
+              {calibStep !== null && (
+                <p className="muted">
+                  {tr(`calibration.step${calibStep + 1}_desc`, {
+                    n: settings!.max_filters,
+                  })}
+                </p>
+              )}
               <Button
                 variant="tonal"
                 icon="my_location"
@@ -1004,7 +1013,7 @@ function App() {
                 {tr("dialog.cancel")}
               </Button>
               <Button variant="filled" onClick={() => void deleteChannelDialog()}>
-                {tr("dialog.save")}
+                {tr("dialog.delete")}
               </Button>
             </>
           }

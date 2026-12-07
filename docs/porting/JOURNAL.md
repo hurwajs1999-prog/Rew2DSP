@@ -76,3 +76,17 @@ bez GitHub remote.
 **Testy:** `cargo clippy -p rew2dsp --target x86_64-pc-windows-msvc --all-targets -- -D warnings`
 **Next:** reálný Windows build a E2E.
 **Blokery:** Windows VM / MSVC linker.
+
+
+## 2026-12-07 — Runtime hardening a Tauri build
+
+**Cíl:** doladit UI stavy a ověřit produkční Tauri build.
+**Hotovo:**
+- Opraveno přepisování „DONE/CALIBRATED“ statusu po refreshi.
+- Po failed/cancelled/finished se vždy uvolní `calibStep` (busy).
+- Worker nastaví `running=false` před terminálním eventem (odstraněna race).
+- Přidány Tauri window permissions (destroy/set-size/set-position/maximize).
+- Doplněny ikony `stop`/`close`, kalibrační popis kroku, skrytí překrývajících se labelů v grafu.
+- Ověřen `tauri build --debug --no-bundle` s embedovaným frontendem.
+**Testy:** Linux clippy, Windows target clippy, workspace testy, npm build, Tauri build.
+**Next:** Windows VM build a E2E.
