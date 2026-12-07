@@ -1,0 +1,142 @@
+# Rew2DSP (Rust + Tauri)
+
+Rew2DSP turns [Room EQ Wizard](https://www.roomeqwizard.com/) parametric EQ
+exports into settings in a DSP editor. This repository is the Rust/Tauri 2
+rewrite of the original Python/PyQt6 application.
+
+> **Project status:** early local development. Windows is the primary target;
+> the original Python project is kept untouched as a reference and fallback.
+
+## Important
+
+- This is a **separate project**. It does not modify the original
+  `/home/jakubcwiertka/opencode/Rew2DSP` project.
+- **No GitHub remote is configured.** The project stays local on this PC.
+- The original Python application is not a runtime dependency. It is only used
+  to generate golden parity fixtures (`tools/gen_golden.py`).
+- The application reads and writes the **same config file** as the Python
+  version: `~/.config/nakamichi_dsp/config.json`. Before the first write it
+  creates `config.json.python-backup`.
+
+## Stack
+
+| Layer | Technology |
+|---|---|
+| Desktop shell | Tauri 2 |
+| Frontend | React 19 + TypeScript + Vite |
+| Backend / domain | Rust (2024 edition) |
+| Windows input | `windows` crate (`SendInput`, `SetCursorPos`, `GetCursorPos`) |
+| Config | `serde` / JSON, compatible with the Python application |
+
+## Implemented so far
+
+- Domain model, REW parser, EQ response curve, mouse grid, keyboard TAB
+  sequence, tag/bulk-import matching, statistics and config migration.
+- Tauri commands for loading/importing files, channels, settings, calibration
+  and writing.
+- React UI shell: Material 3-style app bar, tabs, channel bar, import/analysis
+  view, write view, calibration stepper, dialogs and status footer.
+- Automation planner and worker with a mock backend on non-Windows systems and
+  a Windows `SendInput` backend.
+- Golden parity tests against the Python implementation (parser, curve, grid,
+  keyboard sequence, matching, tags, normalization).
+
+Still to verify/finish: Windows end-to-end automation, real DSP simulator
+tests, exact visual parity, installer/build on Windows, logging, and full
+acceptance matrix. See [`PROGRESS.md`](PROGRESS.md) and
+[`docs/porting/PARITY.md`](docs/porting/PARITY.md).
+
+## Requirements
+
+### Windows (primary)
+
+- Windows 10/11
+- [Rust](https://rustup.rs/) stable (MSVC toolchain)
+- Node.js 20+ and npm
+- Visual Studio Build Tools with the “Desktop development with C++” workload
+- WebView2 runtime (preinstalled on current Windows 10/11)
+
+### Linux (development / analysis only)
+
+Tauri needs WebKitGTK development files. On Fedora:
+
+```bash
+sudo dnf install webkit2gtk4.1-devel javascriptcoregtk4.1-devel \
+  libsoup3-devel librsvg2-devel gtk3-devel
+```
+
+The automation backend on Linux is a mock: it does not move the real mouse or
+type into another window. Real automation is Windows-only, matching the
+original application's primary target.
+
+## Run
+
+```bash
+npm install
+npm run tauri dev
+```
+
+## Build for Windows
+
+```bash
+npm install
+npm run tauri build
+```
+
+The Windows bundles are produced under
+`src-tauri/target/release/bundle/` (MSI/NSIS depending on the installed
+tooling). The plain executable is
+`src-tauri/target/release/rew2dsp.exe`.
+
+> The app requests administrator rights at startup on Windows (via a guarded
+> `ShellExecuteW` relaunch), because Windows UIPI otherwise blocks input into
+> an elevated DSP editor.
+
+## Tests
+
+```bash
+# Fast, platform-independent core tests
+cargo test -p rew2dsp-core
+
+# Frontend type-check and production build
+npm run build
+
+# Rust app compile check (needs the platform Tauri prerequisites)
+cargo check -p rew2dsp
+```
+
+Regenerate the golden fixtures from the original Python project:
+
+```bash
+python3 tools/gen_golden.py /home/jakubcwiertka/opencode/Rew2DSP
+```
+
+## Configuration
+
+The config path is intentionally identical to the Python application:
+
+```text
+~/.config/nakamichi_dsp/config.json
+```
+
+On Windows this is `C:\Users\<user>\.config\nakamichi_dsp\config.json`.
+Profiles, filters, tags, settings and the four calibration points are stored
+there. Window geometry is stored in an additional optional `window` object;
+the Python app ignores it.
+
+## Project layout
+
+```text
+crates/rew2dsp-core/   Pure domain logic (no GUI/OS dependencies) + golden tests
+src/                   React UI
+src-tauri/             Tauri app, commands, state, Windows automation
+tools/gen_golden.py    Generates parity fixtures from the Python baseline
+tools/fixtures/        Sample inputs used by the parity suite
+docs/porting/          Plan, decisions, parity matrix, journal
+PROGRESS.md            Living task dashboard
+AGENTS.md              Session protocol for local AI-assisted development
+```
+
+## License
+
+GPL-3.0-or-later. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).

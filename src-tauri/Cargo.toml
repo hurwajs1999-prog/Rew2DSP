@@ -1,0 +1,38 @@
+[package]
+name = "rew2dsp"
+version = "0.1.0"
+description = "Rew2DSP — REW parametric EQ exports to DSP settings automation"
+authors = ["Jakub Cwiertka"]
+edition = "2024"
+license = "GPL-3.0-or-later"
+
+[lib]
+# The `_lib` suffix is necessary so the library name does not conflict with the
+# binary name on Windows.
+name = "rew2dsp_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+rew2dsp-core = { path = "../crates/rew2dsp-core" }
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2"
+serde = { workspace = true }
+serde_json = { workspace = true }
+dirs = "6"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Shell",
+  "Win32_UI_HiDpi",
+  "Win32_System_Diagnostics_Debug",
+] }
+
+[dev-dependencies]
+tempfile = "3"

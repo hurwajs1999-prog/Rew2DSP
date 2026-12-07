@@ -1,0 +1,78 @@
+# Journal
+
+Append-only chronologie. Nejnovější záznamy jsou dole.
+
+## 2026-12-07 — Plán a audit Python baseline
+
+**Cíl:** připravit migrační plán a systém sledování progresu.
+**Hotovo:** audit `Rew2DSP.py` (2 078 řádků), UI kitu (1 994 řádků), 159 stringů,
+config cesty, kalibračního schématu a automation quirks; sepsán plán a parity
+matice.
+**Testy:** Python import ověřen headless.
+**Next:** rozhodnout GUI a rozsah.
+
+## 2026-12-07 — Rozhodnutí Tauri a bootstrap projektu
+
+**Cíl:** založit samostatný Rust/Tauri projekt bez zásahu do původního repa a
+bez GitHub remote.
+**Hotovo:**
+- Uživatel zvolil Tauri 2 + React/TS, Windows-first, 1:1 + bezpečná vylepšení,
+  původní config.
+- `cargo new` core crate, Tauri 2 scaffold, workspace, licence, ikony, assety.
+- Nainstalován Rust stable 1.100.1, Node 22, Tauri CLI.
+- Lokální Linux build Tauri přes extrahované WebKitGTK devel balíčky.
+**Testy:** `npm run build`, `cargo check -p rew2dsp` (Linux).
+**Next:** core logika a golden fixtures.
+
+## 2026-12-07 — Core parita
+
+**Cíl:** přenést čistou logiku a ověřit ji proti Pythonu.
+**Hotovo:**
+- `model`, `rew`, `curve`, `grid`, `sequence`, `matching`, `stats`, `config`,
+  `plan` v `crates/rew2dsp-core`.
+- Konfigurace kompatibilní s Pythonem, záloha `config.json.python-backup`.
+- `tools/gen_golden.py` + 7 golden testů z Python baseline.
+**Testy:** `cargo test -p rew2dsp-core` → 43 unit + 7 golden PASS.
+**Next:** Tauri state/commands a UI.
+
+## 2026-12-07 — Tauri state, commands a UI shell
+
+**Cíl:** rozjet aplikaci na Linuxu a připravit Windows automation.
+**Hotovo:**
+- `AppState` + Tauri commands pro kanály, soubory, settings, kalibraci, zápis.
+- React UI: app bar, taby, channel bar, import/analysis view, write view,
+  kalibrační stepper, dialogy, status footer, dark/light, EN/CS.
+- `InputBackend` + mock; `WritePlan`; worker s eventy a cancellation; Windows
+  `SendInput` backend (napsaný, netestovaný).
+- `npm run tauri dev` na Linuxu otevřel okno bez pádu.
+**Testy:** `npm run build`, `cargo check -p rew2dsp`, `npm run tauri dev`.
+**Next:** Windows VM build a E2E.
+**Blokery:** Windows toolchain/VM; vizuální kontrola; `windows` crate API.
+
+
+## 2026-12-07 — Hardening a state testy
+
+**Cíl:** uzavřít core a ověřit stavovou vrstvu Tauri.
+**Hotovo:**
+- 8 testů `AppState`: defaults, kanály, REW import, bulk import, kalibrace,
+  settings clampy, window state.
+- `PROGRESS.md`, `PARITY.md`, `DECISIONS.md`, `PLAN.md`, `AGENTS.md`.
+- Vzorky REW, HTML DSP simulátor, Windows/Linux build docs.
+- Opravy clippy (Default derive, let-chains, collapsible ifs).
+**Testy:** `cargo test -p rew2dsp-core` (43+7), `cargo test -p rew2dsp` (8),
+`cargo clippy … -D warnings`, `cargo fmt --check`, `npm run build`.
+**Next:** Windows VM build/E2E.
+**Blokery:** Windows toolchain a vizuální kontrola.
+
+
+## 2026-12-07 — Windows target type-check
+
+**Cíl:** ověřit Windows `windows` crate API bez Windows linkeru.
+**Hotovo:**
+- Nainstalován `x86_64-pc-windows-msvc` target a `llvm-rc`.
+- Opraveny importy `SetCursorPos`/`GetCursorPos`, `ShellExecuteW(None, …)`,
+  nová signatura `SendInput(&[INPUT], size)`.
+- `cargo check` i `cargo clippy -D warnings` pro Windows target prošly.
+**Testy:** `cargo clippy -p rew2dsp --target x86_64-pc-windows-msvc --all-targets -- -D warnings`
+**Next:** reálný Windows build a E2E.
+**Blokery:** Windows VM / MSVC linker.
