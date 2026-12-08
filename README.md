@@ -41,9 +41,12 @@ rewrite of the original Python/PyQt6 application.
 - Golden parity tests against the Python implementation (parser, curve, grid,
   keyboard sequence, matching, tags, normalization).
 
-Still to verify/finish: Windows end-to-end automation, real DSP simulator
-tests, exact visual parity, installer/build on Windows, logging, and full
-acceptance matrix. See [`PROGRESS.md`](PROGRESS.md) and
+Windows keyboard-mode E2E has been verified against the local simulator on a
+Windows 11 VM (10 bands + padding to 31, exact values). Mouse-mode E2E is still
+blocked by the VM's mouse click injection: the injected click does not change
+focus in this VM, although the grid math is golden-tested. Remaining work:
+physical-Windows/SPICE retest of mouse mode, wizard/DPI matrix, installer,
+logging and the full acceptance matrix. See [`PROGRESS.md`](PROGRESS.md) and
 [`docs/porting/PARITY.md`](docs/porting/PARITY.md).
 
 ## Requirements
@@ -68,6 +71,16 @@ sudo dnf install webkit2gtk4.1-devel javascriptcoregtk4.1-devel \
 The automation backend on Linux is a mock: it does not move the real mouse or
 type into another window. Real automation is Windows-only, matching the
 original application's primary target.
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
+|---|---|
+| `Ctrl+1` / `Ctrl+2` | Import & analysis / Write to DSP |
+| `Ctrl+Enter` | Write the active profile |
+| `Ctrl+Shift+Enter` | Wizard for all channels |
+| `Ctrl+Shift+C` | Start mouse calibration (mouse mode) |
+| `Esc` | Stop the running automation |
 
 ## Run
 

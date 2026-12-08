@@ -90,3 +90,21 @@ bez GitHub remote.
 - Ověřen `tauri build --debug --no-bundle` s embedovaným frontendem.
 **Testy:** Linux clippy, Windows target clippy, workspace testy, npm build, Tauri build.
 **Next:** Windows VM build a E2E.
+
+
+## 2026-12-08 — Windows E2E (Windows 11 QEMU VM)
+
+**Cíl:** ověřit reálný Windows build proti běžícímu DSP editoru.
+**Hotovo:**
+- Cross-build Windows exe přes `cargo xwin` + Tauri CLI (MSVC target).
+- Windows 11 VM `boxes-unknown`, UAC elevace, existující Python config.
+- Keyboard write do HTML simulátoru: 10 bandů z REW + padding do 31, hodnoty
+  přesně odpovídají souboru; evidence v `docs/porting/evidence/2026-12-08/`.
+- Kalibrace 4 bodů, failsafe zastavení a UAC ověřeny.
+- Zjištěn a opraven problém: `KEYEVENTF_UNICODE` je v Chromiu/WebView2 ignorován;
+  implementováno `VkKeyScanW` + virtuální klávesy s Unicode fallbackem.
+**Testy:** Windows build, keyboard E2E PASS; mouse write BLOCKED (VM mouse click
+injection nezmění fokus; samostatný click test selhal stejně).
+**Next:** mouse mód ověřit na fyzickém Windows nebo přes SPICE input; pak wizard,
+DPI 100/125/150 %, clean-machine a installer.
+**Blokery:** VM input injection pro myš; beep nebyl slyšet (audio).

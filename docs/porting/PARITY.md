@@ -97,15 +97,15 @@ Poslední aktualizace: 2026-12-07.
 | ID | Funkce | Python reference | Rust cíl | Test | Stav |
 |---|---|---|---|---|---|
 | AUT-01 | Mouse grid | `calculate_mouse_grid` | `core::grid` | golden | ✅ |
-| AUT-02 | Mouse akce | `AutomationWorker.run` | `WritePlan` + worker | plan test | 🧪 |
+| AUT-02 | Mouse akce | `AutomationWorker.run` | `WritePlan` + worker | plan test + VM | 🟨 |
 | AUT-03 | Keyboard sequence | `generate_keyboard_sequence` | `core::sequence` | golden | ✅ |
 | AUT-04 | Wizard pause/prompt | `AutomationWorker` | worker | Windows E2E | 🧪 |
 | AUT-05 | Progress formule | `progress_updated` | `plan` | unit | ✅ |
 | AUT-06 | Beepy | `play_sound_beep` | backend | Windows E2E | 🧪 |
 | AUT-07 | UI lock během běhu | `_run_macro_worker` | React `busy` | UI manual | 🧪 |
-| AUT-08 | Failsafe | `pyautogui.FailSafeException` | worker | Windows E2E | 🧪 |
+| AUT-08 | Failsafe | `pyautogui.FailSafeException` | worker | Windows E2E | ✅ |
 | AUT-09 | Chyby | `_on_macro_failed` | events | manual | 🧪 |
-| AUT-10 | Elevace/UIPI | `_relaunch_as_admin` | platform | Windows E2E | 🧪 |
+| AUT-10 | Elevace/UIPI | `_relaunch_as_admin` | platform | Windows E2E | ✅ |
 | AUT-11 | DPI/multi-monitor | — | Windows backend | Windows E2E | ⬜ |
 | AUT-12 | Timing | — | worker | Windows E2E | ⬜ |
 
@@ -123,8 +123,18 @@ Poslední aktualizace: 2026-12-07.
 
 | ID | Funkce | Python reference | Rust cíl | Test | Stav |
 |---|---|---|---|---|---|
-| PKG-01 | Windows clean run | PyInstaller | Tauri bundle | clean VM | ⬜ |
+| PKG-01 | Windows clean run | PyInstaller | Tauri bundle | clean VM | 🧪 |
 | PKG-02 | Exe/installer/ikona | `Rew2DSP.spec` | Tauri icons/bundle | Windows build | 🟨 |
 | PKG-03 | Logy/diagnostika | — | tracing (todo) | — | ⬜ |
 | PKG-04 | Dokumentace | docs | README/docs | review | 🟨 |
 | PKG-05 | Licence/attribuce | GPLv3 | LICENSE/NOTICE | review | ✅ |
+
+
+## Poznámky k E2E (2026-12-08)
+
+- Keyboard write na Windows 11 VM prošel; důkazy jsou v
+  `docs/porting/evidence/2026-12-08/`.
+- Mouse write je v této VM blokován: injected mouse click nezmění fokus
+  (ověřeno i nezávislým PowerShell click testem). Grid matematika a plán jsou
+  golden/unit testované; je potřeba fyzický Windows nebo SPICE input.
+- `AUT-08` a `AUT-10` jsou označeny ✅ na základě pozorovaného failsafe a UAC.

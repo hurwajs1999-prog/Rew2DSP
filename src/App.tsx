@@ -529,6 +529,28 @@ function App() {
     void updateSettings({ theme: theme === "dark" ? "light" : "dark" });
   }
 
+  useEffect(() => {
+    const handler = (event: KeyboardEvent) => {
+      if (event.ctrlKey && event.key === "Enter") {
+        event.preventDefault();
+        if (event.shiftKey) requestWizard();
+        else void startWrite("active");
+      }
+      if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "c") {
+        event.preventDefault();
+        void startCalibration();
+      }
+      if (event.key === "Escape" && state?.automation_running) {
+        event.preventDefault();
+        void cancelAutomation();
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+    // The handlers close over the current state/settings.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, settings]);
+
   const statsText = useMemo(() => {
     if (!state) return "";
     if (!state.stats.count) return tr("table.stats_empty");

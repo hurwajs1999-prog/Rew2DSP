@@ -64,6 +64,20 @@
     }
     input:focus { border-color: var(--primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 25%, transparent); }
     .hint { color: var(--muted); font-size: 12px; max-width: 980px; }
+    #live {
+      width: 100%;
+      max-width: 980px;
+      max-height: 150px;
+      margin: 14px 0 0;
+      overflow: auto;
+      border-radius: 8px;
+      border: 1px solid var(--outline);
+      background: var(--surface-low);
+      color: var(--muted);
+      padding: 10px;
+      font: 11px Consolas, monospace;
+      white-space: pre-wrap;
+    }
     #output {
       width: 100%;
       max-width: 980px;
@@ -83,7 +97,7 @@
 <body>
   <header>
     <h1>Rew2DSP — DSP simulator</h1>
-    <label>Bands <input id="band-count" type="number" min="1" max="31" value="10" style="width:64px;height:34px" /></label>
+    <label>Bands <input id="band-count" type="number" min="1" max="31" value="31" style="width:64px;height:34px" /></label>
     <label>Tab order
       <select id="tab-order">
         <option value="filters">By filters (F1→Q1→G1)</option>
@@ -108,6 +122,7 @@
       </thead>
       <tbody id="grid"></tbody>
     </table>
+    <pre id="live" aria-live="polite"></pre>
     <textarea id="output" readonly></textarea>
   </main>
 
@@ -116,6 +131,27 @@
     const countInput = document.getElementById("band-count");
     const orderSelect = document.getElementById("tab-order");
     const output = document.getElementById("output");
+    const live = document.getElementById("live");
+
+    function values() {
+      const result = [];
+      for (let band = 1; band <= grid.children.length; band++) {
+        result.push({
+          band,
+          freq: document.getElementById(`freq${band}`)?.value ?? "",
+          q: document.getElementById(`q${band}`)?.value ?? "",
+          gain: document.getElementById(`gain${band}`)?.value ?? "",
+        });
+      }
+      return result;
+    }
+
+    function updateLive() {
+      const filled = values().filter((item) => item.freq || item.q || item.gain);
+      live.textContent = filled.length
+        ? JSON.stringify(filled, null, 2)
+        : "No values written yet.";
+    }
 
     function applyTabOrder() {
       const inputs = [...grid.querySelectorAll("input")];
@@ -163,19 +199,13 @@
       }
       applyTabOrder();
       output.classList.remove("visible");
+      updateLive();
+      // Make the first field easy to focus for keyboard automation tests.
+      requestAnimationFrame(() => document.getElementById("freq1")?.focus());
     }
 
     function exportValues() {
-      const values = [];
-      for (let band = 1; band <= grid.children.length; band++) {
-        values.push({
-          band,
-          freq: document.getElementById(`freq${band}`)?.value ?? "",
-          q: document.getElementById(`q${band}`)?.value ?? "",
-          gain: document.getElementById(`gain${band}`)?.value ?? "",
-        });
-      }
-      output.value = JSON.stringify(values, null, 2);
+      output.value = JSON.stringify(values(), null, 2);
       output.classList.add("visible");
       output.select();
     }
@@ -184,11 +214,13 @@
     document.getElementById("reset").addEventListener("click", () => {
       for (const input of grid.querySelectorAll("input")) input.value = "";
       output.value = "";
+      updateLive();
       output.classList.remove("visible");
     });
     document.getElementById("export").addEventListener("click", exportValues);
     orderSelect.addEventListener("change", applyTabOrder);
     countInput.addEventListener("change", render);
+    grid.addEventListener("input", updateLive);
 
     render();
   </script>

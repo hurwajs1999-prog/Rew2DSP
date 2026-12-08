@@ -4,13 +4,30 @@ use crate::automation::input::MockBackend;
 use crate::automation::{AutomationEvent, emit};
 use crate::state::AppState;
 use rew2dsp_core::{Action, Point, WritePlan};
+use std::io::Write;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager};
 
 const FAILSAFE_MARGIN: i32 = 2;
+
+pub(crate) fn log_line(message: &str) {
+    let dir = crate::platform::config_dir();
+    let _ = std::fs::create_dir_all(&dir);
+    if let Ok(mut file) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join("worker.log"))
+    {
+        let seconds = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|value| value.as_secs())
+            .unwrap_or(0);
+        let _ = writeln!(file, "{seconds} {message}");
+    }
+}
 
 enum Interrupt {
     Cancelled,
@@ -106,6 +123,7 @@ pub fn spawn_calibration(
     running: Arc<AtomicBool>,
 ) -> thread::JoinHandle<()> {
     thread::spawn(move || {
+        log_line("calibration: start");
         let mut backend = make_backend();
         let mut points = Vec::with_capacity(4);
 
@@ -153,6 +171,10 @@ pub fn spawn_calibration(
 
         let state = app.state::<AppState>();
         let save_result = state.set_calibration(points.clone());
+        log_line(&format!(
+            "calibration: save result ok={}",
+            save_result.is_ok()
+        ));
         running.store(false, Ordering::SeqCst);
         if let Err(error) = save_result {
             emit(
@@ -186,11 +208,21 @@ pub fn spawn_write(
     running: Arc<AtomicBool>,
 ) -> thread::JoinHandle<()> {
     thread::spawn(move || {
+        log_line(&format!(
+            "write: start channels={} actions={}",
+            plan.channels.len(),
+            plan.channels
+                .iter()
+                .map(|channel| channel.actions.len())
+                .sum::<usize>()
+        ));
         let mut backend = make_backend();
         let total_channels = plan.channels.len();
 
         for channel in &plan.channels {
+            log_line(&format!("write: channel {}", channel.name));
             for seconds_left in (1..=channel.countdown_sec.min(10)).rev() {
+                log_line(&format!("write: countdown {seconds_left}"));
                 emit(
                     &app,
                     AutomationEvent::Countdown {
@@ -217,6 +249,7 @@ pub fn spawn_write(
             );
 
             for action in &channel.actions {
+                log_line(&format!("write: action {action:?}"));
                 if let Err(interrupt) = check_interrupt(&cancel, backend.as_mut()) {
                     emit_interrupt(&app, interrupt, &running);
                     return;
@@ -281,6 +314,7 @@ pub fn spawn_write(
             }
         }
 
+        log_line("write: finished");
         running.store(false, Ordering::SeqCst);
         emit(
             &app,

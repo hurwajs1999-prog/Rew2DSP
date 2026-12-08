@@ -4,8 +4,8 @@
 |---|---|
 | **Aktualizováno** | 2026-12-07 |
 | **Aktuální fáze** | 2–5 (UI shell + Windows ověření) |
-| **Tasky** | 15 / 51 ✅ · 7 🟨 · 21 🧪 · 8 ⬜ |
-| **Parita** | 27 / 77 ✅ · 39 🧪 · 7 🟨 · 4 ⬜ |
+| **Tasky** | 18 / 51 ✅ · 7 🟨 · 18 🧪 · 8 ⬜ |
+| **Parita** | 29 / 77 ✅ · 37 🧪 · 8 🟨 · 3 ⬜ |
 | **Baseline** | Python `005071d` |
 | **GUI rozhodnutí** | Tauri 2 + React/TS (ADR-001) |
 
@@ -14,17 +14,16 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 
 ## Aktuální focus
 
-- [ ] Ověřit build a běh na Windows 10/11 (MSVC + WebView2).
-- [ ] Windows E2E: myš, klávesnice, wizard, failsafe, DPI, elevated target.
-- [ ] Vizuální kontrola React UI proti Python screenshotům.
+- [ ] Vyřešit/obejít mouse click injection ve VM (fyzický Windows nebo SPICE input).
+- [ ] Ověřit mouse mód na simulátoru; potom wizard a DPI 100/125/150 %.
+- [ ] Vizuální kontrola React UI proti Python screenshotům a installer.
 
 ## Další 3 kroky
 
-1. Připravit Windows VM (`win11-2`), nainstalovat Rust/Node/VS Build Tools,
-   build `npm run tauri build`.
-2. Spustit app na Windows, opravit `windows` crate API chyby (pokud jsou),
-   otestovat config migraci a UAC.
-3. Postavit DSP simulátor a projít mouse/keyboard E2E.
+1. Ověřit mouse klikání na fyzickém Windows nebo přes SPICE (VM `mouse_event`
+   nezmění fokus, i když `SetCursorPos` funguje).
+2. Projít wizard, DPI matrix, clean-machine build a installer.
+3. Doplnit zbývající překlady a vizuální screenshoty.
 
 ## Blokery / rozhodnutí
 
@@ -103,13 +102,13 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 
 - [x] **A5-01** WritePlan builder + unit testy
 - [x] **A5-02** InputBackend + mock backend
-- [ ] **A5-03** Windows backend (type-check na Windows target ✅, E2E chybí)
-- [ ] **A5-04** Worker, eventy, cancellation (implementováno, E2E chybí)
-- [ ] **A5-05** Kalibrační flow (implementováno, E2E chybí)
-- [ ] **A5-06** Mouse write executor (implementováno, E2E chybí)
-- [ ] **A5-07** Keyboard write executor (implementováno, E2E chybí)
-- [ ] **A5-08** Failsafe, beep, UAC (implementováno, E2E chybí)
-- [ ] **A5-09** DSP simulátor + Windows E2E (chybí)
+- [ ] **A5-03** Windows backend (type-check ✅, keyboard E2E ✅, mouse click E2E blocked VM inputem)
+- [x] **A5-04** Worker, eventy, cancellation
+- [x] **A5-05** Kalibrační flow
+- [ ] **A5-06** Mouse write executor (E2E blocked VM inputem)
+- [x] **A5-07** Keyboard write executor
+- [ ] **A5-08** Failsafe, beep, UAC (failsafe/UAC ✅, beep netestován)
+- [ ] **A5-09** DSP simulátor + Windows E2E (keyboard ✅, mouse blocked)
 - [ ] **A5-10** DPI, timing, hardening (chybí)
 
 ### Fáze 6 — Packaging
@@ -131,6 +130,9 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 | 2026-12-07 | `cargo fmt --all -- --check` | ✅ |
 | 2026-12-07 | `cargo clippy -p rew2dsp --target x86_64-pc-windows-msvc` | ✅ (type-check) |
 | 2026-12-07 | `npm run tauri build -- --debug --no-bundle` | ✅ embedded frontend + binary |
+| 2026-12-08 | Windows 11 VM: keyboard write to simulator | ✅ 10 bands + padding, evidence |
+| 2026-12-08 | Windows 11 VM: calibration + failsafe + UAC | ✅ |
+| 2026-12-08 | Windows 11 VM: mouse write | ⛔ blocked by VM click injection |
 | 2026-12-07 | `npm run build` | ✅ TypeScript + Vite |
 | 2026-12-07 | `cargo check -p rew2dsp` (Linux) | ✅ |
 | 2026-12-07 | `npm run tauri dev` (Linux) | ✅ okno spuštěno, bez pádu |

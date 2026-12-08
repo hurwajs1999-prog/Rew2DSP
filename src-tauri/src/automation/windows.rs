@@ -12,7 +12,7 @@ use windows::Win32::UI::HiDpi::{
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_KEYUP,
     KEYEVENTF_UNICODE, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEINPUT, SendInput,
-    VIRTUAL_KEY, VK_BACK, VK_CONTROL, VK_RETURN, VK_TAB,
+    VIRTUAL_KEY, VK_BACK, VK_CONTROL, VK_MENU, VK_RETURN, VK_SHIFT, VK_TAB, VkKeyScanW,
 };
 use windows::Win32::UI::Shell::{IsUserAnAdmin, ShellExecuteW};
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -117,6 +117,44 @@ impl WindowsBackend {
     }
 
     fn write_char(&self, ch: char) -> Result<(), String> {
+        // Prefer the current keyboard layout (VkKeyScanW + shift state). This is
+        // what the Python pyautogui implementation effectively did, and it is
+        // accepted by Chromium/WebView2, which ignores KEYEVENTF_UNICODE in some
+        // text fields. Fall back to Unicode for characters the layout lacks.
+        if ch.is_ascii() {
+            let scan = unsafe { VkKeyScanW(ch as u16) };
+            if scan != -1 {
+                let scan = scan as u16;
+                let vk = VIRTUAL_KEY(scan & 0xff);
+                let state = (scan >> 8) & 0xff;
+                let shift = state & 1 != 0;
+                let ctrl = state & 2 != 0;
+                let alt = state & 4 != 0;
+
+                if shift {
+                    self.send_key(VK_SHIFT, true)?;
+                }
+                if ctrl {
+                    self.send_key(VK_CONTROL, true)?;
+                }
+                if alt {
+                    self.send_key(VK_MENU, true)?;
+                }
+                self.send_key(vk, true)?;
+                self.send_key(vk, false)?;
+                if alt {
+                    self.send_key(VK_MENU, false)?;
+                }
+                if ctrl {
+                    self.send_key(VK_CONTROL, false)?;
+                }
+                if shift {
+                    self.send_key(VK_SHIFT, false)?;
+                }
+                return Ok(());
+            }
+        }
+
         let scan = ch as u32;
         if scan > u16::MAX as u32 {
             return Ok(());

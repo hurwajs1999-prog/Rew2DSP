@@ -24,7 +24,10 @@ pub fn load(path: &Path) -> ConfigResult<Config> {
     }
 
     let content = fs::read_to_string(path)?;
-    let mut config: Config = serde_json::from_str(&content)?;
+    // Windows PowerShell's `Set-Content -Encoding UTF8` prepends a BOM.
+    // Accept it so a hand-edited config does not fall back to defaults.
+    let content = content.strip_prefix('\u{feff}').unwrap_or(&content);
+    let mut config: Config = serde_json::from_str(content)?;
     config.normalize();
     Ok(config)
 }
@@ -148,6 +151,16 @@ mod tests {
         assert!(loaded.calibration_points.is_empty());
         assert_eq!(loaded.calibration_scheme, "first_last_max");
         assert_eq!(loaded.profiles.len(), 1);
+    }
+
+    #[test]
+    fn accepts_utf8_bom() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("config.json");
+        fs::write(&path, "\u{feff}{\"profiles\":[{\"name\":\"A\"}]}").unwrap();
+        let loaded = load(&path).unwrap();
+        assert_eq!(loaded.profiles.len(), 1);
+        assert_eq!(loaded.profiles[0].name, "A");
     }
 
     #[test]

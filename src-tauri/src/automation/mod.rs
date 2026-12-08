@@ -92,5 +92,8 @@ pub fn start_write(app: AppHandle, plan: WritePlan) -> AutomationHandle {
 }
 
 pub fn emit(app: &AppHandle, event: AutomationEvent) {
-    let _ = app.emit("automation-event", event);
+    let debug = format!("{event:?}");
+    if let Err(error) = app.emit("automation-event", event) {
+        crate::automation::worker::log_line(&format!("emit error: {error} event={debug}"));
+    }
 }
