@@ -69,3 +69,12 @@ restored from that backup; BOM-prefixed JSON is now accepted.
 
 Build tested: `x86_64-pc-windows-msvc` release, SHA-256
 `0c6ae50b6bee918c1aab8fda82eb30d0f05c409752c9842e3c71e2d9d21023d9`.
+
+### Mouse follow-up
+
+An absolute-pointer sync (`MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE`) was added
+before every mouse click, and a native WinForms simulator was used instead of
+the browser to rule out page scrolling. The VM still processed injected clicks
+with a long delay and often left focus on the previous field. Keyboard input
+was immediate. This is recorded as a VM/input-device limitation; mouse mode
+still needs validation on physical Windows or through a SPICE client.

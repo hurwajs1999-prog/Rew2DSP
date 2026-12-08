@@ -108,3 +108,15 @@ injection nezmění fokus; samostatný click test selhal stejně).
 **Next:** mouse mód ověřit na fyzickém Windows nebo přes SPICE input; pak wizard,
 DPI 100/125/150 %, clean-machine a installer.
 **Blokery:** VM input injection pro myš; beep nebyl slyšet (audio).
+
+
+## 2026-12-08 — Mouse-input investigation
+
+**Cíl:** rozlišit chybu aplikace od chyby VM při mouse zápisu.
+**Hotovo:**
+- Přidán absolutní pointer sync před každý klik.
+- Postaven nativní WinForms simulátor (bez scrollování) a detailní focus log.
+- Zjištěno: klávesnice funguje okamžitě, injected mouse click mění fokus se
+  zpožděním několika sekund i mimo aplikaci. Pravděpodobně VM/tablet input.
+**Testy:** mouse mode v VM stále BLOCKED; keyboard E2E PASS.
+**Next:** fyzický Windows / SPICE input, pak wizard a DPI.

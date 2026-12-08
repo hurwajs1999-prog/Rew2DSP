@@ -11,8 +11,9 @@ use windows::Win32::UI::HiDpi::{
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_KEYUP,
-    KEYEVENTF_UNICODE, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEINPUT, SendInput,
-    VIRTUAL_KEY, VK_BACK, VK_CONTROL, VK_MENU, VK_RETURN, VK_SHIFT, VK_TAB, VkKeyScanW,
+    KEYEVENTF_UNICODE, MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP,
+    MOUSEEVENTF_MOVE, MOUSEINPUT, SendInput, VIRTUAL_KEY, VK_BACK, VK_CONTROL, VK_MENU, VK_RETURN,
+    VK_SHIFT, VK_TAB, VkKeyScanW,
 };
 use windows::Win32::UI::Shell::{IsUserAnAdmin, ShellExecuteW};
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -186,6 +187,34 @@ impl WindowsBackend {
         send_inputs(&[down, up])
     }
 
+    fn sync_pointer(&self, x: i32, y: i32) -> Result<(), String> {
+        // SendInput relative clicks can use a stale absolute position on a
+        // USB tablet. An explicit absolute move keeps the emulated device state
+        // in sync with SetCursorPos, which also helps in VMs.
+        let (width, height) = unsafe {
+            (
+                GetSystemMetrics(SM_CXSCREEN).max(2),
+                GetSystemMetrics(SM_CYSCREEN).max(2),
+            )
+        };
+        let nx = ((x.clamp(0, width - 1) as i64 * 65_535) / (width as i64 - 1)) as i32;
+        let ny = ((y.clamp(0, height - 1) as i64 * 65_535) / (height as i64 - 1)) as i32;
+        let input = INPUT {
+            r#type: INPUT_MOUSE,
+            Anonymous: INPUT_0 {
+                mi: MOUSEINPUT {
+                    dx: nx,
+                    dy: ny,
+                    mouseData: 0,
+                    dwFlags: MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE,
+                    time: 0,
+                    dwExtraInfo: 0,
+                },
+            },
+        };
+        send_inputs(&[input])
+    }
+
     fn mouse_click(&self, down: bool) -> Result<(), String> {
         let flags = if down {
             MOUSEEVENTF_LEFTDOWN
@@ -222,7 +251,7 @@ impl InputBackend for WindowsBackend {
             }
             thread::sleep(Duration::from_millis(10));
         }
-        Ok(())
+        self.sync_pointer(x, y)
     }
 
     fn click(&mut self) -> Result<(), String> {
