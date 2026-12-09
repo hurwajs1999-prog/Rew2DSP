@@ -94,6 +94,9 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
   `docs/brand/Rew2DSP_logo.vectorcraft`, build recipe
   `docs/brand/build-logo.json`; SVG/PNG v `src/assets`, ikony v
   `src-tauri/icons`.
+- **Scrollbary:** pruh kanálů má stejný 8px scrollbar jako stránka
+  (transparentní track, `--outline-variant` thumb, hover `--outline`); bílý
+  nativní scrollbar způsoboval `scrollbar-width: thin` v `.channel-scroll`.
 
 ## Aktuální focus
 
@@ -249,9 +252,9 @@ Historické řádky z 2026-12-07/08 jsou ponechané pro kontext; aktuální stav
 
 | Artefakt | Cesta | SHA-256 |
 |---|---|---|
-| NSIS installer (per-user) | `target/x86_64-pc-windows-msvc/release/bundle/nsis/Rew2DSP_2.0.0_x64-setup.exe` | `90237bfa64ec021fe2724a0226b2bfbb29bef57a6d44b21fe0e4c8b62b9cd7cf` |
-| Portable ZIP | `target/x86_64-pc-windows-msvc/release/bundle/portable/Rew2DSP_2.0.0_portable.zip` | `ffaa2323f1f3e382cee6d9655de55fb21f691bc2660a157280710146c06d496f` |
-| Plain EXE | `target/x86_64-pc-windows-msvc/release/rew2dsp.exe` | `fc6963567793a4eac26f249442320d17a47807227e22dcf8955c475db55bc921` |
+| NSIS installer (per-user) | `target/x86_64-pc-windows-msvc/release/bundle/nsis/Rew2DSP_2.0.0_x64-setup.exe` | `c5ab1c4a8171d9de5230696dc843ade826b9604bf92d887285eeb92a98dbbbff` |
+| Portable ZIP | `target/x86_64-pc-windows-msvc/release/bundle/portable/Rew2DSP_2.0.0_portable.zip` | `6a544dffc9a09afc45b548e8bb4d5e79a7285425ab82e75c6f3f37388f009bf0` |
+| Plain EXE | `target/x86_64-pc-windows-msvc/release/rew2dsp.exe` | `0e1a43b7d26a1e18952fc9b33c4ad53db1b07abff537bd3dcdb7641bf03f2c61` |
 
 Instalovaná verze: `%LOCALAPPDATA%\Rew2DSP\rew2dsp.exe`, FileVersion 2.0.0.
 Podrobnosti: [`docs/porting/RELEASE-2.0.0.md`](docs/porting/RELEASE-2.0.0.md).

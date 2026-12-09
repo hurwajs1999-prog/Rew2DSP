@@ -312,3 +312,20 @@ i18n 172/172. NSIS instalace: verze 2.0.0, hash `D4265538…ECC17E`.
 i18n 172/172. Instalace: verze 2.0.0, hash `5847AEC9…F0F6C5`.
 **Next:** fyzický Windows smoke test; volitelně CI/signing.
 **Blokery:** žádné.
+
+
+## 2026-12-09 — scrollbar v pruhu kanálů
+
+**Cíl:** sjednotit vodorovný scrollbar kanálů s designem aplikace.
+**Hotovo:**
+- Bílý nativní scrollbar způsoboval `scrollbar-width: thin` na
+  `.channel-scroll`: jakmile je nastavená standardní vlastnost, WebView2
+  ignoruje `::-webkit-scrollbar` a kreslí světlý systémový pruh.
+- Vlastnost odstraněna; `:root` deklaruje `color-scheme` podle tématu a thumb
+  má hover stav. Kanály teď mají stejný 8px průhledný track a
+  `--outline-variant` thumb jako scrollbar stránky.
+- Vizuálně ověřeno na Windows VM před/po:
+  `docs/porting/evidence/2026-12-09/ui/channel-scrollbar-*.png`.
+**Testy:** UI harness 20; build; Rust testy, clippy, fmt; i18n 172/172.
+**Next:** fyzický Windows smoke test; volitelně CI/signing.
+**Blokery:** žádné.

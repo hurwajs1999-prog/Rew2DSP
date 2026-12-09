@@ -22,6 +22,7 @@
 
 :root,
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --primary: #d0bcff;
   --on-primary: #381e72;
   --primary-container: #4f378b;
@@ -56,6 +57,7 @@
 }
 
 :root[data-theme="light"] {
+  color-scheme: light;
   --primary: #6750a4;
   --on-primary: #ffffff;
   --primary-container: #eaddff;
@@ -137,7 +139,11 @@ select:disabled {
   background: var(--outline-variant);
   border-radius: 999px;
 }
-::-webkit-scrollbar-track {
+::-webkit-scrollbar-thumb:hover {
+  background: var(--outline);
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
   background: transparent;
 }
 
@@ -346,7 +352,6 @@ input[readonly] {
   overflow-x: auto;
   overflow-y: hidden;
   padding: 4px 0;
-  scrollbar-width: thin;
 }
 .channel-chip {
   flex: 0 0 auto;
