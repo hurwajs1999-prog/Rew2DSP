@@ -4,8 +4,8 @@
 |---|---|
 | **Aktualizováno** | 2026-12-09 |
 | **Aktuální fáze** | 6 — Release 2.0.0 (Windows E2E + installer ✅) |
-| **Tasky** | 49 / 52 ✅ · 3 🟨 · 0 🧪 · 0 ⬜ |
-| **Parita** | 78 / 81 ✅ · 0 🧪 · 3 🟨 · 0 ⬜ |
+| **Tasky** | 50 / 52 ✅ · 2 🟨 · 0 🧪 · 0 ⬜ |
+| **Parita** | 79 / 81 ✅ · 0 🧪 · 2 🟨 · 0 ⬜ |
 | **Baseline** | Python `005071d` |
 | **GUI rozhodnutí** | Tauri 2 + React/TS (ADR-001) |
 | **Windows build** | `x86_64-pc-windows-msvc` release; NSIS 2.0.0 + portable; real NDS test 2026-12-09 |
@@ -83,6 +83,9 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
   dialogy kanálů, pořadí/limit, overflow, wizard, kalibraci, Stop, import,
   drag & drop, přepnutí jazyka, chybové stavy a Chart tooltip. Spuštění:
   `npm run test:ui`.
+- **Uživatelský manuál:** `docs/manual/cs.md` a `docs/manual/en.md`; pokrývá
+  instalaci, kanály/pořadí, import, parametry, kalibrace, wizard, automatické
+  přepínání, logy, config, zkratky, řešení problémů a odinstalaci.
 
 ## Aktuální focus
 
@@ -90,14 +93,15 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 - [x] Clean-machine build, installer a vizuální kontrola UI.
 - [x] Dokončit wizard (simulátor) a DPI 100/125/150 %.
 - [x] UI harness (Vitest + Testing Library, 20 testů).
-- [ ] Volitelně fyzický Windows smoke test, R6-05 manuál a CI.
+- [x] Uživatelský manuál CS/EN.
+- [ ] Volitelně fyzický Windows smoke test, CI a signing.
 - [x] Pořadí kanálů, limit a automatické přepínání (A5-11).
 
 ## Další 3 kroky
 
 1. Fyzický Windows smoke test (installer + jeden zápis do simulátoru/NDS).
-2. Doplnit uživatelský manuál EN/CS (R6-05).
-3. Volitelně Windows CI a code signing.
+2. Volitelně Windows CI a code signing.
+3. Ověřit beep na fyzickém Windows.
 
 ## Blokery / rozhodnutí
 
@@ -194,7 +198,7 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 - [x] **R6-02** Logging a diagnostika (worker.log ✅, rotující user log ✅)
 - [x] **R6-03** Portable ZIP + installer (NSIS + portable testováno ✅)
 - [x] **R6-04** Clean-machine + migrace (clean config + instalace ✅)
-- [ ] **R6-05** Dokumentace EN/CS (základ ✅, uživatelský manuál/doplnit)
+- [x] **R6-05** Dokumentace EN/CS (manuál CS/EN ✅)
 - [x] **R6-06** Release 2.0.0 (NSIS + portable + hashe ✅)
 
 ## Poslední verifikace
@@ -213,6 +217,7 @@ Historické řádky z 2026-12-07/08 jsou ponechané pro kontext; aktuální stav
 | 2026-12-09 | `cargo fmt --all -- --check` | ✅ |
 | 2026-12-09 | `npm run build` + `npm run check:i18n` | ✅ 172 EN/CS, 124 used |
 | 2026-12-09 | `npm run test:ui` | ✅ 18 App + 2 Chart testů |
+| 2026-12-09 | Manuál CS/EN `docs/manual/` | ✅ recenze obsahu |
 | 2026-12-09 | Windows VM: wizard 3 kanály (FL/FR/Sub) | ✅ HOTOVO 100 %, přesné FL/FR hodnoty |
 | 2026-12-09 | Windows VM: DPI 100/125/150 % | ✅ aktivní zápis/wizard přesně |
 | 2026-12-09 | Windows VM: NSIS installer + portable ZIP | ✅ instalace, spuštění, clean config |
@@ -248,13 +253,12 @@ Podrobnosti: [`docs/porting/RELEASE-2.0.0.md`](docs/porting/RELEASE-2.0.0.md).
 |---|---|---|---|
 | 1 | **P0-02 Windows CI** | 🟨 volitelné | Lokální build/testy fungují; projekt záměrně nemá GitHub remote, takže CI by musel být lokální skript nebo jiný runner. |
 | 2 | **A5-08 beep** | 🟨 | Failsafe a UAC ověřeny; zvukový beep nebyl ve VM akusticky ověřen. |
-| 3 | **R6-05 dokumentace EN/CS** | 🟨 | README, release notes a porting docs existují; chybí plný uživatelský manuál v EN i CS. |
-| 4 | **Code signing** | ⬜ volitelné | Installer je unsigned; pro distribuci mimo tento PC doplnit certifikát a `sign_command`. |
-| 5 | **WebView2 offline installer** | ⬜ volitelné | NSIS aktuálně používá download bootstrapper; pro PC bez internetu zvážit offline installer. |
-| 6 | **Fyzický Windows** | ⬜ volitelné | Vše ověřeno ve Windows 11 VM; závěrečný smoke test na fyzickém PC je doporučený, ne blokující. |
-| 7 | **Parita 3 🟨** | 🟨 | Beep (CAL-02/AUT-06) a dokumentace (PKG-04); viz `PARITY.md`. |
+| 3 | **Code signing** | ⬜ volitelné | Installer je unsigned; pro distribuci mimo tento PC doplnit certifikát a `sign_command`. |
+| 4 | **WebView2 offline installer** | ⬜ volitelné | NSIS aktuálně používá download bootstrapper; pro PC bez internetu zvážit offline installer. |
+| 5 | **Fyzický Windows** | ⬜ volitelné | Vše ověřeno ve Windows 11 VM; závěrečný smoke test na fyzickém PC je doporučený, ne blokující. |
+| 6 | **Parita 2 🟨** | 🟨 | Beep (CAL-02/AUT-06); viz `PARITY.md`. |
 
-**Doporučené pořadí:** 1) fyzický Windows smoke test, 2) R6-05 manuál, 3) CI a code signing.
+**Doporučené pořadí:** 1) fyzický Windows smoke test, 2) volitelně CI a code signing.
 
 ## Poznámky k prostředí
 

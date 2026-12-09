@@ -24,7 +24,7 @@ startup for input into elevated DSP editors.
 - DPI 100 / 125 / 150 %: active write and wizard PASS.
 - NSIS install, portable ZIP, clean-config start (6 default profiles).
 - Python-vs-Rust visual comparison at 1180×860 and 150 % DPI.
-- `cargo test --workspace`: 9 app + 44 core + 7 golden tests.
+- `cargo test --workspace`: 11 app + 48 core + 7 golden tests.
 - `npm run build` and `npm run check:i18n`: 172 EN/CS keys, 124 used.
 - `npm run test:ui`: 18 App + 2 Chart tests (Vitest + Testing Library).
 
@@ -35,6 +35,11 @@ startup for input into elevated DSP editors.
 - The real NDS4831A was restored after testing; the VM config was restored
   byte-identical to the Python backup (`3B507FC7…986E2B`, max_filters 31).
 
+## Manual
+
+- [Český manuál](../manual/cs.md)
+- [English manual](../manual/en.md)
+
 ## Known limitations
 
 - `mobile`/Linux automation is a mock; real input is Windows-only.
@@ -43,5 +48,3 @@ startup for input into elevated DSP editors.
   DPI change or after moving/resizing the DSP window.
 - Beep output was not acoustically verified in the VM.
 - Windows CI is not configured; quality gates are run locally.
-- Beep output was not acoustically verified.
-- The full EN/CS user manual (R6-05) is still being written.

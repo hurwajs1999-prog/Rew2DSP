@@ -230,3 +230,18 @@ a přeznačit ověřené paritní body.
 clippy/fmt ✅; i18n 172/172.
 **Next:** fyzický Windows smoke test, R6-05 manuál, volitelně CI/signing.
 **Blokery:** žádné.
+
+
+## 2026-12-09 — user manual CS/EN
+
+**Cíl:** doplnit R6-05 a uzavřít dokumentaci.
+**Hotovo:**
+- `docs/manual/cs.md` a `docs/manual/en.md`: instalace, UI, kanály a pořadí,
+  import, parametry DSP, kalibrace mřížky i přepínačů, aktivní zápis, wizard,
+  automatické přepínání, logy, config/backup, zkratky, troubleshooting,
+  omezení a odinstalace.
+- README a release notes odkazují manuál; PROGRESS a PARITY aktualizované.
+- R6-05 ✅, PKG-04 ✅; tasky 50/52, parita 79/81.
+**Testy:** dokumentace (review), `npm run test:ui` 20 ✅, build ✅.
+**Next:** fyzický Windows smoke test, volitelně CI/signing; beep.
+**Blokery:** žádné.

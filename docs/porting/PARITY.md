@@ -130,7 +130,7 @@ Poslední aktualizace: 2026-12-07.
 | PKG-01 | Windows clean run | PyInstaller | Tauri bundle | installed + clean config | ✅ |
 | PKG-02 | Exe/installer/ikona | `Rew2DSP.spec` | Tauri icons/bundle | NSIS installer 2.0.0 | ✅ |
 | PKG-03 | Logy/diagnostika | — | `logging.rs` + footer link | unit test | ✅ |
-| PKG-04 | Dokumentace | docs | README/docs | review | 🟨 |
+| PKG-04 | Dokumentace | docs | README/docs + `docs/manual` | review | ✅ |
 | PKG-05 | Licence/attribuce | GPLv3 | LICENSE/NOTICE | review | ✅ |
 
 
@@ -164,3 +164,8 @@ Poslední aktualizace: 2026-12-07.
   import, drag & drop, jazyk, chybové stavy a Chart tooltip. Tím jsou ruční
   „UI manual“ body uzavřené; zůstávají jen beep (CAL-02/AUT-06) a dokumentace
   (PKG-04).
+
+- **2026-12-09 — manuál:** `docs/manual/cs.md` a `docs/manual/en.md` pokrývají
+  instalaci, kanály/pořadí, import, parametry, kalibrace, wizard, automatické
+  přepínání, logy, config, zkratky, troubleshooting a odinstalaci. PKG-04 je
+  uzavřené; zbývají už jen beep body (CAL-02/AUT-06).

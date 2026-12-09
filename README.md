@@ -54,6 +54,15 @@ test harness and documentation polish). See
 [`PROGRESS.md`](PROGRESS.md), [`docs/porting/PARITY.md`](docs/porting/PARITY.md)
 and [`docs/porting/WINDOWS-E2E.md`](docs/porting/WINDOWS-E2E.md).
 
+## User manual
+
+- [Český manuál](docs/manual/cs.md)
+- [English manual](docs/manual/en.md)
+
+The manual covers installation, channels and write order, import/analysis,
+DSP parameters, grid and channel-switch calibration, wizard/automatic
+switching, logs, config compatibility, shortcuts and troubleshooting.
+
 ## Requirements
 
 ### Windows (primary)
@@ -171,6 +180,7 @@ src/                   React UI
 src-tauri/             Tauri app, commands, state, Windows automation
 tools/gen_golden.py    Generates parity fixtures from the Python baseline
 tools/fixtures/        Sample inputs used by the parity suite
+docs/manual/           Czech and English user manuals
 docs/porting/          Plan, decisions, parity matrix, journal
 PROGRESS.md            Living task dashboard
 AGENTS.md              Session protocol for local AI-assisted development
