@@ -295,3 +295,20 @@ zkontrolováno v 32 px i 1024 px.
 i18n 172/172. NSIS instalace: verze 2.0.0, hash `D4265538…ECC17E`.
 **Next:** fyzický Windows smoke test; volitelně CI/signing.
 **Blokery:** žádné.
+
+
+## 2026-12-09 — Windows ikony: exe, installer, zástupci
+
+**Cíl:** dostat nové logo i na spouštěč aplikace a na instalačku.
+**Hotovo:**
+- Exe i setup měly zaseknutou původní bar-chart ikonu: `tauri-build` needukoval
+  ikonu jako rerun vstup, takže linker dostával starý Windows resource.
+  `src-tauri/build.rs` teď sleduje `icons/icon.ico` a `icons/icon.png`.
+- `bundle.windows.nsis.installerIcon = icons/icon.ico`; setup exe, zástupce na
+  ploše i v Start menu teď nesou nové logo (zástupci dědí ikonu z exe).
+- Ověřeno na VM: extrakce ikony z exe i setupu, Explorer se zástupcem a
+  instalačkou (evidence `logo/launcher-installer.png`).
+**Testy:** 13 app + 48 core + 7 golden; UI harness 20; build; clippy; fmt;
+i18n 172/172. Instalace: verze 2.0.0, hash `5847AEC9…F0F6C5`.
+**Next:** fyzický Windows smoke test; volitelně CI/signing.
+**Blokery:** žádné.

@@ -12,6 +12,11 @@ license = "GPL-3.0-or-later"
 name = "rew2dsp_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+[features]
+# Production builds: makes tauri-build embed the Windows icon, version resource
+# and manifest. Without it `tauri` reports dev mode and the resource is skipped.
+custom-protocol = ["tauri/custom-protocol"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

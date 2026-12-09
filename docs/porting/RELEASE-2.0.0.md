@@ -7,9 +7,9 @@ Python application; no GitHub remote, local project only.
 
 | Artifact | Path | SHA-256 |
 |---|---|---|
-| NSIS installer (per-user) | `target/x86_64-pc-windows-msvc/release/bundle/nsis/Rew2DSP_2.0.0_x64-setup.exe` | `eee4e190c26b12fa9bd9775962a608e49c27078b51f29ac9ee607de5fb273296` |
-| Portable ZIP | `target/x86_64-pc-windows-msvc/release/bundle/portable/Rew2DSP_2.0.0_portable.zip` | `b08bb3e7d783933e8a75b651149aa26f47642409886c069cf1be23f7e20b028f` |
-| Plain executable | `target/x86_64-pc-windows-msvc/release/rew2dsp.exe` | `d6e2bed3a6f023aab8d0645d4798f84a605f5e78315b6ad881a73877c18daad4` |
+| NSIS installer (per-user) | `target/x86_64-pc-windows-msvc/release/bundle/nsis/Rew2DSP_2.0.0_x64-setup.exe` | `90237bfa64ec021fe2724a0226b2bfbb29bef57a6d44b21fe0e4c8b62b9cd7cf` |
+| Portable ZIP | `target/x86_64-pc-windows-msvc/release/bundle/portable/Rew2DSP_2.0.0_portable.zip` | `ffaa2323f1f3e382cee6d9655de55fb21f691bc2660a157280710146c06d496f` |
+| Plain executable | `target/x86_64-pc-windows-msvc/release/rew2dsp.exe` | `fc6963567793a4eac26f249442320d17a47807227e22dcf8955c475db55bc921` |
 
 The NSIS installer installs to `%LOCALAPPDATA%\Rew2DSP` and does not require
 administrator rights for installation. The app still requests elevation at
