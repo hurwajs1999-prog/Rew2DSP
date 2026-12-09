@@ -39,7 +39,7 @@ plán zápisu testovatelný bez OS.
 ## ADR-003 — Config kompatibilita
 
 **Datum:** 2026-12-07
-**Stav:** přijato
+**Stav:** nahrazeno ADR-008 (cesta), JSON schéma zůstává
 
 **Rozhodnutí:** Zachovat cestu i JSON schéma Python verze:
 `~/.config/nakamichi_dsp/config.json`. Před prvním zápisem vytvořit
@@ -90,3 +90,21 @@ projekt se needituje. Licence GPL-3.0-or-later. Build na Windows přes
 
 **Rozhodnutí:** Roboto a Material Symbols jsou Apache-2.0; logo je z původního
 GPL projektu. Attribuce v `NOTICE`.
+
+
+## ADR-008 — Config cesta `rew2dsp`
+
+**Datum:** 2026-12-09
+**Stav:** přijato
+
+**Kontext:** Původní cesta `~/.config/nakamichi_dsp` je matoucí a uživatel
+chtěl výstižnější název bez „nakamichi“.
+
+**Rozhodnutí:** Používat `~/.config/rew2dsp/config.json`. Při startu, pokud
+nová cesta neexistuje a existuje legacy config původní Python aplikace,
+jednorázově zkopírovat `config.json`, `config.json.python-backup`, `worker.log`
+a logy. Legacy složku nemazat ani needitovat.
+
+**Důsledky:** JSON schéma zůstává kompatibilní, ale Python a Rust aplikace mají
+po migraci oddělené configy. Manuál a README popisují migraci i ruční obnovu
+z `config.json.python-backup`.

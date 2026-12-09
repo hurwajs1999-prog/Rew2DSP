@@ -17,8 +17,10 @@ sequence, including automatic channel switching in mouse mode.
    - **keyboard** mode sends values plus TAB/ENTER.
 4. For bulk writes it can switch DSP channels automatically.
 
-The app **does not modify** the original Python project. It uses the same
-config path and creates a backup before the first write.
+The app **does not modify** the original Python project. It uses its own config
+at `~/.config/rew2dsp/config.json`; an existing config from the original Python
+application is copied once on first start. A backup is created before the first
+write.
 
 ## 2. Requirements and installation
 
@@ -230,13 +232,13 @@ band and values are shown in the status area/table.
 The app writes a local log:
 
 ```text
-~/.config/nakamichi_dsp/logs/rew2dsp.log
+~/.config/rew2dsp/logs/rew2dsp.log
 ```
 
 On Windows:
 
 ```text
-C:\Users\<user>\.config\nakamichi_dsp\logs\rew2dsp.log
+C:\Users\<user>\.config\rew2dsp\logs\rew2dsp.log
 ```
 
 - At 5 MB the current log is renamed to `rew2dsp.log.1`.
@@ -248,17 +250,22 @@ The log stays on your PC only.
 
 ## 11. Config, backup and compatibility
 
-The config path is identical to the Python application:
+Rew2DSP uses its own config:
 
 ```text
-~/.config/nakamichi_dsp/config.json
+~/.config/rew2dsp/config.json
 ```
 
 On Windows:
 
 ```text
-C:\Users\<user>\.config\nakamichi_dsp\config.json
+C:\Users\<user>\.config\rew2dsp\config.json
 ```
+
+On first start an existing config from the original Python application is
+copied into the new folder. The legacy folder is left untouched, so the Python
+and Rust applications keep separate configs after migration. The JSON schema
+stays compatible.
 
 - `config.json.python-backup` is created before the first write.
 - The config contains profiles, filters, tags, settings, calibration points and
@@ -306,8 +313,9 @@ C:\Users\<user>\.config\nakamichi_dsp\config.json
 - **NSIS**: Settings → Apps → Rew2DSP → Uninstall, or run
   `%LOCALAPPDATA%\Rew2DSP\uninstall.exe`.
 - **Portable**: delete the extracted folder.
-- Config and logs stay in `~/.config/nakamichi_dsp` and are not removed by the
-  uninstaller. You can restore the backup from `config.json.python-backup`.
+- Config and logs stay in `~/.config/rew2dsp` and are not removed by the
+  uninstaller; the legacy config used by the original Python application stays
+  in its old folder. You can restore the backup from `config.json.python-backup`.
 
 ## 16. Further information
 

@@ -53,7 +53,7 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
   a Windows update notifikace; finální test později prošel se 3 kanály
   (FL/FR/Sub) a statusem HOTOVO 100 %. Žádný zápis do NDS při wizard testu.
 - **Logging:** přidán rotující uživatelský log
-  `~/.config/nakamichi_dsp/logs/rew2dsp.log` (5 MB, záloha `.1`), panic hook,
+  `~/.config/rew2dsp/logs/rew2dsp.log` (5 MB, záloha `.1`), panic hook,
   logování startu/configu/zápisu/kalibrace a odkaz „Otevřít log“ v patičce.
 - **i18n audit:** 159 stringů z Pythonu zmapováno na 151 klíčů; 132 přímých
   shod, 27 dokumentovaných náhrad. Automatická kontrola `npm run check:i18n`.
@@ -86,6 +86,9 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 - **Uživatelský manuál:** `docs/manual/cs.md` a `docs/manual/en.md`; pokrývá
   instalaci, kanály/pořadí, import, parametry, kalibrace, wizard, automatické
   přepínání, logy, config, zkratky, řešení problémů a odinstalaci.
+- **Config cesta:** nová `~/.config/rew2dsp/config.json`; existující config
+  z původní Python složky se při startu jednorázově zkopíruje, legacy složka
+  zůstává beze změny (migrace + testy).
 
 ## Aktuální focus
 
@@ -224,6 +227,7 @@ Historické řádky z 2026-12-07/08 jsou ponechané pro kontext; aktuální stav
 | 2026-12-09 | Windows VM: vizuální parita vs Python | ✅ screenshoty, bez chybějících kontrol |
 | 2026-12-09 | Windows VM: auto channel switch 2 kanály | ✅ CH1→CH2, finální FR, DONE 100 % |
 | 2026-12-09 | Finální NSIS installer + portable ZIP | ✅ 2.0.0, hashe v RELEASE-2.0.0.md |
+| 2026-12-09 | Windows VM: migrace configu | ✅ nová cesta `rew2dsp`, legacy beze změny |
 | 2026-12-08 | `cargo xwin build` / `tauri build --runner cargo-xwin --target …` | ✅ Windows exe |
 | 2026-12-08 | Windows 11 VM: start + config + UAC | ✅ |
 | 2026-12-08 | Windows 11 VM: calibration 4 points | ✅ |
@@ -240,9 +244,9 @@ Historické řádky z 2026-12-07/08 jsou ponechané pro kontext; aktuální stav
 
 | Artefakt | Cesta | SHA-256 |
 |---|---|---|
-| NSIS installer (per-user) | `target/x86_64-pc-windows-msvc/release/bundle/nsis/Rew2DSP_2.0.0_x64-setup.exe` | `fabd2d6eb410633150c32678810b88addf2a98396571d89e9fc43111a12491ae` |
-| Portable ZIP | `target/x86_64-pc-windows-msvc/release/bundle/portable/Rew2DSP_2.0.0_portable.zip` | `8b920d3d6e3813658c46506ea8705f3c4e8c2a097e96bd746acf48245630b25e` |
-| Plain EXE | `target/x86_64-pc-windows-msvc/release/rew2dsp.exe` | `92cc621d3519482907e0caa63616819f25fa8ecb097168b1b486a915c4749eda` |
+| NSIS installer (per-user) | `target/x86_64-pc-windows-msvc/release/bundle/nsis/Rew2DSP_2.0.0_x64-setup.exe` | `6d63ba2f31cad12435b194bee2ee3318b7dc1134c391e437f727ae3832b5fdf5` |
+| Portable ZIP | `target/x86_64-pc-windows-msvc/release/bundle/portable/Rew2DSP_2.0.0_portable.zip` | `e1e44fd958cbbbbef095b861c722259481becdcaa42e2518c2c6b0fa612c3bef` |
+| Plain EXE | `target/x86_64-pc-windows-msvc/release/rew2dsp.exe` | `391bd0ba9559176174eddd42ef15eba8957a863bf745ebd974f3a5f1175e46e6` |
 
 Instalovaná verze: `%LOCALAPPDATA%\Rew2DSP\rew2dsp.exe`, FileVersion 2.0.0.
 Podrobnosti: [`docs/porting/RELEASE-2.0.0.md`](docs/porting/RELEASE-2.0.0.md).
@@ -274,8 +278,9 @@ Podrobnosti: [`docs/porting/RELEASE-2.0.0.md`](docs/porting/RELEASE-2.0.0.md).
 - Pro Linux build Tauri jsou potřeba WebKitGTK devel soubory; v tomto prostředí
   byly bez roota extrahované do `/tmp/opencode/tauri-prefix` a `PKG_CONFIG_PATH`
   ukazuje na něj.
-- Aplikace při startu **nemění** existující Python config; pouze vytvoří
-  `config.json.python-backup`. Původní config byl po E2E obnoven.
+- Aplikace používá nový config `~/.config/rew2dsp/config.json`; při startu
+  jednorázově migruje legacy config z původní Python složky. Legacy složku
+  nemění a před prvním zápisem vytváří `config.json.python-backup`.
 - Reálný NDS4831A byl testem přepsán a následně **obnoven** na původní hodnoty; config je obnoven z `python-backup` (hash identical).
 
 ## Odkazy

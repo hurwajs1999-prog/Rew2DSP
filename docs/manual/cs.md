@@ -16,8 +16,10 @@ kanály, včetně automatického přepínání kanálů v režimu myši.
    - **klávesnicí** – posílá hodnoty a TAB/ENTER.
 4. U hromadného zápisu může automaticky přepínat kanály v DSP.
 
-Aplikace **needituje** původní Python projekt. Používá stejnou cestu
-konfigurace a před prvním zápisem vytvoří záložní soubor.
+Aplikace **needituje** původní Python projekt. Používá vlastní config
+`~/.config/rew2dsp/config.json`; existující config z původní Python aplikace
+při prvním startu jednorázově zkopíruje. Před prvním zápisem vytvoří záložní
+soubor.
 
 ## 2. Požadavky a instalace
 
@@ -229,13 +231,13 @@ aktuální kanál, pásmo a hodnoty.
 Aplikace zapisuje lokální log:
 
 ```text
-~/.config/nakamichi_dsp/logs/rew2dsp.log
+~/.config/rew2dsp/logs/rew2dsp.log
 ```
 
 Na Windows:
 
 ```text
-C:\Users\<uživatel>\.config\nakamichi_dsp\logs\rew2dsp.log
+C:\Users\<uživatel>\.config\rew2dsp\logs\rew2dsp.log
 ```
 
 - Log se při 5 MB přesune na `rew2dsp.log.1`.
@@ -247,17 +249,21 @@ Log zůstává pouze na tvém PC.
 
 ## 11. Config, záloha a kompatibilita
 
-Cesta konfigurace je stejná jako u Python aplikace:
+Rew2DSP používá vlastní config:
 
 ```text
-~/.config/nakamichi_dsp/config.json
+~/.config/rew2dsp/config.json
 ```
 
 Na Windows:
 
 ```text
-C:\Users\<uživatel>\.config\nakamichi_dsp\config.json
+C:\Users\<uživatel>\.config\rew2dsp\config.json
 ```
+
+Při prvním startu se existující config z původní Python aplikace automaticky
+zkopíruje do nové složky. Původní složka zůstává beze změny, takže Python a Rust
+aplikace mají po migraci oddělené configy. JSON schéma zůstává kompatibilní.
 
 - Před prvním zápisem vznikne `config.json.python-backup`.
 - Config obsahuje profily, filtry, tagy, nastavení, kalibrační body a geometrii
@@ -306,8 +312,8 @@ C:\Users\<uživatel>\.config\nakamichi_dsp\config.json
 - **NSIS**: Nastavení → Aplikace → Rew2DSP → Odinstalovat, nebo
   `%LOCALAPPDATA%\Rew2DSP\uninstall.exe`.
 - **Portable**: stačí smazat rozbalenou složku.
-- Config a logy zůstávají v `~/.config/nakamichi_dsp` a při odinstalaci se
-  nemažou. Zálohu lze obnovit z `config.json.python-backup`.
+- Config a logy zůstávají v `~/.config/rew2dsp` a při odinstalaci se
+  nemažou; legacy config původní Python aplikace zůstává ve své staré složce. Zálohu lze obnovit z `config.json.python-backup`.
 
 ## 16. Kde najít další informace
 

@@ -7,9 +7,9 @@ Python application; no GitHub remote, local project only.
 
 | Artifact | Path | SHA-256 |
 |---|---|---|
-| NSIS installer (per-user) | `target/x86_64-pc-windows-msvc/release/bundle/nsis/Rew2DSP_2.0.0_x64-setup.exe` | `fabd2d6eb410633150c32678810b88addf2a98396571d89e9fc43111a12491ae` |
-| Portable ZIP | `target/x86_64-pc-windows-msvc/release/bundle/portable/Rew2DSP_2.0.0_portable.zip` | `8b920d3d6e3813658c46506ea8705f3c4e8c2a097e96bd746acf48245630b25e` |
-| Plain executable | `target/x86_64-pc-windows-msvc/release/rew2dsp.exe` | `92cc621d3519482907e0caa63616819f25fa8ecb097168b1b486a915c4749eda` |
+| NSIS installer (per-user) | `target/x86_64-pc-windows-msvc/release/bundle/nsis/Rew2DSP_2.0.0_x64-setup.exe` | `6d63ba2f31cad12435b194bee2ee3318b7dc1134c391e437f727ae3832b5fdf5` |
+| Portable ZIP | `target/x86_64-pc-windows-msvc/release/bundle/portable/Rew2DSP_2.0.0_portable.zip` | `e1e44fd958cbbbbef095b861c722259481becdcaa42e2518c2c6b0fa612c3bef` |
+| Plain executable | `target/x86_64-pc-windows-msvc/release/rew2dsp.exe` | `391bd0ba9559176174eddd42ef15eba8957a863bf745ebd974f3a5f1175e46e6` |
 
 The NSIS installer installs to `%LOCALAPPDATA%\Rew2DSP` and does not require
 administrator rights for installation. The app still requests elevation at
@@ -23,6 +23,7 @@ startup for input into elevated DSP editors.
 - Channel order/limit and automatic channel switching (FL → FR, 2 channels).
 - DPI 100 / 125 / 150 %: active write and wizard PASS.
 - NSIS install, portable ZIP, clean-config start (6 default profiles).
+- Config migration from the original Python folder to `~/.config/rew2dsp` (legacy folder untouched).
 - Python-vs-Rust visual comparison at 1180×860 and 150 % DPI.
 - `cargo test --workspace`: 11 app + 48 core + 7 golden tests.
 - `npm run build` and `npm run check:i18n`: 172 EN/CS keys, 124 used.
@@ -30,7 +31,7 @@ startup for input into elevated DSP editors.
 
 ## Config and DSP safety
 
-- Config path: `~/.config/nakamichi_dsp/config.json` (same as Python).
+- Config path: `~/.config/rew2dsp/config.json`; an existing config from the original Python folder is copied once on first start (legacy folder left untouched).
 - `config.json.python-backup` is created before the first write.
 - The real NDS4831A was restored after testing; the VM config was restored
   byte-identical to the Python backup (`3B507FC7…986E2B`, max_filters 31).

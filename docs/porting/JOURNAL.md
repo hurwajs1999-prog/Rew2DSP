@@ -245,3 +245,19 @@ clippy/fmt ✅; i18n 172/172.
 **Testy:** dokumentace (review), `npm run test:ui` 20 ✅, build ✅.
 **Next:** fyzický Windows smoke test, volitelně CI/signing; beep.
 **Blokery:** žádné.
+
+
+## 2026-12-09 — config rename to rew2dsp
+
+**Cíl:** přejmenovat config složku na výstižnější název bez „nakamichi“.
+**Hotovo:**
+- Nová cesta `~/.config/rew2dsp/config.json`.
+- Jednorázová migrace z legacy složky původní Python aplikace: config, python
+  backup, worker.log a logy; legacy složka zůstává beze změny.
+- Testy migrace (kopie, žádné přepsání existujícího configu).
+- VM test: nová složka vznikla, hash stejný jako legacy, UI načetlo původní
+  profily. Důkazy: `docs/porting/evidence/2026-12-09/config-rename/`.
+- README, manuály, release notes, AGENTS a ADR-008 aktualizované.
+**Testy:** 13 app + 48 core + 7 golden; UI harness 20; build; i18n.
+**Next:** fyzický Windows smoke test; volitelně CI/signing.
+**Blokery:** žádné.

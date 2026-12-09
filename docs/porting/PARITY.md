@@ -169,3 +169,7 @@ Poslední aktualizace: 2026-12-07.
   instalaci, kanály/pořadí, import, parametry, kalibrace, wizard, automatické
   přepínání, logy, config, zkratky, troubleshooting a odinstalaci. PKG-04 je
   uzavřené; zbývají už jen beep body (CAL-02/AUT-06).
+
+- **2026-12-09 — config rename:** nová cesta `~/.config/rew2dsp/config.json`;
+  legacy config se při startu jednorázově kopíruje, stará složka zůstává.
+  Důkazy: `docs/porting/evidence/2026-12-09/config-rename/`.

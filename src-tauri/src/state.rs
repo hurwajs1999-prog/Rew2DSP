@@ -57,7 +57,16 @@ pub struct AppState {
 
 impl AppState {
     pub fn new() -> Self {
-        Self::with_config_path(platform::config_path())
+        let config_path = platform::config_path();
+        match platform::migrate_legacy_config(&config_path, &platform::legacy_config_path()) {
+            Ok(true) => crate::logging::info(&format!(
+                "legacy config migrated to {}",
+                config_path.display()
+            )),
+            Ok(false) => {}
+            Err(error) => crate::logging::warn(&format!("legacy config migration failed: {error}")),
+        }
+        Self::with_config_path(config_path)
     }
 
     pub fn with_config_path(config_path: PathBuf) -> Self {

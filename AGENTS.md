@@ -54,7 +54,7 @@ python3 tools/gen_golden.py /home/jakubcwiertka/opencode/Rew2DSP
 - Linux Tauri build: `PKG_CONFIG_PATH=/tmp/opencode/tauri-prefix/usr/lib64/pkgconfig`
   v tomto kontejneru; na Windows není potřeba.
 - Windows VM: `win11-2` (QEMU), SSH klíč `~/.ssh/rew2dsp_vm`; před E2E ji zapnout.
-- Config: `~/.config/nakamichi_dsp/config.json`; záloha
+- Config: `~/.config/rew2dsp/config.json`; záloha
   `config.json.python-backup`.
 
 ## Definition of Done

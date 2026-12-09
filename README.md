@@ -14,9 +14,10 @@ rewrite of the original Python/PyQt6 application.
 - **No GitHub remote is configured.** The project stays local on this PC.
 - The original Python application is not a runtime dependency. It is only used
   to generate golden parity fixtures (`tools/gen_golden.py`).
-- The application reads and writes the **same config file** as the Python
-  version: `~/.config/nakamichi_dsp/config.json`. Before the first write it
-  creates `config.json.python-backup`.
+- The application uses **`~/.config/rew2dsp/config.json`**. On first start it
+  copies an existing config from the original Python folder (the old folder is
+  left untouched). The JSON schema remains compatible, and a
+  `config.json.python-backup` is created before the first write.
 
 ## Stack
 
@@ -147,23 +148,26 @@ python3 tools/gen_golden.py /home/jakubcwiertka/opencode/Rew2DSP
 
 ## Configuration
 
-The config path is intentionally identical to the Python application:
+The Rust application stores its config here:
 
 ```text
-~/.config/nakamichi_dsp/config.json
+~/.config/rew2dsp/config.json
 ```
 
-On Windows this is `C:\Users\<user>\.config\nakamichi_dsp\config.json`.
-Profiles, filters, tags, settings and the four calibration points are stored
-there. Window geometry is stored in an additional optional `window` object;
-the Python app ignores it.
+On Windows this is `C:\Users\<user>\.config\rew2dsp\config.json`.
+
+If a config from the original Python application exists, Rew2DSP copies it once
+into the new folder on first start. The legacy folder is not modified, so the
+Python and Rust applications keep separate configs after migration. Profiles,
+filters, tags, settings, calibration points and the optional `window` object
+are stored in the file; the Python app ignores fields it does not know.
 
 ## Diagnostics log
 
 The Rust version writes a rotating local log:
 
 ```text
-~/.config/nakamichi_dsp/logs/rew2dsp.log
+~/.config/rew2dsp/logs/rew2dsp.log
 ```
 
 It records startup, config load/save, calibration and write requests, worker
