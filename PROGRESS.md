@@ -89,8 +89,8 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 - **Config cesta:** nová `~/.config/rew2dsp/config.json`; existující config
   z původní Python složky se při startu jednorázově zkopíruje, legacy složka
   zůstává beze změny (migrace + testy).
-- **Nové logo:** jednoduchá zaoblená ikona s gradientním „R“; šikmá nožka je
-  plynulá frequency-response křivka. Vytvořeno ve VectorCraft 0.25.3. Zdroj:
+- **Nové logo:** zaoblená ikona s obrysem DSP čipu a piny; uvnitř je gradientní
+  frequency-response křivka. Vytvořeno ve VectorCraft 0.25.3. Zdroj:
   `docs/brand/Rew2DSP_logo.vectorcraft`, build recipe
   `docs/brand/build-logo.json`; SVG/PNG v `src/assets`, ikony v
   `src-tauri/icons`.
@@ -249,9 +249,9 @@ Historické řádky z 2026-12-07/08 jsou ponechané pro kontext; aktuální stav
 
 | Artefakt | Cesta | SHA-256 |
 |---|---|---|
-| NSIS installer (per-user) | `target/x86_64-pc-windows-msvc/release/bundle/nsis/Rew2DSP_2.0.0_x64-setup.exe` | `5eeedfb4d4f67c72c5af1402a46d19f38923f35d2f7e3e31f617ca2c9da5d436` |
-| Portable ZIP | `target/x86_64-pc-windows-msvc/release/bundle/portable/Rew2DSP_2.0.0_portable.zip` | `edb0d0e32bab8731c4965a34c96647b63aefaff87734a27a996620340b21405d` |
-| Plain EXE | `target/x86_64-pc-windows-msvc/release/rew2dsp.exe` | `55734e9d45f305cff64e4242836c025eb6004821e66af663496cf6b07ac6b859` |
+| NSIS installer (per-user) | `target/x86_64-pc-windows-msvc/release/bundle/nsis/Rew2DSP_2.0.0_x64-setup.exe` | `eee4e190c26b12fa9bd9775962a608e49c27078b51f29ac9ee607de5fb273296` |
+| Portable ZIP | `target/x86_64-pc-windows-msvc/release/bundle/portable/Rew2DSP_2.0.0_portable.zip` | `b08bb3e7d783933e8a75b651149aa26f47642409886c069cf1be23f7e20b028f` |
+| Plain EXE | `target/x86_64-pc-windows-msvc/release/rew2dsp.exe` | `d6e2bed3a6f023aab8d0645d4798f84a605f5e78315b6ad881a73877c18daad4` |
 
 Instalovaná verze: `%LOCALAPPDATA%\Rew2DSP\rew2dsp.exe`, FileVersion 2.0.0.
 Podrobnosti: [`docs/porting/RELEASE-2.0.0.md`](docs/porting/RELEASE-2.0.0.md).

@@ -278,3 +278,20 @@ clippy/fmt ✅; i18n 172/172.
 zkontrolováno v 32 px i 1024 px.
 **Next:** fyzický Windows smoke test; volitelně CI/signing.
 **Blokery:** žádné.
+
+
+## 2026-12-09 — logo: response křivka v pouzdře DSP čipu
+
+**Cíl:** doladit logo tak, aby čitelně spojovalo response křivku a zařízení DSP.
+**Hotovo:**
+- Prošel jsem několik směrů (křivka + R, křivka přes R, chip); uživatel vybral
+  variantu H4: obrys pouzdra čipu se šesti piny a gradientní response křivkou
+  uvnitř.
+- Nové assety `src/assets/Rew2DSP_logo.svg` / `.png`, přegenerované Tauri ikony;
+  editovatelný zdroj `docs/brand/Rew2DSP_logo.vectorcraft` a build recipe.
+- Logo ověřeno v hlavičce nainstalované aplikace na Windows VM (150 % DPI);
+  znovu postavený installer i portable ZIP.
+**Testy:** 13 app + 48 core + 7 golden; UI harness 20; build; clippy; fmt;
+i18n 172/172. NSIS instalace: verze 2.0.0, hash `D4265538…ECC17E`.
+**Next:** fyzický Windows smoke test; volitelně CI/signing.
+**Blokery:** žádné.
