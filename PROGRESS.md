@@ -237,6 +237,7 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 - [Rozhodnutí](docs/porting/DECISIONS.md)
 - [Journal](docs/porting/JOURNAL.md)
 - [Windows E2E](docs/porting/WINDOWS-E2E.md)
+- [Release 2.0.0](docs/porting/RELEASE-2.0.0.md)
 - [Evidence 2026-12-09](docs/porting/evidence/2026-12-09/)
 - [i18n audit](docs/porting/I18N-AUDIT.md)
 - [Evidence](docs/porting/evidence/2026-12-08/)
