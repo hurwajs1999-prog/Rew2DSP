@@ -73,6 +73,14 @@ impl AppState {
                 )),
             ),
         };
+        match &warning {
+            Some(warning) => crate::logging::warn(warning),
+            None => crate::logging::info(&format!(
+                "config loaded profiles={} calibration_points={}",
+                config.profiles.len(),
+                config.calibration_points.len()
+            )),
+        }
 
         Self {
             inner: Mutex::new(Inner {
@@ -316,12 +324,23 @@ fn snapshot(inner: &Inner) -> StateDto {
 }
 
 fn persist(inner: &mut Inner) -> Result<(), String> {
-    config::save(&inner.config_path, &mut inner.config).map_err(|error| match error {
-        ConfigError::Io(error) => format!("Konfiguraci se nepodařilo uložit: {error}"),
-        ConfigError::Json(error) => format!("Konfiguraci se nepodařilo serializovat: {error}"),
-    })?;
-    inner.warning = None;
-    Ok(())
+    match config::save(&inner.config_path, &mut inner.config) {
+        Ok(()) => {
+            crate::logging::info("config saved");
+            inner.warning = None;
+            Ok(())
+        }
+        Err(error) => {
+            let message = match error {
+                ConfigError::Io(error) => format!("Konfiguraci se nepodařilo uložit: {error}"),
+                ConfigError::Json(error) => {
+                    format!("Konfiguraci se nepodařilo serializovat: {error}")
+                }
+            };
+            crate::logging::error(&message);
+            Err(message)
+        }
+    }
 }
 
 fn read_rew_file(path: &str) -> Result<Vec<Filter>, String> {

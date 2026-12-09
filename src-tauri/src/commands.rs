@@ -65,10 +65,16 @@ pub fn save_window_state(
 }
 
 #[tauri::command]
+pub fn get_log_path() -> Option<String> {
+    crate::logging::path().map(|path| path.to_string_lossy().to_string())
+}
+
+#[tauri::command]
 pub fn start_calibration(app: AppHandle, state: State<'_, AppState>) -> Result<StateDto, String> {
     if state.automation_running() {
         return Err("Automatizace už běží.".to_string());
     }
+    crate::logging::info("calibration requested");
     let handle = automation::start_calibration(app);
     state.set_automation(handle)?;
     Ok(state.snapshot())
@@ -90,6 +96,14 @@ pub fn start_write(
     }
 
     let is_wizard = scope == "all";
+    crate::logging::info(&format!(
+        "write requested scope={scope} profiles_with_filters={}",
+        config
+            .profiles
+            .iter()
+            .filter(|p| !p.filters.is_empty())
+            .count()
+    ));
     let profiles: Vec<ChannelProfile> = if is_wizard {
         config
             .profiles

@@ -113,7 +113,7 @@ Poslední aktualizace: 2026-12-07.
 
 | ID | Funkce | Python reference | Rust cíl | Test | Stav |
 |---|---|---|---|---|---|
-| UI-01 | Všechny stringy EN/CS | `STRINGS` (159) | `src/i18n.ts` | key audit | 🟨 |
+| UI-01 | Všechny stringy EN/CS | `STRINGS` (159) | `src/i18n.ts` | key audit + I18N-AUDIT | ✅ |
 | UI-02 | Okamžité přepnutí jazyka | `_on_lang_changed` | React | UI manual | 🧪 |
 | UI-03 | Dark/light tokeny | `ui/theme.py` | `App.css` | UI manual | 🧪 |
 | UI-04 | Roboto/ikony/emoji | `ui/icons.py` | CSS mask + fonts | UI manual | 🧪 |
@@ -125,7 +125,7 @@ Poslední aktualizace: 2026-12-07.
 |---|---|---|---|---|---|
 | PKG-01 | Windows clean run | PyInstaller | Tauri bundle | clean VM | 🧪 |
 | PKG-02 | Exe/installer/ikona | `Rew2DSP.spec` | Tauri icons/bundle | Windows build | 🟨 |
-| PKG-03 | Logy/diagnostika | — | tracing (todo) | — | ⬜ |
+| PKG-03 | Logy/diagnostika | — | `logging.rs` + footer link | unit test | ✅ |
 | PKG-04 | Dokumentace | docs | README/docs | review | 🟨 |
 | PKG-05 | Licence/attribuce | GPLv3 | LICENSE/NOTICE | review | ✅ |
 

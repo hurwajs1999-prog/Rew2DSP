@@ -9,6 +9,7 @@ import {
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
+import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { PhysicalPosition, PhysicalSize } from "@tauri-apps/api/dpi";
@@ -101,6 +102,19 @@ function App() {
     setStatus({ key: "status.error_message", params: { error: message }, kind: "err" });
     setSnackbar(message);
   }, []);
+
+  const openLog = useCallback(async () => {
+    try {
+      const path = await invoke<string | null>("get_log_path");
+      if (path) {
+        await revealItemInDir(path);
+      } else {
+        setSnackbar(t(lang, "log.unavailable"));
+      }
+    } catch (error) {
+      showError(error);
+    }
+  }, [lang, showError]);
 
   const refresh = useCallback(async () => {
     try {
@@ -810,6 +824,7 @@ function App() {
                     <option value="rows">{tr("method.tab_rows")}</option>
                   </select>
                 </label>
+                <p className="muted">{tr("method.tab_hint")}</p>
                 <p className="muted">{tr("method.keyboard_hint")}</p>
               </>
             )}
@@ -1236,6 +1251,9 @@ function App() {
             />
           </div>
           <span className="progress-label">{Math.round(progress)} %</span>
+          <button type="button" className="footer-link" onClick={() => void openLog()}>
+            {tr("log.open")}
+          </button>
         </div>
       </footer>
 

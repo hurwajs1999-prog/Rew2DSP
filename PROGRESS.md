@@ -4,8 +4,8 @@
 |---|---|
 | **Aktualizováno** | 2026-12-09 |
 | **Aktuální fáze** | 5 — Windows E2E (keyboard + mouse real NDS ✅) |
-| **Tasky** | 20 / 51 ✅ · 7 🟨 · 16 🧪 · 8 ⬜ |
-| **Parita** | 30 / 77 ✅ · 37 🧪 · 7 🟨 · 3 ⬜ |
+| **Tasky** | 22 / 51 ✅ · 7 🟨 · 16 🧪 · 6 ⬜ |
+| **Parita** | 32 / 77 ✅ · 37 🧪 · 6 🟨 · 2 ⬜ |
 | **Baseline** | Python `005071d` |
 | **GUI rozhodnutí** | Tauri 2 + React/TS (ADR-001) |
 | **Windows build** | `x86_64-pc-windows-msvc` release; real NDS test 2026-12-09 |
@@ -52,6 +52,12 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 - **Wizard test (simulátor):** dialog správně vypsal 2 profily, ale zápis
   narušily foreground/focus problémy a Windows update notifikace. Žádný zápis
   do NDS při wizard testu. Zbývá wizard + DPI 100/125/150 %.
+- **Logging:** přidán rotující uživatelský log
+  `~/.config/nakamichi_dsp/logs/rew2dsp.log` (5 MB, záloha `.1`), panic hook,
+  logování startu/configu/zápisu/kalibrace a odkaz „Otevřít log“ v patičce.
+- **i18n audit:** 159 stringů z Pythonu zmapováno na 151 klíčů; 132 přímých
+  shod, 27 dokumentovaných náhrad. Automatická kontrola `npm run check:i18n`.
+  Detail: `docs/porting/I18N-AUDIT.md`.
 
 ## Aktuální focus
 
@@ -72,7 +78,7 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 | 1 | Mouse/real NDS ověření | ✅ mouse mode PASS (elevated + UIA) |
 | 2 | Reálné NDS hodnoty | ✅ obnoveny; config byte-identical |
 | 3 | Wizard/DPI testy | wizard narušen fokusem/update notifikací |
-| 4 | Všech 159 překladů | zatím stringy používané UI; doplnit audit |
+| 4 | Všech 159 překladů | ✅ audit + `check:i18n`; 27 náhrad dokumentováno |
 | 5 | Windows CI | lokální build funguje; CI zatím není |
 
 ## Milníky
@@ -107,7 +113,7 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 - [x] **C1-05** Mouse grid
 - [x] **C1-06** Tagy a bulk matching
 - [x] **C1-07** Config load/save/migrace/záloha
-- [ ] **C1-08** i18n katalogy EN/CS (částečné; audit 159 stringů)
+- [x] **C1-08** i18n katalogy EN/CS (audit 159 stringů, `check:i18n`)
 - [x] **C1-09** Golden hardening + clippy + core docs
 
 ### Fáze 2 — UI foundation
@@ -155,7 +161,7 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 ### Fáze 6 — Packaging
 
 - [ ] **R6-01** Release build, ikona, manifest, metadata (Windows exe ✅, installer chybí)
-- [ ] **R6-02** Logging a diagnostika (worker.log ✅, user log chybí)
+- [x] **R6-02** Logging a diagnostika (worker.log ✅, rotující user log ✅)
 - [ ] **R6-03** Portable ZIP + installer (chybí)
 - [ ] **R6-04** Clean-machine + migrace (core migrace ✅, clean VM chybí)
 - [ ] **R6-05** Dokumentace EN/CS (základ ✅, doplnit)
@@ -170,6 +176,10 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 | 2026-12-08 | `cargo clippy -p rew2dsp --target x86_64-pc-windows-msvc --all-targets -- -D warnings` | ✅ Windows target |
 | 2026-12-08 | `cargo fmt --all -- --check` | ✅ |
 | 2026-12-08 | `npm run build` | ✅ TypeScript + Vite |
+| 2026-12-09 | `cargo test --workspace` | ✅ 9 app + 44 core + 7 golden |
+| 2026-12-09 | `cargo clippy --workspace --all-targets -- -D warnings` | ✅ Linux |
+| 2026-12-09 | `cargo fmt --all -- --check` | ✅ |
+| 2026-12-09 | `npm run build` + `npm run check:i18n` | ✅ 151 EN/CS, 105 used |
 | 2026-12-08 | `cargo xwin build` / `tauri build --runner cargo-xwin --target …` | ✅ Windows exe |
 | 2026-12-08 | Windows 11 VM: start + config + UAC | ✅ |
 | 2026-12-08 | Windows 11 VM: calibration 4 points | ✅ |
@@ -205,5 +215,6 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 - [Rozhodnutí](docs/porting/DECISIONS.md)
 - [Journal](docs/porting/JOURNAL.md)
 - [Windows E2E](docs/porting/WINDOWS-E2E.md)
+- [i18n audit](docs/porting/I18N-AUDIT.md)
 - [Evidence](docs/porting/evidence/2026-12-08/)
 - [AGENTS.md](AGENTS.md)

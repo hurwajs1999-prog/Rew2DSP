@@ -93,6 +93,7 @@ const EN: Dict = {
   "method.mouse": "Mouse (physical clicks)",
   "method.keyboard": "Keyboard (TAB)",
   "method.tab_behavior": "TAB behavior:",
+  "method.tab_hint": "Applies only to keyboard mode — the TAB traversal order.",
   "method.tab_filters": "By filters (F1->Q1->G1)",
   "method.tab_rows": "By rows (Freq1->Freq2->Freq3)",
   "method.clear": "Clear value:",
@@ -157,6 +158,8 @@ const EN: Dict = {
   "status.error_message": "Error: {error}",
   "status.saved": "Saved.",
 
+  "log.open": "Open log",
+  "log.unavailable": "The log file is not available yet.",
   "common.close": "Close",
   "common.ok": "OK",
   "common.cancel": "Cancel",
@@ -257,6 +260,7 @@ const CS: Dict = {
   "method.mouse": "Myš (fyzické klikání)",
   "method.keyboard": "Klávesnice (TAB)",
   "method.tab_behavior": "Chování TAB:",
+  "method.tab_hint": "Platí jen pro režim klávesnice — pořadí procházení TAB.",
   "method.tab_filters": "Po filtrech (F1->Q1->G1)",
   "method.tab_rows": "Po řadách (Freq1->Freq2->Freq3)",
   "method.clear": "Mazání hodnoty:",
@@ -321,6 +325,8 @@ const CS: Dict = {
   "status.error_message": "Chyba: {error}",
   "status.saved": "Uloženo.",
 
+  "log.open": "Otevřít log",
+  "log.unavailable": "Log zatím není k dispozici.",
   "common.close": "Zavřít",
   "common.ok": "OK",
   "common.cancel": "Zrušit",

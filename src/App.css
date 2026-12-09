@@ -885,6 +885,19 @@ input[readonly] {
   background: var(--primary);
   transition: width 180ms ease;
 }
+.footer-link {
+  border: none;
+  background: transparent;
+  color: var(--on-surface-variant);
+  font: inherit;
+  font-size: 11px;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 2px 0;
+}
+.footer-link:hover {
+  color: var(--primary);
+}
 .progress-label {
   width: 48px;
   text-align: right;

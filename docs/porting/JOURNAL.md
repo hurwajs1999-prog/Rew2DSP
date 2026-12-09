@@ -147,3 +147,20 @@ hodnot a configu.
   foreground/focus problémy a Windows update notifikace.
 **Testy:** NDS restore PASS; wizard BLOCKED; DPI nezačato.
 **Next:** wizard + DPI matrix, installer/clean-machine, překlady.
+
+
+## 2026-12-09 — logging + i18n audit
+
+**Cíl:** dokončit uživatelské logování a uzavřít audit 159 překladových stringů.
+**Hotovo:**
+- `logging.rs`: rotující log `~/.config/nakamichi_dsp/logs/rew2dsp.log`
+  (5 MB, `.1` záloha), panic hook, start/config/zápis/kalibrace.
+- Tauri command `get_log_path`; patička UI má odkaz „Otevřít log“.
+- `tools/check_i18n.mjs` + `npm run check:i18n`: EN/CS key parity a použití.
+- `docs/porting/I18N-AUDIT.md`: všech 159 Python stringů zmapováno;
+  132 přímých shod, 27 dokumentovaných náhrad.
+**Testy:** `cargo test --workspace` 9+44+7 ✅; clippy/fmt ✅;
+`npm run build` + `check:i18n` ✅ (151/151, 105 used).
+**Next:** wizard E2E a DPI matrix ve Windows VM, installer/clean-machine.
+**Blokery:** Windows VM SSH port 2222 neodpovídá (banner timeout); VM běží,
+ale input testy nelze spustit, dokud se SSH/konzole neobnoví.

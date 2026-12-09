@@ -1,5 +1,6 @@
 pub mod automation;
 pub mod commands;
+pub mod logging;
 pub mod platform;
 pub mod state;
 
@@ -14,7 +15,9 @@ pub fn maybe_elevate() -> bool {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    logging::init();
     platform::set_dpi_awareness();
+    logging::info(&format!("Tauri starting; admin={}", platform::is_admin()));
 
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
@@ -33,6 +36,7 @@ pub fn run() {
             commands::start_calibration,
             commands::start_write,
             commands::cancel_automation,
+            commands::get_log_path,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Rew2DSP");
