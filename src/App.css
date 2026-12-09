@@ -895,6 +895,11 @@ input[readonly] {
   cursor: pointer;
   padding: 2px 0;
 }
+.footer-version {
+  color: var(--on-surface-variant);
+  font-size: 11px;
+  white-space: nowrap;
+}
 .footer-link:hover {
   color: var(--primary);
 }

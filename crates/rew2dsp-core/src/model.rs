@@ -290,6 +290,11 @@ pub struct WindowState {
     pub maximized: bool,
     #[serde(default)]
     pub last_view: u8,
+    /// DPI scale factor at the time the geometry was saved. Geometry is stored
+    /// in logical pixels, so the same logical window size is restored at any
+    /// display scaling.
+    #[serde(default)]
+    pub scale: f64,
 }
 
 fn default_window_width() -> u32 {
@@ -308,6 +313,7 @@ impl Default for WindowState {
             height: default_window_height(),
             maximized: false,
             last_view: 0,
+            scale: 0.0,
         }
     }
 }

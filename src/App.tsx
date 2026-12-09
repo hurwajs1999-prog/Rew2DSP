@@ -12,8 +12,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { PhysicalPosition, PhysicalSize } from "@tauri-apps/api/dpi";
-import { Button, IconButton } from "./components/Button";
+import { LogicalPosition, LogicalSize } from "@tauri-apps/api/dpi";import { Button, IconButton } from "./components/Button";
 import { Card } from "./components/Card";
 import { Chart } from "./components/Chart";
 import { Icon } from "./components/Icon";
@@ -197,14 +196,16 @@ function App() {
         event.preventDefault();
         try {
           const win = getCurrentWindow();
+          const scale = await win.scaleFactor();
           const position = await win.outerPosition();
           const size = await win.innerSize();
           await invoke("save_window_state", {
             window: {
-              x: position.x,
-              y: position.y,
-              width: size.width,
-              height: size.height,
+              x: Math.round(position.x / scale),
+              y: Math.round(position.y / scale),
+              width: Math.round(size.width / scale),
+              height: Math.round(size.height / scale),
+              scale,
               maximized: await win.isMaximized(),
               last_view: view,
             },
@@ -232,8 +233,8 @@ function App() {
     const saved = state.config.window;
     if (!saved) return;
     const win = getCurrentWindow();
-    void win.setSize(new PhysicalSize(saved.width, saved.height)).catch(() => undefined);
-    void win.setPosition(new PhysicalPosition(saved.x, saved.y)).catch(() => undefined);
+    void win.setSize(new LogicalSize(saved.width, saved.height)).catch(() => undefined);
+    void win.setPosition(new LogicalPosition(saved.x, saved.y)).catch(() => undefined);
     if (saved.maximized) void win.maximize().catch(() => undefined);
     if (saved.last_view === 1) setView(1);
   }, [state]);
@@ -1251,6 +1252,9 @@ function App() {
             />
           </div>
           <span className="progress-label">{Math.round(progress)} %</span>
+          <span className="footer-version">
+            {tr("app.version", { version: state.version })}
+          </span>
           <button type="button" className="footer-link" onClick={() => void openLog()}>
             {tr("log.open")}
           </button>

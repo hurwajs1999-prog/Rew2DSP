@@ -1,6 +1,6 @@
 [package]
 name = "rew2dsp"
-version = "0.1.0"
+version = "2.0.0"
 description = "Rew2DSP — REW parametric EQ exports to DSP settings automation"
 authors = ["Jakub Cwiertka"]
 edition = "2024"

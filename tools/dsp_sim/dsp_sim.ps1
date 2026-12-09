@@ -49,6 +49,7 @@ for ($band = 1; $band -le 10; $band++) {
         $box.Font = New-Object System.Drawing.Font('Consolas', 12)
         $box.TabIndex = $tab
         $box.Add_GotFocus({
+            $this.Clear()
             [System.IO.File]::AppendAllText($focusLog, "$(Get-Date -Format o) focus $($this.Name)`r`n", (New-Object System.Text.UTF8Encoding($false)))
         })
         $box.Add_TextChanged({

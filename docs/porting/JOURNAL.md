@@ -164,3 +164,29 @@ hodnot a configu.
 **Next:** wizard E2E a DPI matrix ve Windows VM, installer/clean-machine.
 **Blokery:** Windows VM SSH port 2222 neodpovídá (banner timeout); VM běží,
 ale input testy nelze spustit, dokud se SSH/konzole neobnoví.
+
+
+## 2026-12-09 — wizard, DPI, installer, 2.0.0
+
+**Cíl:** dokončit zbývající Windows E2E (wizard, DPI), packaging a vizuální
+paritu; připravit release 2.0.0.
+**Hotovo:**
+- Windows VM odemčena (česká klávesnice: číslice přes Shift); `sshd` nastaven
+  na AUTO_START.
+- Wizard E2E PASS: 3 kanály (FL 10, FR 10, Sub 1), HOTOVO 100 %, přesné
+  FL/FR hodnoty v historii simulátoru; důkazy v `evidence/2026-12-09/wizard/`.
+- DPI matrix PASS: 100 % (96 DPI), 125 % (120 DPI), 150 % (144 DPI); aktivní
+  zápis FL a wizard 3 kanálů; důkazy v `evidence/2026-12-09/dpi/`.
+- Oprava geometrie okna: ukládá se logicky + `scale`, restore přes
+  `LogicalSize`/`LogicalPosition`; při změně DPI se okno nezmenšuje.
+- NSIS installer 2.0.0 (per-user) a portable ZIP otestovány; instalovaná i
+  portable verze načtou původní config. Clean-config start má 6 výchozích
+  profilů; důkazy v `evidence/2026-12-09/packaging/`.
+- Vizuální parita: Python reference 1180×860 vs Rust UI 100/150 %; důkazy v
+  `evidence/2026-12-09/visual/`.
+- Config po testech obnoven byte-identical (`3B507FC7…986E2B`, max 31);
+  DPI vráceno na 150 %; NDS beze změny.
+**Testy:** `cargo test --workspace` 9+44+7 ✅; clippy/fmt ✅;
+`npm run build` + `check:i18n` ✅ (151/151, 106 used).
+**Next:** volitelné Windows CI a U2-08 UI harness; R6-05 dokumentace.
+**Blokery:** žádné pro release; beep nebyl zvukově ověřen, CI zatím není.

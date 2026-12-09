@@ -495,6 +495,7 @@ mod tests {
             height: 900,
             maximized: true,
             last_view: 1,
+            scale: 1.25,
         };
         state.save_window_state(window).unwrap();
         let loaded = config::load(&dir.path().join("config.json")).unwrap();

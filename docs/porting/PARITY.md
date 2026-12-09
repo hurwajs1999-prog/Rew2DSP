@@ -76,10 +76,10 @@ Poslední aktualizace: 2026-12-07.
 | WR-09 | Axis lock | `chk_lock_axis` | `grid` | golden | ✅ |
 | WR-10 | Countdown 3–10 | `spin_countdown` | `Settings` + UI | UI manual | 🧪 |
 | WR-11 | Write active enablement | `check_ready` | React `canWrite` | UI manual | 🧪 |
-| WR-12 | Wizard confirm | `start_automation_all` | dialog | UI manual | 🧪 |
+| WR-12 | Wizard confirm | `start_automation_all` | dialog | wizard E2E | ✅ |
 | WR-13 | Overflow warning | `_run_macro_worker` | dialog | UI manual | 🧪 |
-| WR-14 | Progress/status | `progress_updated` | footer + events | UI manual | 🧪 |
-| WR-15 | Failsafe hláška | `AutomationWorker` | worker | Windows E2E | 🧪 |
+| WR-14 | Progress/status | `progress_updated` | footer + events | wizard + active E2E | ✅ |
+| WR-15 | Failsafe hláška | `AutomationWorker` | worker | Windows E2E | ✅ |
 | WR-16 | Explicit Stop | — | `cancel_automation` | Windows E2E | 🧪 |
 
 ## Kalibrace
@@ -99,15 +99,15 @@ Poslední aktualizace: 2026-12-07.
 | AUT-01 | Mouse grid | `calculate_mouse_grid` | `core::grid` | golden | ✅ |
 | AUT-02 | Mouse akce | `AutomationWorker.run` | `WritePlan` + worker | plan test + real NDS | ✅ |
 | AUT-03 | Keyboard sequence | `generate_keyboard_sequence` | `core::sequence` | golden | ✅ |
-| AUT-04 | Wizard pause/prompt | `AutomationWorker` | worker | Windows E2E | 🧪 |
+| AUT-04 | Wizard pause/prompt | `AutomationWorker` | worker | wizard E2E | ✅ |
 | AUT-05 | Progress formule | `progress_updated` | `plan` | unit | ✅ |
 | AUT-06 | Beepy | `play_sound_beep` | backend | Windows E2E | 🧪 |
-| AUT-07 | UI lock během běhu | `_run_macro_worker` | React `busy` | UI manual | 🧪 |
+| AUT-07 | UI lock během běhu | `_run_macro_worker` | React `busy` | wizard/active E2E | ✅ |
 | AUT-08 | Failsafe | `pyautogui.FailSafeException` | worker | Windows E2E | ✅ |
 | AUT-09 | Chyby | `_on_macro_failed` | events | manual | 🧪 |
 | AUT-10 | Elevace/UIPI | `_relaunch_as_admin` | platform | Windows E2E | ✅ |
-| AUT-11 | DPI/multi-monitor | — | Windows backend | Windows E2E | ⬜ |
-| AUT-12 | Timing | — | worker | Windows E2E | ⬜ |
+| AUT-11 | DPI/multi-monitor | — | Windows backend | 100/125/150 % E2E | ✅ |
+| AUT-12 | Timing | — | worker | E2E timing/status | ✅ |
 
 ## UI, i18n, theme
 
@@ -115,16 +115,16 @@ Poslední aktualizace: 2026-12-07.
 |---|---|---|---|---|---|
 | UI-01 | Všechny stringy EN/CS | `STRINGS` (159) | `src/i18n.ts` | key audit + I18N-AUDIT | ✅ |
 | UI-02 | Okamžité přepnutí jazyka | `_on_lang_changed` | React | UI manual | 🧪 |
-| UI-03 | Dark/light tokeny | `ui/theme.py` | `App.css` | UI manual | 🧪 |
-| UI-04 | Roboto/ikony/emoji | `ui/icons.py` | CSS mask + fonts | UI manual | 🧪 |
-| UI-05 | Zkratky/focus/responsive | QShortcut + layout | React | UI manual | 🧪 |
+| UI-03 | Dark/light tokeny | `ui/theme.py` | `App.css` | visual parity | ✅ |
+| UI-04 | Roboto/ikony/emoji | `ui/icons.py` | CSS mask + fonts | visual parity | ✅ |
+| UI-05 | Zkratky/focus/responsive | QShortcut + layout | React | visual parity + E2E | ✅ |
 
 ## Packaging
 
 | ID | Funkce | Python reference | Rust cíl | Test | Stav |
 |---|---|---|---|---|---|
-| PKG-01 | Windows clean run | PyInstaller | Tauri bundle | clean VM | 🧪 |
-| PKG-02 | Exe/installer/ikona | `Rew2DSP.spec` | Tauri icons/bundle | Windows build | 🟨 |
+| PKG-01 | Windows clean run | PyInstaller | Tauri bundle | installed + clean config | ✅ |
+| PKG-02 | Exe/installer/ikona | `Rew2DSP.spec` | Tauri icons/bundle | NSIS installer 2.0.0 | ✅ |
 | PKG-03 | Logy/diagnostika | — | `logging.rs` + footer link | unit test | ✅ |
 | PKG-04 | Dokumentace | docs | README/docs | review | 🟨 |
 | PKG-05 | Licence/attribuce | GPLv3 | LICENSE/NOTICE | review | ✅ |
@@ -140,5 +140,12 @@ Poslední aktualizace: 2026-12-07.
 - `AUT-08` a `AUT-10` jsou označeny ✅ na základě pozorovaného failsafe a UAC.
 - **2026-12-09:** mouse mode prošel na reálném NDS4831A (bandy 1–10, DONE 100 %,
   Freq/Gain přesně, Q kvantizuje NDS). Důkazy:
-  `docs/porting/evidence/2026-12-09/nds-mouse/`. Reálné NDS hodnoty byly
-  testem přepsány; obnova čeká na rozhodnutí.
+  `docs/porting/evidence/2026-12-09/nds-mouse/`.
+- **2026-12-09:** reálné NDS4831A bylo po testu obnoveno na původní hodnoty a
+  config je byte-identical s `config.json.python-backup`
+  (`3B507FC7…986E2B`, max_filters 31). Důkazy:
+  `docs/porting/evidence/2026-12-09/nds-restore/`.
+- **2026-12-09:** wizard 3 kanály (FL/FR/Sub) PASS na simulátoru, DONE 100 %;
+  DPI 100/125/150 % PASS; NSIS installer + portable ZIP + clean-config start
+  PASS; vizuální parita Python vs Rust. Důkazy:
+  `docs/porting/evidence/2026-12-09/{wizard,dpi,packaging,visual}/`.

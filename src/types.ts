@@ -48,6 +48,7 @@ export interface WindowState {
   height: number;
   maximized: boolean;
   last_view: number;
+  scale?: number;
 }
 
 export interface Config {

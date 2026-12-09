@@ -4,8 +4,8 @@ Rew2DSP turns [Room EQ Wizard](https://www.roomeqwizard.com/) parametric EQ
 exports into settings in a DSP editor. This repository is the Rust/Tauri 2
 rewrite of the original Python/PyQt6 application.
 
-> **Project status:** early local development. Windows is the primary target;
-> the original Python project is kept untouched as a reference and fallback.
+> **Project status:** **2.0.0** release. Windows is the primary target; the
+> original Python project is kept untouched as a reference and fallback.
 
 ## Important
 
@@ -42,12 +42,15 @@ rewrite of the original Python/PyQt6 application.
   keyboard sequence, matching, tags, normalization).
 
 Windows E2E has been verified in a Windows 11 VM: keyboard mode wrote 10 bands +
-padding to the simulator, and mouse mode wrote 10 bands to the real NDS4831A
-(Freq/Gain exact; NDS quantises Q). Remaining work: wizard across channels,
-DPI 100/125/150 %, clean-machine installer, logging and the full acceptance
-matrix. See [`PROGRESS.md`](PROGRESS.md),
-[`docs/porting/PARITY.md`](docs/porting/PARITY.md) and
-[`docs/porting/WINDOWS-E2E.md`](docs/porting/WINDOWS-E2E.md).
+padding to the simulator, mouse mode wrote 10 bands to the real NDS4831A
+(Freq/Gain exact; NDS quantises Q), the 3-channel wizard completed at DONE
+100 %, and the same flows pass at 100 / 125 / 150 % DPI. The NSIS installer and
+portable ZIP were both tested, including a clean-config start with six default
+profiles. Logging, the full EN/CS translation audit and a Python-vs-Rust visual
+comparison are complete. Remaining items are optional (Windows CI, automated UI
+test harness and documentation polish). See
+[`PROGRESS.md`](PROGRESS.md), [`docs/porting/PARITY.md`](docs/porting/PARITY.md)
+and [`docs/porting/WINDOWS-E2E.md`](docs/porting/WINDOWS-E2E.md).
 
 ## Requirements
 
@@ -97,9 +100,10 @@ npm run tauri build
 ```
 
 The Windows bundles are produced under
-`src-tauri/target/release/bundle/` (MSI/NSIS depending on the installed
-tooling). The plain executable is
-`src-tauri/target/release/rew2dsp.exe`.
+`src-tauri/target/release/bundle/` (NSIS installer; MSI can be enabled by
+changing `src-tauri/tauri.windows.conf.json`). The plain executable is
+`src-tauri/target/release/rew2dsp.exe` and can be shipped as a portable ZIP
+together with the WebView2 runtime if the target machine does not have it.
 
 > The app requests administrator rights at startup on Windows (via a guarded
 > `ShellExecuteW` relaunch), because Windows UIPI otherwise blocks input into
@@ -113,6 +117,9 @@ cargo test -p rew2dsp-core
 
 # Frontend type-check and production build
 npm run build
+
+# EN/CS dictionary parity and key usage
+npm run check:i18n
 
 # Rust app compile check (needs the platform Tauri prerequisites)
 cargo check -p rew2dsp
@@ -136,6 +143,20 @@ On Windows this is `C:\Users\<user>\.config\nakamichi_dsp\config.json`.
 Profiles, filters, tags, settings and the four calibration points are stored
 there. Window geometry is stored in an additional optional `window` object;
 the Python app ignores it.
+
+## Diagnostics log
+
+The Rust version writes a rotating local log:
+
+```text
+~/.config/nakamichi_dsp/logs/rew2dsp.log
+```
+
+It records startup, config load/save, calibration and write requests, worker
+events, errors and panics. At 5 MB the current file is renamed to
+`rew2dsp.log.1` and a new one is started. The footer link **Open log** reveals
+the file in the system file manager. The log is local only; nothing is sent
+anywhere.
 
 ## Project layout
 

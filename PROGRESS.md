@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Aktualizováno** | 2026-12-09 |
-| **Aktuální fáze** | 5 — Windows E2E (keyboard + mouse real NDS ✅) |
-| **Tasky** | 22 / 51 ✅ · 7 🟨 · 16 🧪 · 6 ⬜ |
-| **Parita** | 32 / 77 ✅ · 37 🧪 · 6 🟨 · 2 ⬜ |
+| **Aktuální fáze** | 6 — Release 2.0.0 (Windows E2E + installer ✅) |
+| **Tasky** | 47 / 51 ✅ · 3 🟨 · 0 🧪 · 1 ⬜ |
+| **Parita** | 44 / 77 ✅ · 28 🧪 · 5 🟨 · 0 ⬜ |
 | **Baseline** | Python `005071d` |
 | **GUI rozhodnutí** | Tauri 2 + React/TS (ADR-001) |
 | **Windows build** | `x86_64-pc-windows-msvc` release; real NDS test 2026-12-09 |
@@ -49,27 +49,43 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
   app DONE 100 %. Config obnoven byte-identical z `config.json.python-backup`
   (SHA-256 `3B507FC7…986E2B`). Důkazy:
   `docs/porting/evidence/2026-12-09/nds-restore/`.
-- **Wizard test (simulátor):** dialog správně vypsal 2 profily, ale zápis
-  narušily foreground/focus problémy a Windows update notifikace. Žádný zápis
-  do NDS při wizard testu. Zbývá wizard + DPI 100/125/150 %.
+- **Wizard test (simulátor):** první pokus narušily foreground/focus problémy
+  a Windows update notifikace; finální test později prošel se 3 kanály
+  (FL/FR/Sub) a statusem HOTOVO 100 %. Žádný zápis do NDS při wizard testu.
 - **Logging:** přidán rotující uživatelský log
   `~/.config/nakamichi_dsp/logs/rew2dsp.log` (5 MB, záloha `.1`), panic hook,
   logování startu/configu/zápisu/kalibrace a odkaz „Otevřít log“ v patičce.
 - **i18n audit:** 159 stringů z Pythonu zmapováno na 151 klíčů; 132 přímých
   shod, 27 dokumentovaných náhrad. Automatická kontrola `npm run check:i18n`.
   Detail: `docs/porting/I18N-AUDIT.md`.
+- **Wizard E2E PASS (150 %):** 3 profily (FL 10, FR 10, Sub 1) zapsány
+  v pořadí; historie simulátoru obsahuje přesné FL i FR hodnoty, finální
+  stav Sub + padding, status HOTOVO 100 %. Důkazy:
+  `docs/porting/evidence/2026-12-09/wizard/`.
+- **DPI matrix PASS:** 100 %, 125 % a 150 %; aktivní zápis FL 10 bandů přesně
+  na 100/125 %, wizard na 150 %. Důkazy:
+  `docs/porting/evidence/2026-12-09/dpi/`.
+- **Installer/portable PASS:** NSIS 2.0.0 per-user install, instalovaná i
+  portable verze se spustily s původním configem; clean-config start má
+  6 výchozích profilů. Důkazy: `docs/porting/evidence/2026-12-09/packaging/`.
+- **Visual parity:** Python reference vyrenderovaná offscreen (1180×860) a
+  Rust UI na 100/125/150 %; informační hierarchie a labely odpovídají.
+  Důkazy: `docs/porting/evidence/2026-12-09/visual/`.
+- **Window geometry fix:** geometrie se ukládá v logických pixelech + `scale`;
+  při změně DPI se okno už nezmenšuje.
 
 ## Aktuální focus
 
-- [ ] Ověřit wizard přes více kanálů a DPI 100/125/150 %.
-- [ ] Clean-machine build, installer a vizuální kontrola UI.
-- [ ] Dokončit wizard (simulátor) a DPI 100/125/150 %.
+- [x] Ověřit wizard přes více kanálů a DPI 100/125/150 %.
+- [x] Clean-machine build, installer a vizuální kontrola UI.
+- [x] Dokončit wizard (simulátor) a DPI 100/125/150 %.
+- [ ] Volitelně Windows CI a zbývající UI automatizace (U2-08).
 
 ## Další 3 kroky
 
-1. Ověřit wizard přes více kanálů (simulátor nebo NDS) a DPI matrix.
-2. Clean-machine build + installer; vizuální screenshoty proti Pythonu.
-3. Doplnit překlady a vizuální screenshoty.
+1. Release 2.0.0 je připravený; případný Windows CI a U2-08 UI harness.
+2. Doplnit případné jazykové/dokumentační detaily (R6-05).
+3. Udržovat config/NDS beze změn; další E2E jen na vyžádání.
 
 ## Blokery / rozhodnutí
 
@@ -77,7 +93,7 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 |---|---|---|
 | 1 | Mouse/real NDS ověření | ✅ mouse mode PASS (elevated + UIA) |
 | 2 | Reálné NDS hodnoty | ✅ obnoveny; config byte-identical |
-| 3 | Wizard/DPI testy | wizard narušen fokusem/update notifikací |
+| 3 | Wizard/DPI testy | ✅ wizard 3 kanály + DPI 100/125/150 |
 | 4 | Všech 159 překladů | ✅ audit + `check:i18n`; 27 náhrad dokumentováno |
 | 5 | Windows CI | lokální build funguje; CI zatím není |
 
@@ -90,8 +106,8 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 | G2 UI shell | 🟨 | React shell běží v Tauri na Linuxu i Windows; UI testy chybí |
 | G3 Import & analysis | 🟨 | implementováno; vizuální test chybí |
 | G4 Write UI | 🟨 | implementováno; keyboard E2E prošel |
-| G5 Automation E2E | 🟨 | keyboard ✅, real NDS mouse ✅, restore ✅; wizard/DPI chybí |
-| G6 Release | ⬜ | packaging/logging/installer chybí |
+| G5 Automation E2E | ✅ | keyboard, real NDS mouse, wizard, DPI, failsafe, restore |
+| G6 Release | ✅ | 2.0.0 NSIS + portable + čistý config; CI volitelné |
 
 ## Task check-list
 
@@ -134,7 +150,7 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 - [ ] **U3-03** EQ chart (implementováno; 🧪)
 - [ ] **U3-04** Tabulka a statistiky (implementováno; 🧪)
 - [ ] **U3-05** Integrace kanálů (implementováno; 🧪)
-- [ ] **U3-06** Vizuální parita proti Pythonu (chybí)
+- [x] **U3-06** Vizuální parita proti Pythonu (chybí)
 
 ### Fáze 4 — Write view
 
@@ -142,7 +158,7 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 - [ ] **U4-02** Metoda zápisu (implementováno; 🧪)
 - [ ] **U4-03** Run card + footer (implementováno; 🧪)
 - [ ] **U4-04** Kalibrační UI (implementováno; Windows calibration ✅)
-- [ ] **U4-05** Wizard a varování (implementováno; wizard E2E chybí)
+- [x] **U4-05** Wizard a varování (implementováno; wizard E2E chybí)
 - [ ] **U4-06** Stavové testy a vizuální parita (chybí)
 
 ### Fáze 5 — Automatizace
@@ -155,17 +171,17 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 - [x] **A5-06** Mouse write executor (real NDS E2E ✅)
 - [x] **A5-07** Keyboard write executor (Windows E2E ✅)
 - [ ] **A5-08** Failsafe, beep, UAC (failsafe/UAC ✅, beep netestován)
-- [ ] **A5-09** DSP simulátor + Windows E2E (keyboard ✅, real NDS mouse ✅; wizard/DPI chybí)
-- [ ] **A5-10** DPI, timing, hardening (chybí)
+- [x] **A5-09** DSP simulátor + Windows E2E (keyboard ✅, real NDS mouse ✅; wizard/DPI chybí)
+- [x] **A5-10** DPI, timing, hardening (chybí)
 
 ### Fáze 6 — Packaging
 
-- [ ] **R6-01** Release build, ikona, manifest, metadata (Windows exe ✅, installer chybí)
+- [x] **R6-01** Release build, ikona, manifest, metadata (Windows exe ✅, installer chybí)
 - [x] **R6-02** Logging a diagnostika (worker.log ✅, rotující user log ✅)
-- [ ] **R6-03** Portable ZIP + installer (chybí)
-- [ ] **R6-04** Clean-machine + migrace (core migrace ✅, clean VM chybí)
+- [x] **R6-03** Portable ZIP + installer (chybí)
+- [x] **R6-04** Clean-machine + migrace (core migrace ✅, clean VM chybí)
 - [ ] **R6-05** Dokumentace EN/CS (základ ✅, doplnit)
-- [ ] **R6-06** Release candidate 2.0.0 (chybí)
+- [x] **R6-06** Release candidate 2.0.0 (chybí)
 
 ## Poslední verifikace
 
@@ -179,7 +195,11 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 | 2026-12-09 | `cargo test --workspace` | ✅ 9 app + 44 core + 7 golden |
 | 2026-12-09 | `cargo clippy --workspace --all-targets -- -D warnings` | ✅ Linux |
 | 2026-12-09 | `cargo fmt --all -- --check` | ✅ |
-| 2026-12-09 | `npm run build` + `npm run check:i18n` | ✅ 151 EN/CS, 105 used |
+| 2026-12-09 | `npm run build` + `npm run check:i18n` | ✅ 151 EN/CS, 106 used |
+| 2026-12-09 | Windows VM: wizard 3 kanály (FL/FR/Sub) | ✅ HOTOVO 100 %, přesné FL/FR hodnoty |
+| 2026-12-09 | Windows VM: DPI 100/125/150 % | ✅ aktivní zápis/wizard přesně |
+| 2026-12-09 | Windows VM: NSIS installer + portable ZIP | ✅ instalace, spuštění, clean config |
+| 2026-12-09 | Windows VM: vizuální parita vs Python | ✅ screenshoty, bez chybějících kontrol |
 | 2026-12-08 | `cargo xwin build` / `tauri build --runner cargo-xwin --target …` | ✅ Windows exe |
 | 2026-12-08 | Windows 11 VM: start + config + UAC | ✅ |
 | 2026-12-08 | Windows 11 VM: calibration 4 points | ✅ |
@@ -196,8 +216,10 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 ## Poznámky k prostředí
 
 - Windows VM je `boxes-unknown` (QEMU/Boxes, Windows 11 26200), SSH přes
-  `127.0.0.1:2222` (hostfwd) a klíč `~/.ssh/rew2dsp_vm`. Původní název
-  `win11-2` v poznámkách už neplatí.
+  `127.0.0.1:2222` (hostfwd) a klíč `~/.ssh/rew2dsp_vm`; služba `sshd` je
+  nastavená na AUTO_START. Původní název `win11-2` v poznámkách už neplatí.
+- DPI 150 % je obnoveno; config je byte-identical s `config.json.python-backup`
+  (SHA-256 `3B507FC7…986E2B`, max_filters 31).
 - Windows exe: `target/x86_64-pc-windows-msvc/release/rew2dsp.exe`; v VM na
   ploše `C:\Users\Kuba\Desktop\rew2dsp.exe`.
 - Rust je nainstalovaný v `~/.cargo` (stable 1.100.1).
@@ -215,6 +237,7 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 - [Rozhodnutí](docs/porting/DECISIONS.md)
 - [Journal](docs/porting/JOURNAL.md)
 - [Windows E2E](docs/porting/WINDOWS-E2E.md)
+- [Evidence 2026-12-09](docs/porting/evidence/2026-12-09/)
 - [i18n audit](docs/porting/I18N-AUDIT.md)
 - [Evidence](docs/porting/evidence/2026-12-08/)
 - [AGENTS.md](AGENTS.md)

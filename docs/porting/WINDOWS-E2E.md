@@ -124,3 +124,59 @@ window-focus/foreground issues and a Windows “Máme pro vás aktualizaci”
 notification stealing foreground. No NDS writes happened during the wizard
 attempt. Evidence: `nds-restore/wizard-attempt/`. Wizard + DPI matrix remain
 the next E2E items.
+
+## 2026-12-09 — wizard E2E: PASS
+
+Environment: same VM, 150 % DPI, 3 profiles with filters (FL 10, FR 10,
+Subwoofer 1), keyboard mode, max_filters temporarily 10.
+
+- The wizard dialog listed all three profiles correctly.
+- A UIAutomation harness opened the wizard, invoked **Zapsat vše**, focused the
+  native simulator, and reset field focus at each channel boundary.
+- Result: **HOTOVO — Všech 3 kanálů bylo úspěšně zapsáno**, progress 100 %.
+- `native-history.txt` contains the exact FL and FR states before the Sub
+  channel; final `native-values.json` is Subwoofer (50 / 0.95 / −10.0) plus
+  padding (20 / 1 / 0) in bands 2–10.
+- `worker.log` records `write: start channels=3`, the three
+  `write: channel` lines and `write: finished`.
+
+Evidence: `docs/porting/evidence/2026-12-09/wizard/`.
+
+## 2026-12-09 — DPI matrix: 100 / 125 / 150 % PASS
+
+Scaling was changed through Settings > Display > Scale and verified with
+`GetDpiForWindow`:
+
+| DPI | app DPI | Scenario | Result |
+|---|---|---|---|
+| 100 % | 96 | active profile FL, 10 bands | PASS, exact values |
+| 125 % | 120 | active profile FL, 10 bands | PASS, exact values |
+| 150 % | 144 | wizard FL + FR + Sub | PASS, DONE 100 % |
+
+The app was restarted after each scale change; WebView2 repainted correctly.
+Window geometry is now saved in **logical pixels** with a `scale` field, so a
+125/150 % restart no longer shrinks the window. Evidence:
+`docs/porting/evidence/2026-12-09/dpi/`.
+
+## 2026-12-09 — installer, portable ZIP, clean config
+
+- `Rew2DSP_2.0.0_x64-setup.exe` (NSIS, currentUser) installed silently with
+  `/S` to `%LOCALAPPDATA%\Rew2DSP`; installed exe version 2.0.0.
+- Installed app started with `--admin-elevated`, loaded the original Python
+  config and rendered the full UI at 150 %.
+- Portable ZIP extracted and started the same way; config loaded.
+- With `config.json` moved aside, the installed app started with **6 default
+  profiles**, English UI and an empty file/chart state.
+- Original config restored afterwards; SHA-256 is byte-identical
+  (`3B507FC7…986E2B`, max_filters 31).
+
+Evidence: `docs/porting/evidence/2026-12-09/packaging/`.
+
+## Visual parity
+
+The Python reference was rendered offscreen at 1180×860 with the restored
+config. Rust UI screenshots at 100 % and 150 % were compared: same app bar,
+tabs, channel pills, file card, EQ chart and footer hierarchy. The Material 3
+refresh adds icon-only actions and the footer version/log link; no functional
+control is missing. Evidence:
+`docs/porting/evidence/2026-12-09/visual/`.

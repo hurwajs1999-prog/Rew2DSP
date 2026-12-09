@@ -2863,7 +2863,7 @@ dependencies = [
 
 [[package]]
 name = "rew2dsp"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "chrono",
  "dirs 6.0.0",
@@ -2880,7 +2880,7 @@ dependencies = [
 
 [[package]]
 name = "rew2dsp-core"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "proptest",
  "regex",
