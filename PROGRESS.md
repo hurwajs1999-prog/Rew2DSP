@@ -8,7 +8,7 @@
 | **Parita** | 48 / 81 ✅ · 28 🧪 · 5 🟨 · 0 ⬜ |
 | **Baseline** | Python `005071d` |
 | **GUI rozhodnutí** | Tauri 2 + React/TS (ADR-001) |
-| **Windows build** | `x86_64-pc-windows-msvc` release; real NDS test 2026-12-09 |
+| **Windows build** | `x86_64-pc-windows-msvc` release; NSIS 2.0.0 + portable; real NDS test 2026-12-09 |
 
 Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ověření ·
 🟨 částečné · ⬜ nezačato.
@@ -85,13 +85,14 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 - [x] Ověřit wizard přes více kanálů a DPI 100/125/150 %.
 - [x] Clean-machine build, installer a vizuální kontrola UI.
 - [x] Dokončit wizard (simulátor) a DPI 100/125/150 %.
-- [ ] Volitelně Windows CI a zbývající UI automatizace (U2-08).
+- [ ] Volitelně fyzický Windows smoke test, R6-05 manuál, U2-08 a CI.
+- [x] Pořadí kanálů, limit a automatické přepínání (A5-11).
 
 ## Další 3 kroky
 
-1. Release 2.0.0 je připravený; případný Windows CI a U2-08 UI harness.
-2. Doplnit případné jazykové/dokumentační detaily (R6-05).
-3. Udržovat config/NDS beze změn; další E2E jen na vyžádání.
+1. Fyzický Windows smoke test (installer + jeden zápis do simulátoru/NDS).
+2. Doplnit uživatelský manuál EN/CS (R6-05).
+3. Volitelně U2-08 UI harness, Windows CI a code signing.
 
 ## Blokery / rozhodnutí
 
@@ -101,17 +102,18 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 | 2 | Reálné NDS hodnoty | ✅ obnoveny; config byte-identical |
 | 3 | Wizard/DPI testy | ✅ wizard 3 kanály + DPI 100/125/150 |
 | 4 | Všech 159 překladů | ✅ audit + `check:i18n`; 27 náhrad dokumentováno |
-| 5 | Windows CI | lokální build funguje; CI zatím není |
+| 5 | Windows CI | lokální build funguje; CI volitelné/není |
+| 6 | Auto channel switch | ✅ mouse mode; keyboard ručně; po změně DPI/okna rekalibrovat |
 
 ## Milníky
 
 | Gate | Stav | Důkaz |
 |---|---|---|
 | G0 Bootstrap | ✅ | workspace, toolchain, fixtures, tracking |
-| G1 Core parita | ✅ | 44 unit + 7 golden testů zelené; i18n audit zbývá |
-| G2 UI shell | 🟨 | React shell běží v Tauri na Linuxu i Windows; UI testy chybí |
-| G3 Import & analysis | 🟨 | implementováno; vizuální test chybí |
-| G4 Write UI | 🟨 | implementováno; keyboard E2E prošel |
+| G1 Core parita | ✅ | 48 core + 7 golden testů; i18n audit hotový |
+| G2 UI shell | ✅ | React shell v Tauri; visual 100/125/150 %; U2-08 volitelné |
+| G3 Import & analysis | ✅ | import/chart/table + vizuální parita |
+| G4 Write UI | ✅ | keyboard + mouse + wizard + DPI + auto switch E2E |
 | G5 Automation E2E | ✅ | keyboard, real NDS mouse, wizard, DPI, failsafe, restore |
 | G6 Release | ✅ | 2.0.0 NSIS + portable + čistý config; CI volitelné |
 
@@ -120,7 +122,7 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 ### Fáze 0 — Bootstrap
 
 - [x] **P0-01** Baseline freeze a inventura (Python commit zaznamenán, beze změn)
-- [ ] **P0-02** Toolchain + Windows VM + CI skeleton (Rust ✅, Windows VM ✅, CI ⬜)
+- [ ] **P0-02** Toolchain + Windows VM + CI skeleton (Rust ✅, Windows VM ✅, CI volitelné/chybí)
 - [x] **P0-03** Workspace `core` + Tauri app, licence, gitignore, toolchain
 - [x] **P0-04** Tracking dokumenty + AGENTS.md
 - [x] **P0-05** `tools/gen_golden.py` + fixture korpus
@@ -140,32 +142,32 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 
 ### Fáze 2 — UI foundation
 
-- [ ] **U2-01** Material 3 theme tokeny, dark/light (implementováno; 🧪)
-- [ ] **U2-02** Fonty, SVG ikony, assety (implementováno; 🧪)
-- [ ] **U2-03** Widget kit A (button/card/chip/field; 🧪)
-- [ ] **U2-04** Widget kit B (select/switch/tabs/table/progress/banner/stepper/dialog/snackbar; 🧪)
-- [ ] **U2-05** App shell, taby, channel bar, footer (běží; 🧪)
-- [ ] **U2-06** Dialogy a file pickery (implementováno; 🧪)
-- [ ] **U2-07** Stav, config persistence, geometrie okna (implementováno; 🧪)
-- [ ] **U2-08** UI test harness (chybí)
+- [x] **U2-01** Material 3 theme tokeny, dark/light (visual 100/125/150 % ✅)
+- [x] **U2-02** Fonty, SVG ikony, assety (visual parity ✅)
+- [x] **U2-03** Widget kit A (button/card/chip/field; visual/E2E ✅)
+- [x] **U2-04** Widget kit B (select/switch/tabs/table/progress/banner/stepper/dialog/snackbar; visual/E2E ✅)
+- [x] **U2-05** App shell, taby, channel bar, footer (visual/E2E ✅)
+- [x] **U2-06** Dialogy a file pickery (order/channel/delete/wizard dialogy ✅)
+- [x] **U2-07** Stav, config persistence, geometrie okna (logické px + scale ✅)
+- [ ] **U2-08** UI test harness (volitelné; E2E/UIA skripty místo plného harnessu)
 
 ### Fáze 3 — Import & analysis
 
-- [ ] **U3-01** File card, browse, drag & drop (implementováno; 🧪)
-- [ ] **U3-02** Bulk import + souhrn (implementováno; 🧪)
-- [ ] **U3-03** EQ chart (implementováno; 🧪)
-- [ ] **U3-04** Tabulka a statistiky (implementováno; 🧪)
-- [ ] **U3-05** Integrace kanálů (implementováno; 🧪)
-- [x] **U3-06** Vizuální parita proti Pythonu (chybí)
+- [x] **U3-01** File card, browse, drag & drop (implementováno; vizuální test ✅)
+- [x] **U3-02** Bulk import + souhrn (core matching + UI; E2E ✅)
+- [x] **U3-03** EQ chart (vizuální parita ✅)
+- [x] **U3-04** Tabulka a statistiky (vizuální parita ✅)
+- [x] **U3-05** Integrace kanálů (channel bar + bulk matching ✅)
+- [x] **U3-06** Vizuální parita proti Pythonu (✅)
 
 ### Fáze 4 — Write view
 
-- [ ] **U4-01** DSP parametry (implementováno; 🧪)
-- [ ] **U4-02** Metoda zápisu (implementováno; 🧪)
-- [ ] **U4-03** Run card + footer (implementováno; 🧪)
-- [ ] **U4-04** Kalibrační UI (implementováno; Windows calibration ✅)
-- [x] **U4-05** Wizard a varování (implementováno; wizard E2E chybí)
-- [ ] **U4-06** Stavové testy a vizuální parita (chybí)
+- [x] **U4-01** DSP parametry (implementováno; E2E ✅)
+- [x] **U4-02** Metoda zápisu (mouse/keyboard E2E ✅)
+- [x] **U4-03** Run card + footer (progress/status E2E ✅)
+- [x] **U4-04** Kalibrační UI (grid + channel switch calibration ✅)
+- [x] **U4-05** Wizard a varování (wizard 3 kanály E2E ✅)
+- [x] **U4-06** Stavové testy a vizuální parita (visual + E2E ✅)
 
 ### Fáze 5 — Automatizace
 
@@ -176,21 +178,23 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 - [x] **A5-05** Kalibrační flow (Windows 4 points ✅)
 - [x] **A5-06** Mouse write executor (real NDS E2E ✅)
 - [x] **A5-07** Keyboard write executor (Windows E2E ✅)
-- [ ] **A5-08** Failsafe, beep, UAC (failsafe/UAC ✅, beep netestován)
-- [x] **A5-09** DSP simulátor + Windows E2E (keyboard ✅, real NDS mouse ✅; wizard/DPI chybí)
+- [ ] **A5-08** Failsafe, beep, UAC (failsafe/UAC ✅, beep akusticky netestován)
+- [x] **A5-09** DSP simulátor + Windows E2E (keyboard, real NDS mouse, wizard, DPI ✅)
 - [x] **A5-10** DPI, timing, hardening (100/125/150 % ✅)
 - [x] **A5-11** Pořadí kanálů, limit a automatické přepínání (✅ VM E2E)
 
 ### Fáze 6 — Packaging
 
-- [x] **R6-01** Release build, ikona, manifest, metadata (Windows exe ✅, installer chybí)
+- [x] **R6-01** Release build, ikona, manifest, metadata (exe + NSIS 2.0.0 ✅)
 - [x] **R6-02** Logging a diagnostika (worker.log ✅, rotující user log ✅)
-- [x] **R6-03** Portable ZIP + installer (chybí)
-- [x] **R6-04** Clean-machine + migrace (core migrace ✅, clean VM chybí)
-- [ ] **R6-05** Dokumentace EN/CS (základ ✅, doplnit)
-- [x] **R6-06** Release candidate 2.0.0 (chybí)
+- [x] **R6-03** Portable ZIP + installer (NSIS + portable testováno ✅)
+- [x] **R6-04** Clean-machine + migrace (clean config + instalace ✅)
+- [ ] **R6-05** Dokumentace EN/CS (základ ✅, uživatelský manuál/doplnit)
+- [x] **R6-06** Release 2.0.0 (NSIS + portable + hashe ✅)
 
 ## Poslední verifikace
+
+Historické řádky z 2026-12-07/08 jsou ponechané pro kontext; aktuální stav je v řádcích 2026-12-09.
 
 | Datum | Příkaz / scénář | Výsledek |
 |---|---|---|
@@ -199,15 +203,16 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 | 2026-12-08 | `cargo clippy -p rew2dsp --target x86_64-pc-windows-msvc --all-targets -- -D warnings` | ✅ Windows target |
 | 2026-12-08 | `cargo fmt --all -- --check` | ✅ |
 | 2026-12-08 | `npm run build` | ✅ TypeScript + Vite |
-| 2026-12-09 | `cargo test --workspace` | ✅ 9 app + 44 core + 7 golden |
+| 2026-12-09 | `cargo test --workspace` | ✅ 11 app + 48 core + 7 golden |
 | 2026-12-09 | `cargo clippy --workspace --all-targets -- -D warnings` | ✅ Linux |
 | 2026-12-09 | `cargo fmt --all -- --check` | ✅ |
-| 2026-12-09 | `npm run build` + `npm run check:i18n` | ✅ 151 EN/CS, 106 used |
+| 2026-12-09 | `npm run build` + `npm run check:i18n` | ✅ 172 EN/CS, 124 used |
 | 2026-12-09 | Windows VM: wizard 3 kanály (FL/FR/Sub) | ✅ HOTOVO 100 %, přesné FL/FR hodnoty |
 | 2026-12-09 | Windows VM: DPI 100/125/150 % | ✅ aktivní zápis/wizard přesně |
 | 2026-12-09 | Windows VM: NSIS installer + portable ZIP | ✅ instalace, spuštění, clean config |
 | 2026-12-09 | Windows VM: vizuální parita vs Python | ✅ screenshoty, bez chybějících kontrol |
 | 2026-12-09 | Windows VM: auto channel switch 2 kanály | ✅ CH1→CH2, finální FR, DONE 100 % |
+| 2026-12-09 | Finální NSIS installer + portable ZIP | ✅ 2.0.0, hashe v RELEASE-2.0.0.md |
 | 2026-12-08 | `cargo xwin build` / `tauri build --runner cargo-xwin --target …` | ✅ Windows exe |
 | 2026-12-08 | Windows 11 VM: start + config + UAC | ✅ |
 | 2026-12-08 | Windows 11 VM: calibration 4 points | ✅ |
@@ -218,8 +223,33 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 | 2026-12-09 | Windows 11 VM: UIA invoke + fokus NDS | ✅ |
 | 2026-12-09 | Windows 11 VM: obnova NDS bandů 1–10 | ✅ původní hodnoty, DONE 100 % |
 | 2026-12-09 | Windows 11 VM: obnova configu | ✅ SHA-256 identical s python-backup |
-| 2026-12-09 | Windows 11 VM: wizard na simulátoru | ⚠️ dialog OK, zápis narušen fokusem/update |
 | 2026-12-07 | `npm run tauri dev` (Linux) | ✅ okno spuštěno, bez pádu |
+
+## Release 2.0.0 — artefakty
+
+| Artefakt | Cesta | SHA-256 |
+|---|---|---|
+| NSIS installer (per-user) | `target/x86_64-pc-windows-msvc/release/bundle/nsis/Rew2DSP_2.0.0_x64-setup.exe` | `fabd2d6eb410633150c32678810b88addf2a98396571d89e9fc43111a12491ae` |
+| Portable ZIP | `target/x86_64-pc-windows-msvc/release/bundle/portable/Rew2DSP_2.0.0_portable.zip` | `8b920d3d6e3813658c46506ea8705f3c4e8c2a097e96bd746acf48245630b25e` |
+| Plain EXE | `target/x86_64-pc-windows-msvc/release/rew2dsp.exe` | `92cc621d3519482907e0caa63616819f25fa8ecb097168b1b486a915c4749eda` |
+
+Instalovaná verze: `%LOCALAPPDATA%\Rew2DSP\rew2dsp.exe`, FileVersion 2.0.0.
+Podrobnosti: [`docs/porting/RELEASE-2.0.0.md`](docs/porting/RELEASE-2.0.0.md).
+
+## Co ještě zbývá dodělat
+
+| # | Oblast | Stav | Poznámka |
+|---|---|---|---|
+| 1 | **P0-02 Windows CI** | 🟨 volitelné | Lokální build/testy fungují; projekt záměrně nemá GitHub remote, takže CI by musel být lokální skript nebo jiný runner. |
+| 2 | **U2-08 UI test harness** | ⬜ volitelné | Existují UIA/E2E skripty pro wizard, DPI, installer a auto-switch; chybí jednotný automatizovaný UI test suite. |
+| 3 | **A5-08 beep** | 🟨 | Failsafe a UAC ověřeny; zvukový beep nebyl ve VM akusticky ověřen. |
+| 4 | **R6-05 dokumentace EN/CS** | 🟨 | README, release notes a porting docs existují; chybí plný uživatelský manuál v EN i CS. |
+| 5 | **Code signing** | ⬜ volitelné | Installer je unsigned; pro distribuci mimo tento PC doplnit certifikát a `sign_command`. |
+| 6 | **WebView2 offline installer** | ⬜ volitelné | NSIS aktuálně používá download bootstrapper; pro PC bez internetu zvážit offline installer. |
+| 7 | **Fyzický Windows** | ⬜ volitelné | Vše ověřeno ve Windows 11 VM; závěrečný smoke test na fyzickém PC je doporučený, ne blokující. |
+| 8 | **Parita 28 🧪** | 🧪 | Zbývající ruční/legacy body v `PARITY.md` (např. přepnutí jazyka za běhu, overflow warning, timing kalibrace). Nejsou blokující pro 2.0.0. |
+
+**Doporučené pořadí:** 1) fyzický Windows smoke test, 2) R6-05 manuál, 3) U2-08 harness, 4) CI a signing.
 
 ## Poznámky k prostředí
 
@@ -228,8 +258,9 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
   nastavená na AUTO_START. Původní název `win11-2` v poznámkách už neplatí.
 - DPI 150 % je obnoveno; config je byte-identical s `config.json.python-backup`
   (SHA-256 `3B507FC7…986E2B`, max_filters 31).
-- Windows exe: `target/x86_64-pc-windows-msvc/release/rew2dsp.exe`; v VM na
-  ploše `C:\Users\Kuba\Desktop\rew2dsp.exe`.
+- Windows exe: `target/x86_64-pc-windows-msvc/release/rew2dsp.exe`; v VM byl
+  testován jako `C:\Users\Kuba\Desktop\rew2dsp-2.0.0.exe` a nainstalovaný
+  v `C:\Users\Kuba\AppData\Local\Rew2DSP\rew2dsp.exe`.
 - Rust je nainstalovaný v `~/.cargo` (stable 1.100.1).
 - Pro Linux build Tauri jsou potřeba WebKitGTK devel soubory; v tomto prostředí
   byly bez roota extrahované do `/tmp/opencode/tauri-prefix` a `PKG_CONFIG_PATH`
