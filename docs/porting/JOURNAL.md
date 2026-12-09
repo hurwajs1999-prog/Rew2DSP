@@ -261,3 +261,19 @@ clippy/fmt ✅; i18n 172/172.
 **Testy:** 13 app + 48 core + 7 golden; UI harness 20; build; i18n.
 **Next:** fyzický Windows smoke test; volitelně CI/signing.
 **Blokery:** žádné.
+
+
+## 2026-12-09 — new VectorCraft logo
+
+**Cíl:** vytvořit jednoduché výstižné logo ve stylu aplikace pomocí VectorCraft.
+**Hotovo:**
+- Přes ArtCraft Launcher byl stažen VectorCraft 0.25.3 (AppImage, SHA-256
+  `de07b088…1744`) a zaevidován v launcheru.
+- Logo vytvořeno headless přes `vectorcraft-cli`: zaoblený čtverec v tmavém
+  gradientu, tenký border a gradientní „R“ tažené jedním tahem.
+- Nové assety: `src/assets/Rew2DSP_logo.svg`, `.png`, Tauri ikony; editovatelný
+  zdroj `docs/brand/Rew2DSP_logo.vectorcraft` + build recipe.
+**Testy:** `npm run build`, `npm run test:ui`, Rust testy; UI logo vizuálně
+zkontrolováno v 32 px i 1024 px.
+**Next:** fyzický Windows smoke test; volitelně CI/signing.
+**Blokery:** žádné.

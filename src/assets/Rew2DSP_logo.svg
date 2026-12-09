@@ -1,49 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="linear-gradient-1" x1="496" y1="496" x2="16" y2="16" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#0b1120"/>
       <stop offset="0.55" stop-color="#101a2e"/>
       <stop offset="1" stop-color="#151c2c"/>
     </linearGradient>
-    <linearGradient id="bar" x1="0" y1="0" x2="0" y2="1">
+    <clipPath id="clip-path-1">
+      <path d="M128 16 L384 16 C445.856 16 496 66.144 496 128 L496 384 C496 445.856 445.856 496 384 496 L128 496 C66.144 496 16 445.856 16 384 L16 128 C16 66.144 66.144 16 128 16 Z"/>
+    </clipPath>
+    <linearGradient id="linear-gradient-2" x1="425" y1="423" x2="91" y2="89" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#38bdf8"/>
       <stop offset="0.55" stop-color="#8b5cf6"/>
       <stop offset="1" stop-color="#2563eb"/>
     </linearGradient>
-    <linearGradient id="barAccent" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#10b981"/>
-      <stop offset="0.6" stop-color="#38bdf8"/>
-      <stop offset="1" stop-color="#2563eb"/>
-    </linearGradient>
   </defs>
-
-  <!-- Podklad: zaoblený čtverec -->
-  <rect x="8" y="8" width="496" height="496" rx="116" fill="url(#bg)"/>
-  <rect x="8" y="8" width="496" height="496" rx="116" fill="none" stroke="#2a3754" stroke-width="5"/>
-
-  <!-- Základna sloupců -->
-  <line x1="84" y1="312" x2="428" y2="312" stroke="#1e293b" stroke-width="6" stroke-linecap="round"/>
-
-  <!-- EQ sloupce: 7 pásem (x, výška h) -->
-  <!-- h: 72, 128, 196, 252, 196, 128, 72 -->
-  <rect x="112" y="240" width="36" height="72" rx="18" fill="url(#bar)"/>
-  <rect x="164" y="184" width="36" height="128" rx="18" fill="url(#bar)"/>
-  <rect x="216" y="116" width="36" height="196" rx="18" fill="url(#barAccent)"/>
-  <rect x="268" y="60" width="36" height="252" rx="18" fill="url(#barAccent)"/>
-  <rect x="320" y="116" width="36" height="196" rx="18" fill="url(#bar)"/>
-  <rect x="372" y="184" width="36" height="128" rx="18" fill="url(#bar)"/>
-  <rect x="424" y="240" width="36" height="72" rx="18" fill="url(#bar)"/>
-
-  <!-- Křivka přes vrcholky sloupců (frekvenční odezva) -->
-  <polyline points="130,240 182,184 234,116 286,60 338,116 390,184 442,240"
-            fill="none" stroke="#f8fafc" stroke-width="7"
-            stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
-
-  <!-- Název -->
-  <text x="256" y="418" text-anchor="middle"
-        font-family="'Segoe UI', Arial, sans-serif" font-size="72"
-        font-weight="700" letter-spacing="3" fill="#f8fafc">Rew2DSP</text>
-  <text x="256" y="456" text-anchor="middle"
-        font-family="'Segoe UI', Arial, sans-serif" font-size="24"
-        font-weight="600" letter-spacing="6" fill="#94a3b8">AUTO · EQ · DSP</text>
+  <title>Rew2DSP Logo</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path d="M128 16 L384 16 C445.856 16 496 66.144 496 128 L496 384 C496 445.856 445.856 496 384 496 L128 496 C66.144 496 16 445.856 16 384 L16 128 C16 66.144 66.144 16 128 16 Z" fill="url(#linear-gradient-1)"/>
+    <g>
+      <path d="M128 16 L384 16 C445.856 16 496 66.144 496 128 L496 384 C496 445.856 445.856 496 384 496 L128 496 C66.144 496 16 445.856 16 384 L16 128 C16 66.144 66.144 16 128 16 Z" fill="none" stroke="#2a3754" stroke-width="8" stroke-miterlimit="10" clip-path="url(#clip-path-1)"/>
+    </g>
+    <path d="M148 408 L148 104 L252 104 C330 104 368 144 368 196 C368 248 330 292 252 292 L148 292 M248 292 L368 408" fill="none" stroke="url(#linear-gradient-2)" stroke-width="72" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
 </svg>

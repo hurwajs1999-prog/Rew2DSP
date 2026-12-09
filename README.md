@@ -185,6 +185,7 @@ src-tauri/             Tauri app, commands, state, Windows automation
 tools/gen_golden.py    Generates parity fixtures from the Python baseline
 tools/fixtures/        Sample inputs used by the parity suite
 docs/manual/           Czech and English user manuals
+docs/brand/            Editable logo source and VectorCraft build recipe
 docs/porting/          Plan, decisions, parity matrix, journal
 PROGRESS.md            Living task dashboard
 AGENTS.md              Session protocol for local AI-assisted development

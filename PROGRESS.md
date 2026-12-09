@@ -89,6 +89,11 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 - **Config cesta:** nová `~/.config/rew2dsp/config.json`; existující config
   z původní Python složky se při startu jednorázově zkopíruje, legacy složka
   zůstává beze změny (migrace + testy).
+- **Nové logo:** jednoduchá zaoblená ikona s gradientním „R“ (signal/response
+  stroke), vytvořená ve VectorCraft 0.25.3. Zdroj:
+  `docs/brand/Rew2DSP_logo.vectorcraft`, build recipe
+  `docs/brand/build-logo.json`; SVG/PNG v `src/assets`, ikony v
+  `src-tauri/icons`.
 
 ## Aktuální focus
 
@@ -155,7 +160,7 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 ### Fáze 2 — UI foundation
 
 - [x] **U2-01** Material 3 theme tokeny, dark/light (visual 100/125/150 % ✅)
-- [x] **U2-02** Fonty, SVG ikony, assety (visual parity ✅)
+- [x] **U2-02** Fonty, SVG ikony, assety (nové logo + visual parity ✅)
 - [x] **U2-03** Widget kit A (button/card/chip/field; visual/E2E ✅)
 - [x] **U2-04** Widget kit B (select/switch/tabs/table/progress/banner/stepper/dialog/snackbar; visual/E2E ✅)
 - [x] **U2-05** App shell, taby, channel bar, footer (visual/E2E ✅)
@@ -244,9 +249,9 @@ Historické řádky z 2026-12-07/08 jsou ponechané pro kontext; aktuální stav
 
 | Artefakt | Cesta | SHA-256 |
 |---|---|---|
-| NSIS installer (per-user) | `target/x86_64-pc-windows-msvc/release/bundle/nsis/Rew2DSP_2.0.0_x64-setup.exe` | `6d63ba2f31cad12435b194bee2ee3318b7dc1134c391e437f727ae3832b5fdf5` |
-| Portable ZIP | `target/x86_64-pc-windows-msvc/release/bundle/portable/Rew2DSP_2.0.0_portable.zip` | `e1e44fd958cbbbbef095b861c722259481becdcaa42e2518c2c6b0fa612c3bef` |
-| Plain EXE | `target/x86_64-pc-windows-msvc/release/rew2dsp.exe` | `391bd0ba9559176174eddd42ef15eba8957a863bf745ebd974f3a5f1175e46e6` |
+| NSIS installer (per-user) | `target/x86_64-pc-windows-msvc/release/bundle/nsis/Rew2DSP_2.0.0_x64-setup.exe` | `8f5d4fa92863ba291cbcd4a5030231f1f308c7edac6c144efacf2038903e4cff` |
+| Portable ZIP | `target/x86_64-pc-windows-msvc/release/bundle/portable/Rew2DSP_2.0.0_portable.zip` | `873b815071056b79bf053d0e3f1bb0cd01b468287f7388dd52625fa41a8021cd` |
+| Plain EXE | `target/x86_64-pc-windows-msvc/release/rew2dsp.exe` | `2fbfca01ec708e2daf388f5fb96d110e1acf06cd6990a0f923aee9301eabff96` |
 
 Instalovaná verze: `%LOCALAPPDATA%\Rew2DSP\rew2dsp.exe`, FileVersion 2.0.0.
 Podrobnosti: [`docs/porting/RELEASE-2.0.0.md`](docs/porting/RELEASE-2.0.0.md).
@@ -291,6 +296,8 @@ Podrobnosti: [`docs/porting/RELEASE-2.0.0.md`](docs/porting/RELEASE-2.0.0.md).
 - [Journal](docs/porting/JOURNAL.md)
 - [Windows E2E](docs/porting/WINDOWS-E2E.md)
 - [Release 2.0.0](docs/porting/RELEASE-2.0.0.md)
+- [Logo a brand](docs/brand/README.md)
+- [Logo evidence](docs/porting/evidence/2026-12-09/logo/)
 - [Evidence 2026-12-09](docs/porting/evidence/2026-12-09/)
 - [i18n audit](docs/porting/I18N-AUDIT.md)
 - [Evidence](docs/porting/evidence/2026-12-08/)

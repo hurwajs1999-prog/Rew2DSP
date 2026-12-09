@@ -7,9 +7,9 @@ Python application; no GitHub remote, local project only.
 
 | Artifact | Path | SHA-256 |
 |---|---|---|
-| NSIS installer (per-user) | `target/x86_64-pc-windows-msvc/release/bundle/nsis/Rew2DSP_2.0.0_x64-setup.exe` | `6d63ba2f31cad12435b194bee2ee3318b7dc1134c391e437f727ae3832b5fdf5` |
-| Portable ZIP | `target/x86_64-pc-windows-msvc/release/bundle/portable/Rew2DSP_2.0.0_portable.zip` | `e1e44fd958cbbbbef095b861c722259481becdcaa42e2518c2c6b0fa612c3bef` |
-| Plain executable | `target/x86_64-pc-windows-msvc/release/rew2dsp.exe` | `391bd0ba9559176174eddd42ef15eba8957a863bf745ebd974f3a5f1175e46e6` |
+| NSIS installer (per-user) | `target/x86_64-pc-windows-msvc/release/bundle/nsis/Rew2DSP_2.0.0_x64-setup.exe` | `8f5d4fa92863ba291cbcd4a5030231f1f308c7edac6c144efacf2038903e4cff` |
+| Portable ZIP | `target/x86_64-pc-windows-msvc/release/bundle/portable/Rew2DSP_2.0.0_portable.zip` | `873b815071056b79bf053d0e3f1bb0cd01b468287f7388dd52625fa41a8021cd` |
+| Plain executable | `target/x86_64-pc-windows-msvc/release/rew2dsp.exe` | `2fbfca01ec708e2daf388f5fb96d110e1acf06cd6990a0f923aee9301eabff96` |
 
 The NSIS installer installs to `%LOCALAPPDATA%\Rew2DSP` and does not require
 administrator rights for installation. The app still requests elevation at
@@ -25,6 +25,7 @@ startup for input into elevated DSP editors.
 - NSIS install, portable ZIP, clean-config start (6 default profiles).
 - Config migration from the original Python folder to `~/.config/rew2dsp` (legacy folder untouched).
 - Python-vs-Rust visual comparison at 1180×860 and 150 % DPI.
+- New 2.0.0 logo (VectorCraft 0.25.3); editable source in `docs/brand/`.
 - `cargo test --workspace`: 11 app + 48 core + 7 golden tests.
 - `npm run build` and `npm run check:i18n`: 172 EN/CS keys, 124 used.
 - `npm run test:ui`: 18 App + 2 Chart tests (Vitest + Testing Library).
