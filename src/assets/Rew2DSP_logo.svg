@@ -9,18 +9,19 @@
     <clipPath id="clip-path-1">
       <path d="M128 16 L384 16 C445.856 16 496 66.144 496 128 L496 384 C496 445.856 445.856 496 384 496 L128 496 C66.144 496 16 445.856 16 384 L16 128 C16 66.144 66.144 16 128 16 Z"/>
     </clipPath>
-    <linearGradient id="linear-gradient-2" x1="425" y1="423" x2="91" y2="89" gradientUnits="userSpaceOnUse">
+    <linearGradient id="linear-gradient-2" x1="434" y1="426" x2="94" y2="86" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#38bdf8"/>
       <stop offset="0.55" stop-color="#8b5cf6"/>
       <stop offset="1" stop-color="#2563eb"/>
     </linearGradient>
   </defs>
-  <title>Rew2DSP Logo</title>
+  <title>Rew2DSP Logo B</title>
   <g id="Layer_1" data-name="Layer 1">
     <path d="M128 16 L384 16 C445.856 16 496 66.144 496 128 L496 384 C496 445.856 445.856 496 384 496 L128 496 C66.144 496 16 445.856 16 384 L16 128 C16 66.144 66.144 16 128 16 Z" fill="url(#linear-gradient-1)"/>
     <g>
       <path d="M128 16 L384 16 C445.856 16 496 66.144 496 128 L496 384 C496 445.856 445.856 496 384 496 L128 496 C66.144 496 16 445.856 16 384 L16 128 C16 66.144 66.144 16 128 16 Z" fill="none" stroke="#2a3754" stroke-width="8" stroke-miterlimit="10" clip-path="url(#clip-path-1)"/>
     </g>
-    <path d="M148 408 L148 104 L252 104 C330 104 368 144 368 196 C368 248 330 292 252 292 L148 292 M248 292 L368 408" fill="none" stroke="url(#linear-gradient-2)" stroke-width="72" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="112" y1="408" x2="400" y2="408" fill="none" stroke="#2a3754" stroke-width="6" stroke-linecap="round" stroke-miterlimit="10"/>
+    <path d="M148 408 L148 104 L252 104 C330 104 368 144 368 196 C368 248 330 292 252 292 L148 292 M248 292 C286 292 300 330 320 356 C338 380 356 396 380 408" fill="none" stroke="url(#linear-gradient-2)" stroke-width="72" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
 </svg>

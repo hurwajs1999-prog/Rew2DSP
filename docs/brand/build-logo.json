@@ -1,5 +1,5 @@
 [
- {"command":"file.new","params":{"name":"Rew2DSP Logo","width":512,"height":512,"units":"Pixels","backgroundContents":"transparent","colorMode":"rgb","rasterEffectsPpi":300}},
+ {"command":"file.new","params":{"name":"Rew2DSP Logo B","width":512,"height":512,"units":"Pixels","backgroundContents":"transparent","colorMode":"rgb","rasterEffectsPpi":300}},
  {"command":"shape.rectangle","params":{"x":16,"y":16,"width":480,"height":480,"radius":112}},
  {"command":"paint.setFill","params":{"id":"$1.id","gradient":{"kind":"linear","stops":[{"offset":0,"color":"#0b1120"},{"offset":0.55,"color":"#101a2e"},{"offset":1,"color":"#151c2c"}],"angle":135}}},
  {"command":"paint.setStroke","params":{"id":"$1.id","none":true}},
@@ -7,8 +7,12 @@
  {"command":"paint.setFill","params":{"id":"$4.id","none":true}},
  {"command":"paint.setStroke","params":{"id":"$4.id","color":"#2a3754"}},
  {"command":"stroke.set","params":{"id":"$4.id","weight":4,"align":"inside"}},
- {"command":"path.create","params":{"d":"M148 408 V104 H252 C330 104 368 144 368 196 C368 248 330 292 252 292 H148 M248 292 L368 408"}},
+ {"command":"path.create","params":{"d":"M112 408 H400"}},
  {"command":"paint.setFill","params":{"id":"$8.id","none":true}},
- {"command":"paint.setStroke","params":{"id":"$8.id","gradient":{"kind":"linear","stops":[{"offset":0,"color":"#38bdf8"},{"offset":0.55,"color":"#8b5cf6"},{"offset":1,"color":"#2563eb"}],"angle":135}}},
- {"command":"stroke.set","params":{"id":"$8.id","weight":72,"cap":"round","join":"round"}}
+ {"command":"paint.setStroke","params":{"id":"$8.id","color":"#2a3754"}},
+ {"command":"stroke.set","params":{"id":"$8.id","weight":6,"cap":"round"}},
+ {"command":"path.create","params":{"d":"M148 408 V104 H252 C330 104 368 144 368 196 C368 248 330 292 252 292 H148 M248 292 C286 292 300 330 320 356 C338 380 356 396 380 408"}},
+ {"command":"paint.setFill","params":{"id":"$12.id","none":true}},
+ {"command":"paint.setStroke","params":{"id":"$12.id","gradient":{"kind":"linear","stops":[{"offset":0,"color":"#38bdf8"},{"offset":0.55,"color":"#8b5cf6"},{"offset":1,"color":"#2563eb"}],"angle":135}}},
+ {"command":"stroke.set","params":{"id":"$12.id","weight":72,"cap":"round","join":"round"}}
 ]

@@ -1,8 +1,8 @@
 # Rew2DSP brand mark
 
 The 2.0.0 logo is a simple rounded-square app mark: a bold **R** built from a
-single gradient stroke. The bowl reads as the letter, the diagonal leg as a
-signal/response curve. It uses the application palette:
+single gradient stroke. The bowl reads as the letter and the diagonal leg is a
+smooth frequency-response curve. It uses the application palette:
 
 - background `#0b1120` → `#101a2e` → `#151c2c`
 - border `#2a3754`
