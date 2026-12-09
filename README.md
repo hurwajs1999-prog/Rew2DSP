@@ -123,6 +123,9 @@ npm run build
 # EN/CS dictionary parity and key usage
 npm run check:i18n
 
+# React UI harness (Vitest + Testing Library, jsdom)
+npm run test:ui
+
 # Rust app compile check (needs the platform Tauri prerequisites)
 cargo check -p rew2dsp
 ```

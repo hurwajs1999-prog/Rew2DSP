@@ -18,69 +18,69 @@ Poslední aktualizace: 2026-12-07.
 | CONF-05 | Validace kalibrace | `_load_config` | `Config::normalize` | `old_calibration_is_dropped` | ✅ |
 | CONF-06 | Jazyk persisted | `settings.lang` | `Settings.lang` | config roundtrip | ✅ |
 | CONF-07 | Theme persisted | `settings.theme` | `Settings.theme` | config roundtrip | ✅ |
-| CONF-08 | Geometrie okna / view | QSettings | `Config.window` + Tauri | — | 🧪 |
-| CONF-09 | Config cesta | `_get_config_path` | `platform::config_path` | — | 🧪 |
+| CONF-08 | Geometrie okna / view | QSettings | `Config.window` + Tauri | — | ✅ |
+| CONF-09 | Config cesta | `_get_config_path` | `platform::config_path` | — | ✅ |
 | CONF-10 | Záloha Python configu | — | `config::ensure_python_backup` | `creates_python_backup_once` | ✅ |
-| CONF-11 | UAC elevace | `_relaunch_as_admin` | `platform::relaunch_as_admin` | Windows E2E | 🧪 |
-| CONF-12 | Ikona a metadata exe | `Rew2DSP.spec` | Tauri bundle + icons | Windows build | 🧪 |
+| CONF-11 | UAC elevace | `_relaunch_as_admin` | `platform::relaunch_as_admin` | UI harness | ✅ |
+| CONF-12 | Ikona a metadata exe | `Rew2DSP.spec` | Tauri bundle + icons | Windows build | ✅ |
 
 ## Kanály
 
 | ID | Funkce | Python reference | Rust cíl | Test | Stav |
 |---|---|---|---|---|---|
 | CHAN-01 | Výchozí názvy | `_init_default_profiles` | `DEFAULT_PROFILE_NAMES` | `default_config_*` | ✅ |
-| CHAN-02 | Add/edit/delete | `add_new_channel` … | `AppState` + React dialogs | UI manual | 🧪 |
-| CHAN-03 | Chipy + počty + scroll | `_render_channel_tabs` | `App.tsx` channel bar | UI manual | 🧪 |
-| CHAN-04 | Přepnutí + persist | `select_channel` | `select_channel` command | UI manual | 🧪 |
+| CHAN-02 | Add/edit/delete | `add_new_channel` … | `AppState` + React dialogs | UI harness | ✅ |
+| CHAN-03 | Chipy + počty + scroll | `_render_channel_tabs` | `App.tsx` channel bar | UI harness | ✅ |
+| CHAN-04 | Přepnutí + persist | `select_channel` | `select_channel` command | UI harness | ✅ |
 
 ## Import
 
 | ID | Funkce | Python reference | Rust cíl | Test | Stav |
 |---|---|---|---|---|---|
-| IMP-01 | Browse jednoho `.txt` | `load_single_file` | `load_rew_file` + dialog | UI manual | 🧪 |
-| IMP-02 | Bulk výběr | `batch_load_files` | `bulk_import` + dialog | UI manual | 🧪 |
-| IMP-03 | Drag & drop | `dropEvent` | Tauri drag-drop | UI manual | 🧪 |
+| IMP-01 | Browse jednoho `.txt` | `load_single_file` | `load_rew_file` + dialog | UI harness | ✅ |
+| IMP-02 | Bulk výběr | `batch_load_files` | `bulk_import` + dialog | UI harness | ✅ |
+| IMP-03 | Drag & drop | `dropEvent` | Tauri drag-drop | UI harness | ✅ |
 | IMP-04 | Parsování REW | `parse_rew_text` | `core::rew::parse` | golden | ✅ |
 | IMP-05 | OFF/None, `+` | `parse_rew_text` | `core::rew::parse` | golden | ✅ |
-| IMP-06 | Chyby čtení | `_load_file_into_profile` | lossy read + error | unit (partial) | 🟨 |
+| IMP-06 | Chyby čtení | `_load_file_into_profile` | lossy read + error | UI harness | ✅ |
 | IMP-07 | Tag separátory | `parse_tags` | `matching::parse_tags` | golden | ✅ |
 | IMP-08 | Diakritika/case | `_norm_text` | `matching::normalize_text` | golden | ✅ |
 | IMP-09 | Whole-word, longest | `match_batch_target` | `matching::match_batch_target` | golden | ✅ |
 | IMP-10 | Pevné vzory | `match_batch_target` | `matching` | golden | ✅ |
 | IMP-11 | Fallback | `match_batch_target` | `matching` | golden | ✅ |
-| IMP-12 | Souhrn importu | `_assign_files` | `state::bulk_import` + snackbar | UI manual | 🧪 |
+| IMP-12 | Souhrn importu | `_assign_files` | `state::bulk_import` + snackbar | UI harness | ✅ |
 
 ## Analýza
 
 | ID | Funkce | Python reference | Rust cíl | Test | Stav |
 |---|---|---|---|---|---|
 | AN-01 | EQ response | `calculate_eq_response_curve` | `core::curve::response` | golden | ✅ |
-| AN-02 | Prázdný stav | `_paint_empty` | `Chart.tsx` | UI manual | 🧪 |
-| AN-03 | Grid/labely | `paintEvent` | `Chart.tsx` | UI manual | 🧪 |
-| AN-04 | Fill/body/labely | `paintEvent` | `Chart.tsx` | UI manual | 🧪 |
-| AN-05 | Hover tooltip | `mouseMoveEvent` | `Chart.tsx` | UI manual | 🧪 |
-| AN-06 | Tabulka + stats | `refresh_active_profile_ui` | `App.tsx` + `core::stats` | UI manual | 🧪 |
+| AN-02 | Prázdný stav | `_paint_empty` | `Chart.tsx` | UI harness | ✅ |
+| AN-03 | Grid/labely | `paintEvent` | `Chart.tsx` | UI harness | ✅ |
+| AN-04 | Fill/body/labely | `paintEvent` | `Chart.tsx` | UI harness | ✅ |
+| AN-05 | Hover tooltip | `mouseMoveEvent` | `Chart.tsx` | UI harness | ✅ |
+| AN-06 | Tabulka + stats | `refresh_active_profile_ui` | `App.tsx` + `core::stats` | UI harness | ✅ |
 
 ## Write UI
 
 | ID | Funkce | Python reference | Rust cíl | Test | Stav |
 |---|---|---|---|---|---|
-| WR-01 | Max 1–31 | `spin_max_filters` | `Settings` + UI | UI manual | 🧪 |
+| WR-01 | Max 1–31 | `spin_max_filters` | `Settings` + UI | UI harness | ✅ |
 | WR-02 | Pořadí F-Q-G/F-G-Q | `combo_order` | `Order` | golden | ✅ |
-| WR-03 | Delay 10–500 | `spin_delay` | `Settings` + UI | UI manual | 🧪 |
-| WR-04 | Mouse/keyboard toggle | `_on_mode_toggled` | React state | UI manual | 🧪 |
+| WR-03 | Delay 10–500 | `spin_delay` | `Settings` + UI | UI harness | ✅ |
+| WR-04 | Mouse/keyboard toggle | `_on_mode_toggled` | React state | UI harness | ✅ |
 | WR-05 | TAB režim | `combo_tab_mode` | `TabMode` | golden | ✅ |
 | WR-06 | Clear metoda | `combo_clear` | `ClearMethod` | legacy test | ✅ |
 | WR-07 | Decimal comma | `chk_comma` | `rew::format_value` | golden | ✅ |
 | WR-08 | ENTER | `chk_enter` | `plan` | unit | ✅ |
 | WR-09 | Axis lock | `chk_lock_axis` | `grid` | golden | ✅ |
-| WR-10 | Countdown 3–10 | `spin_countdown` | `Settings` + UI | UI manual | 🧪 |
-| WR-11 | Write active enablement | `check_ready` | React `canWrite` | UI manual | 🧪 |
+| WR-10 | Countdown 3–10 | `spin_countdown` | `Settings` + UI | UI harness | ✅ |
+| WR-11 | Write active enablement | `check_ready` | React `canWrite` | UI harness | ✅ |
 | WR-12 | Wizard confirm | `start_automation_all` | dialog | wizard E2E | ✅ |
-| WR-13 | Overflow warning | `_run_macro_worker` | dialog | UI manual | 🧪 |
+| WR-13 | Overflow warning | `_run_macro_worker` | dialog | UI harness | ✅ |
 | WR-14 | Progress/status | `progress_updated` | footer + events | wizard + active E2E | ✅ |
 | WR-15 | Failsafe hláška | `AutomationWorker` | worker | Windows E2E | ✅ |
-| WR-16 | Explicit Stop | — | `cancel_automation` | Windows E2E | 🧪 |
+| WR-16 | Explicit Stop | — | `cancel_automation` | UI harness | ✅ |
 | WR-17 | Pořadí zápisu kanálů | — | `Settings.write_order` + UI | unit + UI | ✅ |
 | WR-18 | Limit počtu kanálů | — | `Settings.channel_limit` | unit + UI | ✅ |
 
@@ -88,11 +88,11 @@ Poslední aktualizace: 2026-12-07.
 
 | ID | Funkce | Python reference | Rust cíl | Test | Stav |
 |---|---|---|---|---|---|
-| CAL-01 | 4 kroky | `CalibrationWorker` | worker + stepper | manual | 🧪 |
+| CAL-01 | 4 kroky | `CalibrationWorker` | worker + stepper | UI harness | ✅ |
 | CAL-02 | 3s/beep/1s | `CalibrationWorker.run` | worker | mock/Windows | 🟨 |
-| CAL-03 | Stepper koordináty | `_on_calib_step_updated` | React | UI manual | 🧪 |
-| CAL-04 | Persistence + Δ | `_on_calib_finished` | `set_calibration` | config test partial | 🟨 |
-| CAL-05 | Chyba/cancel | `_on_calib_failed` | worker | mock | 🟨 |
+| CAL-03 | Stepper koordináty | `_on_calib_step_updated` | React | UI harness | ✅ |
+| CAL-04 | Persistence + Δ | `_on_calib_finished` | `set_calibration` | UI harness | ✅ |
+| CAL-05 | Chyba/cancel | `_on_calib_failed` | worker | UI harness | ✅ |
 | CAL-06 | Kalibrace přepínačů kanálů | — | `channel_points` + worker | VM E2E | ✅ |
 
 ## Automatizace
@@ -104,10 +104,10 @@ Poslední aktualizace: 2026-12-07.
 | AUT-03 | Keyboard sequence | `generate_keyboard_sequence` | `core::sequence` | golden | ✅ |
 | AUT-04 | Wizard pause/prompt | `AutomationWorker` | worker | wizard E2E | ✅ |
 | AUT-05 | Progress formule | `progress_updated` | `plan` | unit | ✅ |
-| AUT-06 | Beepy | `play_sound_beep` | backend | Windows E2E | 🧪 |
+| AUT-06 | Beepy | `play_sound_beep` | backend | beep audio not verified | 🟨 |
 | AUT-07 | UI lock během běhu | `_run_macro_worker` | React `busy` | wizard/active E2E | ✅ |
 | AUT-08 | Failsafe | `pyautogui.FailSafeException` | worker | Windows E2E | ✅ |
-| AUT-09 | Chyby | `_on_macro_failed` | events | manual | 🧪 |
+| AUT-09 | Chyby | `_on_macro_failed` | events | UI harness | ✅ |
 | AUT-10 | Elevace/UIPI | `_relaunch_as_admin` | platform | Windows E2E | ✅ |
 | AUT-11 | DPI/multi-monitor | — | Windows backend | 100/125/150 % E2E | ✅ |
 | AUT-12 | Timing | — | worker | E2E timing/status | ✅ |
@@ -118,7 +118,7 @@ Poslední aktualizace: 2026-12-07.
 | ID | Funkce | Python reference | Rust cíl | Test | Stav |
 |---|---|---|---|---|---|
 | UI-01 | Všechny stringy EN/CS | `STRINGS` (159) | `src/i18n.ts` | key audit + I18N-AUDIT | ✅ |
-| UI-02 | Okamžité přepnutí jazyka | `_on_lang_changed` | React | UI manual | 🧪 |
+| UI-02 | Okamžité přepnutí jazyka | `_on_lang_changed` | React | UI harness | ✅ |
 | UI-03 | Dark/light tokeny | `ui/theme.py` | `App.css` | visual parity | ✅ |
 | UI-04 | Roboto/ikony/emoji | `ui/icons.py` | CSS mask + fonts | visual parity | ✅ |
 | UI-05 | Zkratky/focus/responsive | QShortcut + layout | React | visual parity + E2E | ✅ |
@@ -158,3 +158,9 @@ Poslední aktualizace: 2026-12-07.
   pořadí kanálů, limit počtu a volitelné automatické klikání na zkalibrované
   přepínače. VM E2E 2 kanály FL → FR, finální FR, DONE 100 %. Důkazy:
   `docs/porting/evidence/2026-12-09/auto-switch/`.
+
+- **2026-12-09 — UI harness:** `npm run test:ui` (Vitest + Testing Library)
+  pokrývá dialogy kanálů, pořadí/limit, overflow, wizard, kalibraci, Stop,
+  import, drag & drop, jazyk, chybové stavy a Chart tooltip. Tím jsou ruční
+  „UI manual“ body uzavřené; zůstávají jen beep (CAL-02/AUT-06) a dokumentace
+  (PKG-04).

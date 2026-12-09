@@ -25,7 +25,8 @@ startup for input into elevated DSP editors.
 - NSIS install, portable ZIP, clean-config start (6 default profiles).
 - Python-vs-Rust visual comparison at 1180×860 and 150 % DPI.
 - `cargo test --workspace`: 9 app + 44 core + 7 golden tests.
-- `npm run build` and `npm run check:i18n`: 151 EN/CS keys, 106 used.
+- `npm run build` and `npm run check:i18n`: 172 EN/CS keys, 124 used.
+- `npm run test:ui`: 18 App + 2 Chart tests (Vitest + Testing Library).
 
 ## Config and DSP safety
 
@@ -41,5 +42,6 @@ startup for input into elevated DSP editors.
   you to switch the DSP channel manually. Recalibrate channel selectors after a
   DPI change or after moving/resizing the DSP window.
 - Beep output was not acoustically verified in the VM.
-- Windows CI is not configured; Quality gates are run locally.
-- Automated UI test harness (U2-08) is still open.
+- Windows CI is not configured; quality gates are run locally.
+- Beep output was not acoustically verified.
+- The full EN/CS user manual (R6-05) is still being written.

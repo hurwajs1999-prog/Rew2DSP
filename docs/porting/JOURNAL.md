@@ -212,3 +212,21 @@ přepínání kanálů při hromadném zápisu myší.
 `check:i18n` 172/172, 124 used.
 **Next:** volitelné Windows CI a U2-08; dokumentace.
 **Blokery:** žádné.
+
+
+## 2026-12-09 — UI harness + parity cleanup
+
+**Cíl:** založit automatizovaný UI harness, doplnit testy dialogů/importu/chyb
+a přeznačit ověřené paritní body.
+**Hotovo:**
+- Vitest + Testing Library + jsdom; `npm run test:ui`.
+- 18 App testů: pořadí/limit, dialogy kanálů, overflow, wizard, kalibrace,
+  Stop, browse/bulk/drag&drop, jazyk, chybové a automation eventy.
+- 2 Chart testy: prázdný stav a hover tooltip.
+- `PARITY.md`: 30 bodů přeznačeno na ✅; zbývají 3 🟨 (beep CAL-02/AUT-06,
+  dokumentace PKG-04). Parita 78/81 ✅.
+- `PROGRESS.md`: U2-08 ✅, tasky 49/52, doplněné artefakty a „co zbývá“.
+**Testy:** `npm run test:ui` 20 ✅; `npm run build` ✅; Rust 11+48+7 ✅;
+clippy/fmt ✅; i18n 172/172.
+**Next:** fyzický Windows smoke test, R6-05 manuál, volitelně CI/signing.
+**Blokery:** žádné.

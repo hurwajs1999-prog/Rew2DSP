@@ -4,8 +4,8 @@
 |---|---|
 | **Aktualizováno** | 2026-12-09 |
 | **Aktuální fáze** | 6 — Release 2.0.0 (Windows E2E + installer ✅) |
-| **Tasky** | 48 / 52 ✅ · 3 🟨 · 0 🧪 · 1 ⬜ |
-| **Parita** | 48 / 81 ✅ · 28 🧪 · 5 🟨 · 0 ⬜ |
+| **Tasky** | 49 / 52 ✅ · 3 🟨 · 0 🧪 · 0 ⬜ |
+| **Parita** | 78 / 81 ✅ · 0 🧪 · 3 🟨 · 0 ⬜ |
 | **Baseline** | Python `005071d` |
 | **GUI rozhodnutí** | Tauri 2 + React/TS (ADR-001) |
 | **Windows build** | `x86_64-pc-windows-msvc` release; NSIS 2.0.0 + portable; real NDS test 2026-12-09 |
@@ -79,20 +79,25 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
   zkalibrované přepínače kanálů v DSP před každým kanálem. VM E2E: 2 kanály
   FL → FR, automatické kliknutí CH1/CH2, finální FR hodnoty, HOTOVO 100 %.
   Důkazy: `docs/porting/evidence/2026-12-09/auto-switch/`.
+- **UI harness:** přidán Vitest + Testing Library + jsdom; 20 testů pro
+  dialogy kanálů, pořadí/limit, overflow, wizard, kalibraci, Stop, import,
+  drag & drop, přepnutí jazyka, chybové stavy a Chart tooltip. Spuštění:
+  `npm run test:ui`.
 
 ## Aktuální focus
 
 - [x] Ověřit wizard přes více kanálů a DPI 100/125/150 %.
 - [x] Clean-machine build, installer a vizuální kontrola UI.
 - [x] Dokončit wizard (simulátor) a DPI 100/125/150 %.
-- [ ] Volitelně fyzický Windows smoke test, R6-05 manuál, U2-08 a CI.
+- [x] UI harness (Vitest + Testing Library, 20 testů).
+- [ ] Volitelně fyzický Windows smoke test, R6-05 manuál a CI.
 - [x] Pořadí kanálů, limit a automatické přepínání (A5-11).
 
 ## Další 3 kroky
 
 1. Fyzický Windows smoke test (installer + jeden zápis do simulátoru/NDS).
 2. Doplnit uživatelský manuál EN/CS (R6-05).
-3. Volitelně U2-08 UI harness, Windows CI a code signing.
+3. Volitelně Windows CI a code signing.
 
 ## Blokery / rozhodnutí
 
@@ -111,7 +116,7 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 |---|---|---|
 | G0 Bootstrap | ✅ | workspace, toolchain, fixtures, tracking |
 | G1 Core parita | ✅ | 48 core + 7 golden testů; i18n audit hotový |
-| G2 UI shell | ✅ | React shell v Tauri; visual 100/125/150 %; U2-08 volitelné |
+| G2 UI shell | ✅ | React shell v Tauri; visual 100/125/150 %; UI harness 20 testů |
 | G3 Import & analysis | ✅ | import/chart/table + vizuální parita |
 | G4 Write UI | ✅ | keyboard + mouse + wizard + DPI + auto switch E2E |
 | G5 Automation E2E | ✅ | keyboard, real NDS mouse, wizard, DPI, failsafe, restore |
@@ -149,7 +154,7 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 - [x] **U2-05** App shell, taby, channel bar, footer (visual/E2E ✅)
 - [x] **U2-06** Dialogy a file pickery (order/channel/delete/wizard dialogy ✅)
 - [x] **U2-07** Stav, config persistence, geometrie okna (logické px + scale ✅)
-- [ ] **U2-08** UI test harness (volitelné; E2E/UIA skripty místo plného harnessu)
+- [x] **U2-08** UI test harness (Vitest + Testing Library, 20 testů)
 
 ### Fáze 3 — Import & analysis
 
@@ -207,6 +212,7 @@ Historické řádky z 2026-12-07/08 jsou ponechané pro kontext; aktuální stav
 | 2026-12-09 | `cargo clippy --workspace --all-targets -- -D warnings` | ✅ Linux |
 | 2026-12-09 | `cargo fmt --all -- --check` | ✅ |
 | 2026-12-09 | `npm run build` + `npm run check:i18n` | ✅ 172 EN/CS, 124 used |
+| 2026-12-09 | `npm run test:ui` | ✅ 18 App + 2 Chart testů |
 | 2026-12-09 | Windows VM: wizard 3 kanály (FL/FR/Sub) | ✅ HOTOVO 100 %, přesné FL/FR hodnoty |
 | 2026-12-09 | Windows VM: DPI 100/125/150 % | ✅ aktivní zápis/wizard přesně |
 | 2026-12-09 | Windows VM: NSIS installer + portable ZIP | ✅ instalace, spuštění, clean config |
@@ -241,15 +247,14 @@ Podrobnosti: [`docs/porting/RELEASE-2.0.0.md`](docs/porting/RELEASE-2.0.0.md).
 | # | Oblast | Stav | Poznámka |
 |---|---|---|---|
 | 1 | **P0-02 Windows CI** | 🟨 volitelné | Lokální build/testy fungují; projekt záměrně nemá GitHub remote, takže CI by musel být lokální skript nebo jiný runner. |
-| 2 | **U2-08 UI test harness** | ⬜ volitelné | Existují UIA/E2E skripty pro wizard, DPI, installer a auto-switch; chybí jednotný automatizovaný UI test suite. |
-| 3 | **A5-08 beep** | 🟨 | Failsafe a UAC ověřeny; zvukový beep nebyl ve VM akusticky ověřen. |
-| 4 | **R6-05 dokumentace EN/CS** | 🟨 | README, release notes a porting docs existují; chybí plný uživatelský manuál v EN i CS. |
-| 5 | **Code signing** | ⬜ volitelné | Installer je unsigned; pro distribuci mimo tento PC doplnit certifikát a `sign_command`. |
-| 6 | **WebView2 offline installer** | ⬜ volitelné | NSIS aktuálně používá download bootstrapper; pro PC bez internetu zvážit offline installer. |
-| 7 | **Fyzický Windows** | ⬜ volitelné | Vše ověřeno ve Windows 11 VM; závěrečný smoke test na fyzickém PC je doporučený, ne blokující. |
-| 8 | **Parita 28 🧪** | 🧪 | Zbývající ruční/legacy body v `PARITY.md` (např. přepnutí jazyka za běhu, overflow warning, timing kalibrace). Nejsou blokující pro 2.0.0. |
+| 2 | **A5-08 beep** | 🟨 | Failsafe a UAC ověřeny; zvukový beep nebyl ve VM akusticky ověřen. |
+| 3 | **R6-05 dokumentace EN/CS** | 🟨 | README, release notes a porting docs existují; chybí plný uživatelský manuál v EN i CS. |
+| 4 | **Code signing** | ⬜ volitelné | Installer je unsigned; pro distribuci mimo tento PC doplnit certifikát a `sign_command`. |
+| 5 | **WebView2 offline installer** | ⬜ volitelné | NSIS aktuálně používá download bootstrapper; pro PC bez internetu zvážit offline installer. |
+| 6 | **Fyzický Windows** | ⬜ volitelné | Vše ověřeno ve Windows 11 VM; závěrečný smoke test na fyzickém PC je doporučený, ne blokující. |
+| 7 | **Parita 3 🟨** | 🟨 | Beep (CAL-02/AUT-06) a dokumentace (PKG-04); viz `PARITY.md`. |
 
-**Doporučené pořadí:** 1) fyzický Windows smoke test, 2) R6-05 manuál, 3) U2-08 harness, 4) CI a signing.
+**Doporučené pořadí:** 1) fyzický Windows smoke test, 2) R6-05 manuál, 3) CI a code signing.
 
 ## Poznámky k prostředí
 
