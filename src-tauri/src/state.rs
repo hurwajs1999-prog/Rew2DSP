@@ -148,6 +148,18 @@ impl AppState {
         persist(&mut inner)
     }
 
+    pub fn set_channel_calibration(&self, points: Vec<Point>) -> Result<(), String> {
+        if points.is_empty() {
+            return Err("Kalibrace přepínání musí obsahovat alespoň 1 bod.".to_string());
+        }
+        if points.len() > 31 {
+            return Err("Kalibrace přepínání může mít nejvýše 31 bodů.".to_string());
+        }
+        let mut inner = self.lock();
+        inner.config.channel_points = points;
+        persist(&mut inner)
+    }
+
     pub fn select_channel(&self, index: usize) -> Result<StateDto, String> {
         let mut inner = self.lock();
         if index >= inner.config.profiles.len() {
@@ -167,6 +179,8 @@ impl AppState {
         let profile = ChannelProfile::new(name).with_tags(parse_tags(&tags));
         inner.config.profiles.push(profile);
         inner.config.active_profile_idx = (inner.config.profiles.len() - 1) as i64;
+        let count = inner.config.profiles.len();
+        inner.config.settings.normalize_order(count);
         persist(&mut inner)?;
         Ok(snapshot(&inner))
     }
@@ -203,6 +217,8 @@ impl AppState {
         }
         inner.config.profiles.remove(index);
         inner.config.active_profile_idx = index.saturating_sub(1) as i64;
+        let count = inner.config.profiles.len();
+        inner.config.settings.normalize_order(count);
         persist(&mut inner)?;
         Ok(snapshot(&inner))
     }
@@ -211,6 +227,8 @@ impl AppState {
         let mut inner = self.lock();
         inner.config.settings = settings;
         inner.config.settings.normalize();
+        let count = inner.config.profiles.len();
+        inner.config.settings.normalize_order(count);
         persist(&mut inner)?;
         Ok(snapshot(&inner))
     }
@@ -500,6 +518,26 @@ mod tests {
         state.save_window_state(window).unwrap();
         let loaded = config::load(&dir.path().join("config.json")).unwrap();
         assert_eq!(loaded.window, Some(window));
+    }
+
+    #[test]
+    fn channel_calibration_roundtrip() {
+        let (dir, state) = app();
+        let points = vec![Point::new(10.0, 20.0), Point::new(30.0, 40.0)];
+        state.set_channel_calibration(points.clone()).unwrap();
+        let loaded = config::load(&dir.path().join("config.json")).unwrap();
+        assert_eq!(loaded.channel_points, points);
+    }
+
+    #[test]
+    fn write_order_is_normalized_after_settings_update() {
+        let (_dir, state) = app();
+        let mut settings = state.config_clone().settings;
+        settings.write_order = vec![2, 0];
+        settings.channel_limit = 3;
+        let snapshot = state.update_settings(settings).unwrap();
+        assert_eq!(snapshot.config.settings.write_order, vec![2, 0, 1, 3, 4, 5]);
+        assert_eq!(snapshot.config.settings.channel_limit, 3);
     }
 
     #[test]

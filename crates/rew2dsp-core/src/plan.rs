@@ -1,5 +1,5 @@
 use crate::grid::{GridError, mouse_grid};
-use crate::model::{ChannelProfile, ClearMethod, Order, Point, Settings};
+use crate::model::{ChannelProfile, ClearMethod, NavMode, Order, Point, Settings};
 use crate::rew::format_value;
 use crate::sequence::keyboard_sequence;
 use serde::{Deserialize, Serialize};
@@ -43,6 +43,9 @@ pub struct ChannelPlan {
     pub total_channels: usize,
     pub total_bands: usize,
     pub countdown_sec: u32,
+    /// True when the worker will click a calibrated channel selector before
+    /// writing this channel.
+    pub auto_switch: bool,
     pub actions: Vec<Action>,
 }
 
@@ -60,12 +63,48 @@ pub enum PlanError {
     Grid(#[from] GridError),
 }
 
+/// Returns the profiles the wizard should write, in the configured order and
+/// limited by `channel_limit`. Empty profiles are skipped.
+pub fn ordered_profiles(profiles: &[ChannelProfile], settings: &Settings) -> Vec<ChannelProfile> {
+    let mut order = settings.write_order.clone();
+    order.retain(|&index| index < profiles.len());
+
+    let mut seen = vec![false; profiles.len()];
+    let mut normalized = Vec::with_capacity(profiles.len());
+    for index in order {
+        if !seen[index] {
+            seen[index] = true;
+            normalized.push(index);
+        }
+    }
+    for (index, was_seen) in seen.iter().enumerate() {
+        if !was_seen {
+            normalized.push(index);
+        }
+    }
+
+    let limit = if settings.channel_limit == 0 {
+        usize::MAX
+    } else {
+        settings.channel_limit as usize
+    };
+
+    normalized
+        .into_iter()
+        .filter_map(|index| profiles.get(index))
+        .filter(|profile| !profile.filters.is_empty())
+        .take(limit)
+        .cloned()
+        .collect()
+}
+
 /// Builds the exact action sequence for the automation worker. This function is
 /// pure: it never touches the OS, which makes it fully unit-testable.
 pub fn build_plan(
     profiles: &[ChannelProfile],
     settings: &Settings,
     calibration: &[Point],
+    channel_points: &[Point],
     is_wizard: bool,
 ) -> Result<WritePlan, PlanError> {
     let runnable: Vec<&ChannelProfile> = profiles
@@ -91,6 +130,23 @@ pub fn build_plan(
         }
 
         let mut actions = Vec::new();
+        let switch_point =
+            if is_wizard && settings.auto_channel_switch && settings.nav_mode == NavMode::Mouse {
+                channel_points.get(channel_index).copied()
+            } else {
+                None
+            };
+        if let Some(point) = switch_point {
+            actions.push(Action::MoveTo {
+                x: point.x.round() as i32,
+                y: point.y.round() as i32,
+                duration_ms: MOUSE_MOVE_MS,
+            });
+            actions.push(Action::Sleep(KEY_SLEEP_MS));
+            actions.push(Action::Click);
+            actions.push(Action::Sleep(300));
+        }
+
         match settings.nav_mode {
             crate::model::NavMode::Mouse => {
                 let grid = mouse_grid(
@@ -185,6 +241,7 @@ pub fn build_plan(
             total_channels,
             total_bands,
             countdown_sec: settings.countdown_sec,
+            auto_switch: switch_point.is_some(),
             actions,
         });
     }
@@ -240,7 +297,7 @@ mod tests {
             lock_axis: false,
             ..Settings::default()
         };
-        let plan = build_plan(&profiles(), &settings, &calibration(), false).unwrap();
+        let plan = build_plan(&profiles(), &settings, &calibration(), &[], false).unwrap();
         let actions = &plan.channels[0].actions;
         assert!(matches!(
             actions[0],
@@ -268,7 +325,7 @@ mod tests {
             tab_mode: TabMode::Filters,
             ..Settings::default()
         };
-        let plan = build_plan(&profiles(), &settings, &[], false).unwrap();
+        let plan = build_plan(&profiles(), &settings, &[], &[], false).unwrap();
         let writes: Vec<String> = plan.channels[0]
             .actions
             .iter()
@@ -291,9 +348,73 @@ mod tests {
     fn empty_profiles_are_rejected() {
         let profile = ChannelProfile::new("Empty");
         assert_eq!(
-            build_plan(&[profile], &Settings::default(), &calibration(), false),
+            build_plan(&[profile], &Settings::default(), &calibration(), &[], false),
             Err(PlanError::NoFilters)
         );
+    }
+
+    #[test]
+    fn ordered_profiles_respects_order_and_limit() {
+        let mut a = ChannelProfile::new("A");
+        a.filters = vec![Filter::new(1, "100", "1", "1")];
+        let mut b = ChannelProfile::new("B");
+        b.filters = vec![Filter::new(1, "200", "1", "1")];
+        let mut c = ChannelProfile::new("C");
+        c.filters = vec![Filter::new(1, "300", "1", "1")];
+        let mut empty = ChannelProfile::new("Empty");
+        empty.filters.clear();
+
+        let settings = Settings {
+            write_order: vec![2, 0, 3, 1],
+            channel_limit: 2,
+            ..Settings::default()
+        };
+        let ordered = ordered_profiles(&[a, b, c, empty], &settings);
+        let names: Vec<&str> = ordered
+            .iter()
+            .map(|profile| profile.name.as_str())
+            .collect();
+        assert_eq!(names, vec!["C", "A"]);
+    }
+
+    #[test]
+    fn wizard_adds_calibrated_channel_clicks() {
+        let mut a = ChannelProfile::new("A");
+        a.filters = vec![Filter::new(1, "100", "1", "1")];
+        let mut b = ChannelProfile::new("B");
+        b.filters = vec![Filter::new(1, "200", "1", "1")];
+        let settings = Settings {
+            nav_mode: NavMode::Mouse,
+            auto_channel_switch: true,
+            max_filters: 1,
+            ..Settings::default()
+        };
+        let channels = vec![Point::new(10.0, 20.0), Point::new(100.0, 20.0)];
+        let plan = build_plan(&[a, b], &settings, &calibration(), &channels, true).unwrap();
+        assert!(plan.channels[0].auto_switch);
+        assert!(plan.channels[1].auto_switch);
+        assert!(matches!(
+            plan.channels[1].actions[0],
+            Action::MoveTo { x: 100, y: 20, .. }
+        ));
+        assert_eq!(plan.channels[1].actions[2], Action::Click);
+    }
+
+    #[test]
+    fn active_write_does_not_switch_channels() {
+        let settings = Settings {
+            nav_mode: NavMode::Mouse,
+            auto_channel_switch: true,
+            max_filters: 1,
+            ..Settings::default()
+        };
+        let channels = vec![Point::new(10.0, 20.0)];
+        let plan = build_plan(&profiles(), &settings, &calibration(), &channels, false).unwrap();
+        assert!(!plan.channels[0].auto_switch);
+        assert!(matches!(
+            plan.channels[0].actions[0],
+            Action::Band { band: 1, .. }
+        ));
     }
 
     #[test]
@@ -304,7 +425,7 @@ mod tests {
             use_comma: true,
             ..Settings::default()
         };
-        let plan = build_plan(&profiles(), &settings, &[], false).unwrap();
+        let plan = build_plan(&profiles(), &settings, &[], &[], false).unwrap();
         assert_eq!(plan.channels[0].actions[0], Action::Write("63,2".into()));
     }
 }

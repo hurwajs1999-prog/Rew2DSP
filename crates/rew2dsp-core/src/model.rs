@@ -238,6 +238,17 @@ pub struct Settings {
     pub enter_after: bool,
     #[serde(default = "default_true")]
     pub lock_axis: bool,
+    /// Automatically click the calibrated DSP channel selector before each
+    /// channel during the wizard (mouse mode only).
+    #[serde(default)]
+    pub auto_channel_switch: bool,
+    /// Maximum number of channels the wizard writes. `0` means all runnable
+    /// profiles.
+    #[serde(default)]
+    pub channel_limit: u32,
+    /// Profile indices in the order the wizard should write them.
+    #[serde(default)]
+    pub write_order: Vec<usize>,
 }
 
 impl Default for Settings {
@@ -255,6 +266,9 @@ impl Default for Settings {
             clear_mode: ClearMethod::default(),
             enter_after: true,
             lock_axis: true,
+            auto_channel_switch: false,
+            channel_limit: 0,
+            write_order: Vec::new(),
         }
     }
 }
@@ -273,6 +287,28 @@ impl Settings {
         self.max_filters = self.max_filters.clamp(1, 31);
         self.delay_ms = self.delay_ms.clamp(10, 500);
         self.countdown_sec = self.countdown_sec.clamp(3, 10);
+    }
+
+    /// Keeps `write_order` a complete permutation of profile indices and
+    /// clamps the channel limit to the available profile count.
+    pub fn normalize_order(&mut self, profile_count: usize) {
+        let mut seen = vec![false; profile_count];
+        let mut order = Vec::with_capacity(profile_count);
+        for index in self.write_order.drain(..) {
+            if index < profile_count && !seen[index] {
+                seen[index] = true;
+                order.push(index);
+            }
+        }
+        for (index, was_seen) in seen.iter().enumerate() {
+            if !was_seen {
+                order.push(index);
+            }
+        }
+        self.write_order = order;
+        if self.channel_limit > 0 {
+            self.channel_limit = self.channel_limit.min(profile_count as u32);
+        }
     }
 }
 
@@ -339,6 +375,10 @@ pub struct Config {
     pub calibration_points: Vec<Point>,
     #[serde(default)]
     pub calibration_scheme: String,
+    /// Cursor positions of the DSP channel selectors, in write order. Used by
+    /// the wizard when automatic channel switching is enabled.
+    #[serde(default)]
+    pub channel_points: Vec<Point>,
     #[serde(default)]
     pub settings: Settings,
     #[serde(default)]
@@ -356,6 +396,7 @@ impl Default for Config {
                 .collect(),
             calibration_points: Vec::new(),
             calibration_scheme: "first_last_max".to_string(),
+            channel_points: Vec::new(),
             settings: Settings::default(),
             window: None,
         }
@@ -376,6 +417,7 @@ impl Config {
         self.active_profile_idx = self.active_profile_idx.clamp(0, last);
 
         self.settings.normalize();
+        self.settings.normalize_order(self.profiles.len());
 
         // Old calibration scheme (neighbouring bands F1->F2) has different
         // semantics and would write bands to wrong positions. Ignore it, exactly
@@ -484,6 +526,18 @@ mod tests {
         assert_eq!(settings.order, Order::FreqQGain);
         assert_eq!(settings.tab_mode, TabMode::Rows);
         assert_eq!(settings.clear_mode, ClearMethod::DblClick);
+    }
+
+    #[test]
+    fn write_order_is_normalized_to_a_permutation() {
+        let mut settings = Settings {
+            write_order: vec![2, 2, 99, 0],
+            channel_limit: 99,
+            ..Settings::default()
+        };
+        settings.normalize_order(4);
+        assert_eq!(settings.write_order, vec![2, 0, 1, 3]);
+        assert_eq!(settings.channel_limit, 4);
     }
 
     #[test]

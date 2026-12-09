@@ -18,4 +18,4 @@ pub use model::{
     ChannelProfile, ClearMethod, Config, Filter, NavMode, Order, Point, Settings, TabMode,
     WindowState,
 };
-pub use plan::{Action, ChannelPlan, PlanError, WritePlan, build_plan};
+pub use plan::{Action, ChannelPlan, PlanError, WritePlan, build_plan, ordered_profiles};

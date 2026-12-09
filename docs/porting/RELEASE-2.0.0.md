@@ -7,9 +7,9 @@ Python application; no GitHub remote, local project only.
 
 | Artifact | Path | SHA-256 |
 |---|---|---|
-| NSIS installer (per-user) | `target/x86_64-pc-windows-msvc/release/bundle/nsis/Rew2DSP_2.0.0_x64-setup.exe` | `4fd884f6b048842058a1639f0a58979a66b99cd195abc99e59eb68ec9b3ba0fa` |
-| Portable ZIP | `target/x86_64-pc-windows-msvc/release/bundle/portable/Rew2DSP_2.0.0_portable.zip` | `c451769ff1eedd3068038ddbefa5e68eb697291d01dbbe101423dde1fccc3cc5` |
-| Plain executable | `target/x86_64-pc-windows-msvc/release/rew2dsp.exe` | `56e1ff39680a2c3665fbec9160d1807e8902d38e039a75c4aa5434dd1f7ca30b` |
+| NSIS installer (per-user) | `target/x86_64-pc-windows-msvc/release/bundle/nsis/Rew2DSP_2.0.0_x64-setup.exe` | `fabd2d6eb410633150c32678810b88addf2a98396571d89e9fc43111a12491ae` |
+| Portable ZIP | `target/x86_64-pc-windows-msvc/release/bundle/portable/Rew2DSP_2.0.0_portable.zip` | `8b920d3d6e3813658c46506ea8705f3c4e8c2a097e96bd746acf48245630b25e` |
+| Plain executable | `target/x86_64-pc-windows-msvc/release/rew2dsp.exe` | `92cc621d3519482907e0caa63616819f25fa8ecb097168b1b486a915c4749eda` |
 
 The NSIS installer installs to `%LOCALAPPDATA%\Rew2DSP` and does not require
 administrator rights for installation. The app still requests elevation at
@@ -20,6 +20,7 @@ startup for input into elevated DSP editors.
 - Keyboard write: 10 bands + padding to 31.
 - Real NDS4831A mouse write: 10 bands, Freq/Gain exact, NDS quantises Q.
 - 3-channel wizard (FL/FR/Sub): DONE 100 %.
+- Channel order/limit and automatic channel switching (FL → FR, 2 channels).
 - DPI 100 / 125 / 150 %: active write and wizard PASS.
 - NSIS install, portable ZIP, clean-config start (6 default profiles).
 - Python-vs-Rust visual comparison at 1180×860 and 150 % DPI.
@@ -36,6 +37,9 @@ startup for input into elevated DSP editors.
 ## Known limitations
 
 - `mobile`/Linux automation is a mock; real input is Windows-only.
+- Automatic channel switching is mouse-mode only; keyboard mode still asks
+  you to switch the DSP channel manually. Recalibrate channel selectors after a
+  DPI change or after moving/resizing the DSP window.
 - Beep output was not acoustically verified in the VM.
 - Windows CI is not configured; Quality gates are run locally.
 - Automated UI test harness (U2-08) is still open.

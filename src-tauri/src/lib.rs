@@ -34,6 +34,7 @@ pub fn run() {
             commands::bulk_import,
             commands::save_window_state,
             commands::start_calibration,
+            commands::start_channel_calibration,
             commands::start_write,
             commands::cancel_automation,
             commands::get_log_path,

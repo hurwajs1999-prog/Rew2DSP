@@ -190,3 +190,25 @@ paritu; připravit release 2.0.0.
 `npm run build` + `check:i18n` ✅ (151/151, 106 used).
 **Next:** volitelné Windows CI a U2-08 UI harness; R6-05 dokumentace.
 **Blokery:** žádné pro release; beep nebyl zvukově ověřen, CI zatím není.
+
+
+## 2026-12-09 — channel order, limit, automatic switching
+
+**Cíl:** doplnit pořadí kanálů, limit počtu kanálů a plně automatické
+přepínání kanálů při hromadném zápisu myší.
+**Hotovo:**
+- `Settings`: `write_order`, `channel_limit`, `auto_channel_switch`;
+  `Config.channel_points` pro kalibraci přepínačů.
+- Core: `ordered_profiles`, normalizace pořadí, channel switch akce v plánu
+  (MoveTo/Click před každým kanálem), testy.
+- UI: dialog „Pořadí zápisu“ v horní liště, čísla pořadí na chipů, pole
+  „Kanály“, přepínač automatického přepínání a kalibrace přepínačů.
+- Worker: nová kalibrace přepínání (3 s na bod, 1 s pauza), eventy a uložení
+  `channel_points`; countdown rozlišuje ruční/automatické přepnutí.
+- VM E2E: 2 kanály FL → FR, automatické kliknutí CH1/CH2, finální FR hodnoty,
+  HOTOVO 100 %. Důkazy: `docs/porting/evidence/2026-12-09/auto-switch/`.
+- RDP proxy vypnuty; config obnoven byte-identical, DPI 150 %.
+**Testy:** 11 app + 48 core + 7 golden ✅; clippy/fmt ✅; `npm run build`;
+`check:i18n` 172/172, 124 used.
+**Next:** volitelné Windows CI a U2-08; dokumentace.
+**Blokery:** žádné.

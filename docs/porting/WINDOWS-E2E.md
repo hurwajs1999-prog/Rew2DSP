@@ -180,3 +180,31 @@ tabs, channel pills, file card, EQ chart and footer hierarchy. The Material 3
 refresh adds icon-only actions and the footer version/log link; no functional
 control is missing. Evidence:
 `docs/porting/evidence/2026-12-09/visual/`.
+
+## 2026-12-09 — channel order, limit and automatic switching
+
+New controls in the channel bar:
+
+- **Write order** dialog: profile list with order numbers, filter counts and
+  up/down buttons. Stored as `settings.write_order` (profile indices).
+- **Channels** spinbox: maximum number of channels the wizard writes
+  (`settings.channel_limit`, `0` = all runnable).
+- **Automatic channel switching** toggle in the calibration card
+  (`settings.auto_channel_switch`).
+
+Channel switch calibration records the cursor position of each DSP channel
+selector (`config.channel_points`) in write order. The worker clicks the
+corresponding point before each channel when the wizard runs in mouse mode.
+
+VM E2E (100 % DPI, two-window layout):
+
+- Calibrated CH 1 and CH 2 of the channel simulator: 2/2 points saved.
+- Wizard order FL → FR, limit 2.
+- `worker.log` shows `MoveTo { x: 818, y: 105 } -> Click` before FL and
+  `MoveTo { x: 818, y: 153 } -> Click` before FR.
+- Final simulator values are exactly the FR profile; UI shows
+  **HOTOVO — Všech 2 kanálů bylo úspěšně zapsáno**, 100 %.
+- Evidence: `docs/porting/evidence/2026-12-09/auto-switch/`.
+
+Unit tests cover order normalization, the channel limit, no-switch active
+writes, and channel-click actions in the plan.

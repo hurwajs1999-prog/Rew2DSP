@@ -10,7 +10,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::JoinHandle;
 use tauri::{AppHandle, Emitter};
-use worker::{spawn_calibration, spawn_write};
+use worker::{spawn_calibration, spawn_channel_calibration, spawn_write};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -19,6 +19,7 @@ pub enum AutomationEvent {
         channel_index: usize,
         name: String,
         seconds_left: u32,
+        auto_switch: bool,
     },
     Status {
         key: String,
@@ -38,6 +39,18 @@ pub enum AutomationEvent {
         point: Point,
     },
     CalibrationFinished {
+        points: Vec<Point>,
+    },
+    ChannelCalibrationStep {
+        index: usize,
+        total: usize,
+        seconds_left: u32,
+    },
+    ChannelCalibrationPoint {
+        index: usize,
+        point: Point,
+    },
+    ChannelCalibrationFinished {
         points: Vec<Point>,
     },
     Finished {
@@ -73,6 +86,17 @@ pub fn start_calibration(app: AppHandle) -> AutomationHandle {
     let cancel = Arc::new(AtomicBool::new(false));
     let running = Arc::new(AtomicBool::new(true));
     let join = spawn_calibration(app, cancel.clone(), running.clone());
+    AutomationHandle {
+        cancel,
+        running,
+        join: Some(join),
+    }
+}
+
+pub fn start_channel_calibration(app: AppHandle, count: usize) -> AutomationHandle {
+    let cancel = Arc::new(AtomicBool::new(false));
+    let running = Arc::new(AtomicBool::new(true));
+    let join = spawn_channel_calibration(app, count, cancel.clone(), running.clone());
     AutomationHandle {
         cancel,
         running,

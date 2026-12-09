@@ -1,7 +1,7 @@
 use crate::automation;
 use crate::state::{AppState, ImportSummary, StateDto};
 use rew2dsp_core::model::{ChannelProfile, NavMode, Settings, WindowState};
-use rew2dsp_core::{Config, build_plan};
+use rew2dsp_core::{Config, build_plan, ordered_profiles};
 use tauri::{AppHandle, State};
 
 #[tauri::command]
@@ -81,6 +81,24 @@ pub fn start_calibration(app: AppHandle, state: State<'_, AppState>) -> Result<S
 }
 
 #[tauri::command]
+pub fn start_channel_calibration(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    count: usize,
+) -> Result<StateDto, String> {
+    if state.automation_running() {
+        return Err("Automatizace už běží.".to_string());
+    }
+    if !(1..=31).contains(&count) {
+        return Err("Počet kanálů pro kalibraci musí být 1–31.".to_string());
+    }
+    crate::logging::info(&format!("channel calibration requested count={count}"));
+    let handle = automation::start_channel_calibration(app, count);
+    state.set_automation(handle)?;
+    Ok(state.snapshot())
+}
+
+#[tauri::command]
 pub fn start_write(
     app: AppHandle,
     state: State<'_, AppState>,
@@ -105,20 +123,36 @@ pub fn start_write(
             .count()
     ));
     let profiles: Vec<ChannelProfile> = if is_wizard {
-        config
-            .profiles
-            .iter()
-            .filter(|profile| !profile.filters.is_empty())
-            .cloned()
-            .collect()
+        ordered_profiles(&config.profiles, &config.settings)
     } else {
         config.active_profile().cloned().into_iter().collect()
     };
+
+    if is_wizard
+        && config.settings.nav_mode == NavMode::Mouse
+        && config.settings.auto_channel_switch
+        && config.channel_points.len() < profiles.len()
+    {
+        return Err(
+            "Nejprve zkalibrujte přepínání kanálů pro všechny zapisované kanály.".to_string(),
+        );
+    }
+
+    crate::logging::info(&format!(
+        "write order={:?} limit={} auto_switch={}",
+        profiles
+            .iter()
+            .map(|profile| profile.name.as_str())
+            .collect::<Vec<_>>(),
+        config.settings.channel_limit,
+        config.settings.auto_channel_switch && is_wizard
+    ));
 
     let plan = build_plan(
         &profiles,
         &config.settings,
         &config.calibration_points,
+        &config.channel_points,
         is_wizard,
     )
     .map_err(|error| error.to_string())?;

@@ -20,6 +20,7 @@ import { Modal } from "./components/Modal";
 import { t } from "./i18n";
 import type {
   AutomationEvent,
+  ChannelProfile,
   DialogState,
   ImportSummary,
   Lang,
@@ -71,6 +72,12 @@ function App() {
   const [calibPoints, setCalibPoints] = useState<Point[]>([]);
   const [calibStep, setCalibStep] = useState<number | null>(null);
   const [calibSeconds, setCalibSeconds] = useState(0);
+  const [channelPoints, setChannelPoints] = useState<Point[]>([]);
+  const [channelCalib, setChannelCalib] = useState<{
+    index: number;
+    total: number;
+    seconds: number;
+  } | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const [fatalError, setFatalError] = useState<string | null>(null);
   const restored = useRef(false);
@@ -82,7 +89,9 @@ function App() {
   const activeIndex = state?.config.active_profile_idx ?? 0;
   const activeProfile = profiles[activeIndex];
   const activeFilters = state?.active_filters ?? [];
-  const busy = Boolean(state?.automation_running || calibStep !== null);
+  const busy = Boolean(
+    state?.automation_running || calibStep !== null || channelCalib !== null,
+  );
 
   const tr = useCallback(
     (key: string, params?: Record<string, string | number> | null) =>
@@ -93,6 +102,7 @@ function App() {
   const applyState = useCallback((dto: StateDto) => {
     setState(dto);
     setCalibPoints(dto.config.calibration_points);
+    setChannelPoints(dto.config.channel_points ?? []);
     setFatalError(null);
   }, []);
 
@@ -248,7 +258,7 @@ function App() {
         case "countdown":
           setBadge("status.switch_channel");
           setStatus({
-            key: "status.countdown",
+            key: payload.auto_switch ? "status.countdown_auto" : "status.countdown",
             params: {
               name: payload.name,
               seconds: payload.seconds_left,
@@ -312,9 +322,60 @@ function App() {
           setStatus({ key: "calibration.saved", kind: "ok" });
           void refresh();
           break;
+        case "channel_calibration_step":
+          setChannelCalib({
+            index: payload.index,
+            total: payload.total,
+            seconds: payload.seconds_left,
+          });
+          setBadge("status.calibrating");
+          setStatus({
+            key: "calibration.channel_step",
+            params: {
+              index: payload.index + 1,
+              total: payload.total,
+              seconds: payload.seconds_left,
+            },
+            kind: "warn",
+          });
+          break;
+        case "channel_calibration_point":
+          setChannelCalib((previous) => ({
+            index: payload.index,
+            total: previous?.total ?? payload.index + 1,
+            seconds: 1,
+          }));
+          setChannelPoints((previous) => {
+            const next = [...previous];
+            next[payload.index] = payload.point;
+            return next;
+          });
+          setStatus({
+            key: "calibration.channel_point",
+            params: {
+              index: payload.index + 1,
+              x: Math.round(payload.point.x),
+              y: Math.round(payload.point.y),
+            },
+            kind: "ok",
+          });
+          setBadge("status.calibrating");
+          break;
+        case "channel_calibration_finished":
+          setChannelCalib(null);
+          setChannelPoints(payload.points);
+          setBadge("status.calibrated");
+          setStatus({
+            key: "calibration.channel_saved",
+            params: { count: payload.points.length },
+            kind: "ok",
+          });
+          void refresh();
+          break;
         case "finished":
           setCalibStep(null);
           setCalibSeconds(0);
+          setChannelCalib(null);
           setProgress(100);
           setBadge("status.done");
           setStatus({ key: payload.key, params: payload.params, kind: "ok" });
@@ -323,12 +384,14 @@ function App() {
         case "failed":
           setCalibStep(null);
           setCalibSeconds(0);
+          setChannelCalib(null);
           setBadge("status.error");
           setStatus({ key: payload.key, params: payload.params, kind: "err" });
           void refresh();
           break;
         case "cancelled":
           setCalibStep(null);
+          setChannelCalib(null);
           setBadge("status.interrupted");
           setStatus({
             key:
@@ -361,6 +424,29 @@ function App() {
     } catch (error) {
       showError(error);
     }
+  }
+
+  function moveWriteOrder(index: number, delta: number) {
+    if (!settings) return;
+    const order = [...(settings.write_order ?? [])];
+    for (let profile = 0; profile < profiles.length; profile += 1) {
+      if (!order.includes(profile)) order.push(profile);
+    }
+    const position = order.indexOf(index);
+    const target = position + delta;
+    if (position < 0 || target < 0 || target >= order.length) return;
+    [order[position], order[target]] = [order[target], order[position]];
+    void updateSettings({ write_order: order });
+  }
+
+  function setChannelLimit(value: number) {
+    if (!settings) return;
+    const maximum = Math.max(
+      1,
+      profiles.filter((profile) => profile.filters.length > 0).length,
+    );
+    const next = clamp(value || maximum, 1, maximum);
+    void updateSettings({ channel_limit: next >= maximum ? 0 : next });
   }
 
   async function selectChannel(index: number) {
@@ -495,6 +581,29 @@ function App() {
     }
   }
 
+  async function startChannelCalibration() {
+    if (!state) return;
+    const count = writeProfiles.length;
+    if (!count) {
+      setSnackbar(tr("run.no_filters"));
+      return;
+    }
+    try {
+      const dto = await invoke<StateDto>("start_channel_calibration", { count });
+      applyState(dto);
+      setChannelPoints([]);
+      setChannelCalib({ index: 0, total: count, seconds: 3 });
+      setBadge("status.calibrating");
+      setStatus({
+        key: "calibration.channel_step",
+        params: { index: 1, total: count, seconds: 3 },
+        kind: "warn",
+      });
+    } catch (error) {
+      showError(error);
+    }
+  }
+
   async function startWrite(scope: "active" | "all") {
     if (!state) return;
     setDialog(null);
@@ -521,9 +630,17 @@ function App() {
 
   function requestWizard() {
     if (!state) return;
-    const valid = profiles.filter((profile) => profile.filters.length > 0);
+    const valid = writeProfiles;
     if (!valid.length) {
       setSnackbar(tr("run.no_filters"));
+      return;
+    }
+    if (
+      settings?.nav_mode === "mouse" &&
+      settings.auto_channel_switch &&
+      channelPoints.length < valid.length
+    ) {
+      setSnackbar(tr("run.channel_calibration_needed"));
       return;
     }
     const overflow = valid.filter(
@@ -578,6 +695,30 @@ function App() {
     });
   }, [state, tr]);
 
+  const writeProfiles = useMemo(() => {
+    if (!state || !settings) return [];
+    const order = settings.write_order?.length
+      ? settings.write_order
+      : profiles.map((_, index) => index);
+    const seen = new Set<number>();
+    const ordered: ChannelProfile[] = [];
+    for (const index of order) {
+      if (index < 0 || index >= profiles.length || seen.has(index)) continue;
+      seen.add(index);
+      if (profiles[index].filters.length) ordered.push(profiles[index]);
+    }
+    profiles.forEach((profile, index) => {
+      if (!seen.has(index) && profile.filters.length) ordered.push(profile);
+    });
+    return settings.channel_limit > 0
+      ? ordered.slice(0, settings.channel_limit)
+      : ordered;
+  }, [state, profiles, settings]);
+
+  const runnableCount = profiles.filter((profile) => profile.filters.length > 0).length;
+  const channelCalibrationValid =
+    writeProfiles.length > 0 && channelPoints.length >= writeProfiles.length;
+
   const calibrationValid = Boolean(state?.calibration_valid);
   const calibrationDelta = useMemo(() => {
     const points = calibPoints.length === 4 ? calibPoints : state?.config.calibration_points;
@@ -605,6 +746,11 @@ function App() {
   const hasActiveFilters = activeFilters.length > 0;
   const hasAnyFilters = profiles.some((profile) => profile.filters.length > 0);
   const canWrite = !busy && (settings!.nav_mode === "keyboard" || calibrationValid);
+  const canWizard =
+    canWrite &&
+    (settings!.nav_mode !== "mouse" ||
+      !settings!.auto_channel_switch ||
+      channelCalibrationValid);
 
   const statusText = tr(status.key, status.params);
   const statusKindClass = `banner-${status.kind}`;
@@ -889,7 +1035,7 @@ function App() {
               <Button
                 variant="tonal"
                 icon="auto_awesome"
-                disabled={!hasAnyFilters || !canWrite}
+                disabled={!hasAnyFilters || !canWizard}
                 onClick={requestWizard}
               >
                 {tr("run.all")}
@@ -977,6 +1123,55 @@ function App() {
               >
                 {tr("calibration.start")}
               </Button>
+              <div className="channel-calibration">
+                <label className="switch-row">
+                  <span>{tr("calibration.auto_switch")}</span>
+                  <span className="switch">
+                    <input
+                      type="checkbox"
+                      checked={settings!.auto_channel_switch}
+                      disabled={busy}
+                      onChange={(event) =>
+                        void updateSettings({
+                          auto_channel_switch: event.target.checked,
+                        })
+                      }
+                    />
+                    <span className="switch-track" />
+                  </span>
+                </label>
+                <p className="muted">{tr("calibration.auto_switch_hint")}</p>
+                <div className="channel-calib-row">
+                  <span className="muted">
+                    {tr("calibration.channel_status", {
+                      done: channelPoints.length,
+                      total: writeProfiles.length,
+                    })}
+                  </span>
+                  <Button
+                    variant="tonal"
+                    icon="my_location"
+                    disabled={busy || !writeProfiles.length}
+                    onClick={() => void startChannelCalibration()}
+                  >
+                    {tr("calibration.channel_start", {
+                      count: writeProfiles.length,
+                    })}
+                  </Button>
+                </div>
+                {channelCalib && (
+                  <p className="muted">
+                    {tr("calibration.channel_step", {
+                      index: channelCalib.index + 1,
+                      total: channelCalib.total,
+                      seconds: channelCalib.seconds,
+                    })}
+                  </p>
+                )}
+                {settings!.auto_channel_switch && !channelCalibrationValid && (
+                  <p className="warning-text">{tr("calibration.channel_missing")}</p>
+                )}
+              </div>
               <p className="muted">
                 {settings!.nav_mode === "mouse"
                   ? tr("calibration.step4_desc", { n: settings!.max_filters })
@@ -1057,6 +1252,75 @@ function App() {
           }
         >
           <p>{tr("dialog.delete_message", { name: dialog.name })}</p>
+        </Modal>
+      );
+    }
+    if (dialog.kind === "order") {
+      const order = settings?.write_order?.length
+        ? settings.write_order
+        : profiles.map((_, index) => index);
+      const maximum = Math.max(runnableCount, 1);
+      return (
+        <Modal
+          title={tr("channel.order_title")}
+          icon="table_rows"
+          onClose={() => setDialog(null)}
+          footer={
+            <Button variant="text" onClick={() => setDialog(null)}>
+              {tr("common.close")}
+            </Button>
+          }
+        >
+          <p className="muted">{tr("channel.order_hint")}</p>
+          <div className="order-list">
+            {order.map((profileIndex, position) => {
+              const profile = profiles[profileIndex];
+              if (!profile) return null;
+              return (
+                <div className="order-row" key={profileIndex}>
+                  <span className="order-number">{position + 1}</span>
+                  <span className="order-name">{profile.name}</span>
+                  <span className="order-meta">
+                    {profile.filters.length
+                      ? tr("channel.filters", { count: profile.filters.length })
+                      : tr("channel.no_filters")}
+                  </span>
+                  <span className="order-actions">
+                    <button
+                      type="button"
+                      className="order-button"
+                      aria-label={tr("channel.order_up")}
+                      disabled={busy || position === 0}
+                      onClick={() => moveWriteOrder(profileIndex, -1)}
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      className="order-button"
+                      aria-label={tr("channel.order_down")}
+                      disabled={busy || position === order.length - 1}
+                      onClick={() => moveWriteOrder(profileIndex, 1)}
+                    >
+                      ↓
+                    </button>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          <label className="field compact">
+            <span>{tr("channel.limit")}</span>
+            <input
+              type="number"
+              min={1}
+              max={maximum}
+              value={settings!.channel_limit || maximum}
+              disabled={busy || runnableCount === 0}
+              onChange={(event) => setChannelLimit(Number(event.target.value))}
+            />
+          </label>
+          <p className="muted">{tr("channel.order_auto_hint")}</p>
         </Modal>
       );
     }
@@ -1186,6 +1450,11 @@ function App() {
                   : ""
               }`}
             >
+              {writeProfiles.indexOf(profile) >= 0 ? (
+                <span className="channel-order">
+                  {writeProfiles.indexOf(profile) + 1}
+                </span>
+              ) : null}
               <span>{profile.name}</span>
               {profile.filters.length > 0 && (
                 <span className="channel-count">· {profile.filters.length}</span>
@@ -1193,7 +1462,24 @@ function App() {
             </button>
           ))}
         </div>
+        <label className="channel-limit" title={tr("channel.limit_hint")}>
+          <span>{tr("channel.limit")}</span>
+          <input
+            type="number"
+            min={1}
+            max={Math.max(runnableCount, 1)}
+            value={settings!.channel_limit || Math.max(runnableCount, 1)}
+            disabled={busy || runnableCount === 0}
+            onChange={(event) => setChannelLimit(Number(event.target.value))}
+          />
+        </label>
         <div className="channel-actions">
+          <IconButton
+            icon="table_rows"
+            label={tr("channel.order")}
+            disabled={busy}
+            onClick={() => setDialog({ kind: "order" })}
+          />
           <IconButton
             icon="add"
             label={tr("channel.add")}

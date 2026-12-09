@@ -81,6 +81,8 @@ Poslední aktualizace: 2026-12-07.
 | WR-14 | Progress/status | `progress_updated` | footer + events | wizard + active E2E | ✅ |
 | WR-15 | Failsafe hláška | `AutomationWorker` | worker | Windows E2E | ✅ |
 | WR-16 | Explicit Stop | — | `cancel_automation` | Windows E2E | 🧪 |
+| WR-17 | Pořadí zápisu kanálů | — | `Settings.write_order` + UI | unit + UI | ✅ |
+| WR-18 | Limit počtu kanálů | — | `Settings.channel_limit` | unit + UI | ✅ |
 
 ## Kalibrace
 
@@ -91,6 +93,7 @@ Poslední aktualizace: 2026-12-07.
 | CAL-03 | Stepper koordináty | `_on_calib_step_updated` | React | UI manual | 🧪 |
 | CAL-04 | Persistence + Δ | `_on_calib_finished` | `set_calibration` | config test partial | 🟨 |
 | CAL-05 | Chyba/cancel | `_on_calib_failed` | worker | mock | 🟨 |
+| CAL-06 | Kalibrace přepínačů kanálů | — | `channel_points` + worker | VM E2E | ✅ |
 
 ## Automatizace
 
@@ -108,6 +111,7 @@ Poslední aktualizace: 2026-12-07.
 | AUT-10 | Elevace/UIPI | `_relaunch_as_admin` | platform | Windows E2E | ✅ |
 | AUT-11 | DPI/multi-monitor | — | Windows backend | 100/125/150 % E2E | ✅ |
 | AUT-12 | Timing | — | worker | E2E timing/status | ✅ |
+| AUT-13 | Automatické přepínání kanálů | — | plan channel switch | unit + VM E2E | ✅ |
 
 ## UI, i18n, theme
 
@@ -149,3 +153,8 @@ Poslední aktualizace: 2026-12-07.
   DPI 100/125/150 % PASS; NSIS installer + portable ZIP + clean-config start
   PASS; vizuální parita Python vs Rust. Důkazy:
   `docs/porting/evidence/2026-12-09/{wizard,dpi,packaging,visual}/`.
+
+- **2026-12-09 — pořadí a automatické přepínání:** horní lišta umožňuje
+  pořadí kanálů, limit počtu a volitelné automatické klikání na zkalibrované
+  přepínače. VM E2E 2 kanály FL → FR, finální FR, DONE 100 %. Důkazy:
+  `docs/porting/evidence/2026-12-09/auto-switch/`.

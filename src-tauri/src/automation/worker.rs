@@ -201,6 +201,94 @@ pub fn spawn_calibration(
     })
 }
 
+pub fn spawn_channel_calibration(
+    app: AppHandle,
+    count: usize,
+    cancel: Arc<AtomicBool>,
+    running: Arc<AtomicBool>,
+) -> thread::JoinHandle<()> {
+    thread::spawn(move || {
+        log_line(&format!("channel-calibration: start count={count}"));
+        let mut backend = make_backend();
+        let mut points = Vec::with_capacity(count);
+
+        for index in 0..count {
+            for seconds_left in (1..=3).rev() {
+                emit(
+                    &app,
+                    AutomationEvent::ChannelCalibrationStep {
+                        index,
+                        total: count,
+                        seconds_left,
+                    },
+                );
+                if let Err(interrupt) = sleep_cancellable(1000, &cancel, backend.as_mut()) {
+                    emit_interrupt(&app, interrupt, &running);
+                    return;
+                }
+            }
+
+            match backend.position() {
+                Ok((x, y)) => {
+                    let point = Point::new(x as f64, y as f64);
+                    let _ = backend.beep(1600, 200);
+                    points.push(point);
+                    emit(
+                        &app,
+                        AutomationEvent::ChannelCalibrationPoint { index, point },
+                    );
+                }
+                Err(error) => {
+                    running.store(false, Ordering::SeqCst);
+                    emit(
+                        &app,
+                        AutomationEvent::Failed {
+                            key: "status.channel_calibration_failed".to_string(),
+                            params: serde_json::json!({ "error": error }),
+                        },
+                    );
+                    return;
+                }
+            }
+
+            if let Err(interrupt) = sleep_cancellable(1000, &cancel, backend.as_mut()) {
+                emit_interrupt(&app, interrupt, &running);
+                return;
+            }
+        }
+
+        let state = app.state::<AppState>();
+        let save_result = state.set_channel_calibration(points.clone());
+        log_line(&format!(
+            "channel-calibration: save result ok={}",
+            save_result.is_ok()
+        ));
+        running.store(false, Ordering::SeqCst);
+        if let Err(error) = save_result {
+            emit(
+                &app,
+                AutomationEvent::Failed {
+                    key: "status.channel_calibration_failed".to_string(),
+                    params: serde_json::json!({ "error": error }),
+                },
+            );
+        } else {
+            emit(
+                &app,
+                AutomationEvent::ChannelCalibrationFinished {
+                    points: points.clone(),
+                },
+            );
+            emit_status(
+                &app,
+                "status.channel_calibration_saved",
+                serde_json::json!({ "count": points.len() }),
+                "ok",
+            );
+        }
+    })
+}
+
 pub fn spawn_write(
     app: AppHandle,
     plan: WritePlan,
@@ -229,6 +317,7 @@ pub fn spawn_write(
                         channel_index: channel.channel_index,
                         name: channel.name.clone(),
                         seconds_left,
+                        auto_switch: channel.auto_switch,
                     },
                 );
                 if let Err(interrupt) = sleep_cancellable(1000, &cancel, backend.as_mut()) {

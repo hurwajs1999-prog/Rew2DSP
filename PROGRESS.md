@@ -4,8 +4,8 @@
 |---|---|
 | **Aktualizováno** | 2026-12-09 |
 | **Aktuální fáze** | 6 — Release 2.0.0 (Windows E2E + installer ✅) |
-| **Tasky** | 47 / 51 ✅ · 3 🟨 · 0 🧪 · 1 ⬜ |
-| **Parita** | 44 / 77 ✅ · 28 🧪 · 5 🟨 · 0 ⬜ |
+| **Tasky** | 48 / 52 ✅ · 3 🟨 · 0 🧪 · 1 ⬜ |
+| **Parita** | 48 / 81 ✅ · 28 🧪 · 5 🟨 · 0 ⬜ |
 | **Baseline** | Python `005071d` |
 | **GUI rozhodnutí** | Tauri 2 + React/TS (ADR-001) |
 | **Windows build** | `x86_64-pc-windows-msvc` release; real NDS test 2026-12-09 |
@@ -73,6 +73,12 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
   Důkazy: `docs/porting/evidence/2026-12-09/visual/`.
 - **Window geometry fix:** geometrie se ukládá v logických pixelech + `scale`;
   při změně DPI se okno už nezmenšuje.
+- **Pořadí a automatické přepínání kanálů (A5-11):** horní lišta má dialog
+  „Pořadí zápisu“ (šipky, čísla, filtrů) a pole „Kanály“; wizard zapisuje jen
+  zvolený počet v daném pořadí. Volitelné automatické přepínání kliká na
+  zkalibrované přepínače kanálů v DSP před každým kanálem. VM E2E: 2 kanály
+  FL → FR, automatické kliknutí CH1/CH2, finální FR hodnoty, HOTOVO 100 %.
+  Důkazy: `docs/porting/evidence/2026-12-09/auto-switch/`.
 
 ## Aktuální focus
 
@@ -172,7 +178,8 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 - [x] **A5-07** Keyboard write executor (Windows E2E ✅)
 - [ ] **A5-08** Failsafe, beep, UAC (failsafe/UAC ✅, beep netestován)
 - [x] **A5-09** DSP simulátor + Windows E2E (keyboard ✅, real NDS mouse ✅; wizard/DPI chybí)
-- [x] **A5-10** DPI, timing, hardening (chybí)
+- [x] **A5-10** DPI, timing, hardening (100/125/150 % ✅)
+- [x] **A5-11** Pořadí kanálů, limit a automatické přepínání (✅ VM E2E)
 
 ### Fáze 6 — Packaging
 
@@ -200,6 +207,7 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 | 2026-12-09 | Windows VM: DPI 100/125/150 % | ✅ aktivní zápis/wizard přesně |
 | 2026-12-09 | Windows VM: NSIS installer + portable ZIP | ✅ instalace, spuštění, clean config |
 | 2026-12-09 | Windows VM: vizuální parita vs Python | ✅ screenshoty, bez chybějících kontrol |
+| 2026-12-09 | Windows VM: auto channel switch 2 kanály | ✅ CH1→CH2, finální FR, DONE 100 % |
 | 2026-12-08 | `cargo xwin build` / `tauri build --runner cargo-xwin --target …` | ✅ Windows exe |
 | 2026-12-08 | Windows 11 VM: start + config + UAC | ✅ |
 | 2026-12-08 | Windows 11 VM: calibration 4 points | ✅ |

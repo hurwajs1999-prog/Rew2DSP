@@ -39,6 +39,9 @@ export interface Settings {
   clear_mode: ClearMethod;
   enter_after: boolean;
   lock_axis: boolean;
+  auto_channel_switch: boolean;
+  channel_limit: number;
+  write_order: number[];
 }
 
 export interface WindowState {
@@ -57,6 +60,7 @@ export interface Config {
   profiles: ChannelProfile[];
   calibration_points: Point[];
   calibration_scheme: string;
+  channel_points: Point[];
   settings: Settings;
   window?: WindowState | null;
 }
@@ -111,6 +115,7 @@ export type AutomationEvent =
       channel_index: number;
       name: string;
       seconds_left: number;
+      auto_switch: boolean;
     }
   | {
       type: "status";
@@ -127,6 +132,14 @@ export type AutomationEvent =
     }
   | { type: "calibration_point"; index: number; point: Point }
   | { type: "calibration_finished"; points: Point[] }
+  | {
+      type: "channel_calibration_step";
+      index: number;
+      total: number;
+      seconds_left: number;
+    }
+  | { type: "channel_calibration_point"; index: number; point: Point }
+  | { type: "channel_calibration_finished"; points: Point[] }
   | {
       type: "finished";
       key: string;
@@ -147,5 +160,6 @@ export type DialogState =
       tags: string;
     }
   | { kind: "delete"; index: number; name: string }
+  | { kind: "order" }
   | { kind: "wizard"; profiles: ChannelProfile[] }
   | { kind: "overflow"; profiles: ChannelProfile[]; max: number };

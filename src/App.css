@@ -383,6 +383,112 @@ input[readonly] {
   align-items: center;
   gap: 2px;
 }
+.channel-order {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: var(--surface-highest);
+  color: var(--on-surface-variant);
+  font-size: 10px;
+  font-weight: 600;
+}
+.channel-limit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--on-surface-variant);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.channel-limit input {
+  width: 54px;
+  height: 30px;
+  padding: 0 4px;
+  text-align: center;
+  border: 1px solid var(--outline-variant);
+  border-radius: 8px;
+  background: var(--surface-container);
+  color: var(--on-surface);
+}
+.order-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 320px;
+  margin: 12px 0;
+  overflow: auto;
+}
+.order-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--surface-low);
+}
+.order-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-size: 11px;
+  font-weight: 600;
+}
+.order-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.order-meta {
+  color: var(--on-surface-variant);
+  font-size: 12px;
+}
+.order-actions {
+  display: flex;
+  gap: 2px;
+}
+.order-button {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 6px;
+  background: var(--surface-container);
+  color: var(--on-surface);
+  cursor: pointer;
+}
+.order-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.channel-calibration {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--outline-variant);
+}
+.channel-calib-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.warning-text {
+  margin: 0;
+  color: var(--error);
+  font-size: 12px;
+}
 
 .content {
   flex: 1;

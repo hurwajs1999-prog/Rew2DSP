@@ -38,6 +38,8 @@ rewrite of the original Python/PyQt6 application.
   view, write view, calibration stepper, dialogs and status footer.
 - Automation planner and worker with a mock backend on non-Windows systems and
   a Windows `SendInput` backend.
+- Wizard channel order, channel-count limit, optional automatic DSP channel
+  switching and a one-time channel-selector calibration.
 - Golden parity tests against the Python implementation (parser, curve, grid,
   keyboard sequence, matching, tags, normalization).
 
