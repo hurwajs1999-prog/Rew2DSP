@@ -135,3 +135,15 @@ DPI 100/125/150 %, clean-machine a installer.
 **Next:** wizard, DPI matrix, clean-machine/installer; rozhodnout obnovu NDS
 hodnot a configu.
 **Blokery:** NDS bandy 1–10 jsou testem přepsané; config v test režimu.
+
+
+## 2026-12-09 — NDS/config restore + wizard attempt
+
+**Cíl:** obnovit původní NDS a config, pokračovat wizard testem.
+**Hotovo:**
+- NDS bandy 1–10 obnoveny na původní hodnoty; app DONE 100 %.
+- Config obnoven z `config.json.python-backup`; SHA-256 identical.
+- Wizard dialog na simulátoru správně vypsal 2 profily, ale zápis narušily
+  foreground/focus problémy a Windows update notifikace.
+**Testy:** NDS restore PASS; wizard BLOCKED; DPI nezačato.
+**Next:** wizard + DPI matrix, installer/clean-machine, překlady.

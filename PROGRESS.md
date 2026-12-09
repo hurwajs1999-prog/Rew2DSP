@@ -45,32 +45,33 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
   Důkazy: `docs/porting/evidence/2026-12-09/nds-mouse/`.
 - **Mouse blocker vyřešen obchvatem:** aplikace musí být spuštěná ručně
   elevovaně; UIAutomation umí vyvolat tlačítko a přepnout fokus do NDS.
-- **Stav NDS:** bandy 1–10 byly testem skutečně přepsány. Před běžným
-  poslechem je potřeba obnovit původní hodnoty (viz `nds-before.png`).
-- **Config:** aktuálně testovací režim (mouse, max 10, kalibrace NDS).
-  Původní zálohy `config.json.python-backup` / `config.json.e2e-backup`.
-- **Zbývá:** wizard přes více kanálů, DPI 100/125/150 %, clean-machine a
-  installer; poté obnovit NDS/config.
+- **NDS obnoveno:** bandy 1–10 vráceny na původní hodnoty z `nds-before.png`;
+  app DONE 100 %. Config obnoven byte-identical z `config.json.python-backup`
+  (SHA-256 `3B507FC7…986E2B`). Důkazy:
+  `docs/porting/evidence/2026-12-09/nds-restore/`.
+- **Wizard test (simulátor):** dialog správně vypsal 2 profily, ale zápis
+  narušily foreground/focus problémy a Windows update notifikace. Žádný zápis
+  do NDS při wizard testu. Zbývá wizard + DPI 100/125/150 %.
 
 ## Aktuální focus
 
 - [ ] Ověřit wizard přes více kanálů a DPI 100/125/150 %.
 - [ ] Clean-machine build, installer a vizuální kontrola UI.
-- [ ] Rozhodnout obnovu reálných NDS hodnot a původního configu.
+- [ ] Dokončit wizard (simulátor) a DPI 100/125/150 %.
 
 ## Další 3 kroky
 
 1. Ověřit wizard přes více kanálů (simulátor nebo NDS) a DPI matrix.
 2. Clean-machine build + installer; vizuální screenshoty proti Pythonu.
-3. Rozhodnout obnovu NDS hodnot a původního configu; doplnit překlady.
+3. Doplnit překlady a vizuální screenshoty.
 
 ## Blokery / rozhodnutí
 
 | # | Věc | Stav |
 |---|---|---|
 | 1 | Mouse/real NDS ověření | ✅ mouse mode PASS (elevated + UIA) |
-| 2 | Reálné NDS hodnoty | ⚠️ bandy 1–10 přepsány testem; obnova čeká |
-| 3 | Vizuální parita | UI běží; screenshoty chybí |
+| 2 | Reálné NDS hodnoty | ✅ obnoveny; config byte-identical |
+| 3 | Wizard/DPI testy | wizard narušen fokusem/update notifikací |
 | 4 | Všech 159 překladů | zatím stringy používané UI; doplnit audit |
 | 5 | Windows CI | lokální build funguje; CI zatím není |
 
@@ -83,7 +84,7 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 | G2 UI shell | 🟨 | React shell běží v Tauri na Linuxu i Windows; UI testy chybí |
 | G3 Import & analysis | 🟨 | implementováno; vizuální test chybí |
 | G4 Write UI | 🟨 | implementováno; keyboard E2E prošel |
-| G5 Automation E2E | 🟨 | keyboard ✅, real NDS mouse ✅, calibration/failsafe/UAC ✅; wizard/DPI chybí |
+| G5 Automation E2E | 🟨 | keyboard ✅, real NDS mouse ✅, restore ✅; wizard/DPI chybí |
 | G6 Release | ⬜ | packaging/logging/installer chybí |
 
 ## Task check-list
@@ -177,6 +178,9 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 | 2026-12-08 | Windows 11 VM: mouse write (simulátor) | ⛔ blocked tehdejším spuštěním |
 | 2026-12-09 | Windows 11 VM: **real NDS4831A mouse write** | ✅ DONE 100 %, Freq/Gain přesně, Q kvantizuje NDS |
 | 2026-12-09 | Windows 11 VM: UIA invoke + fokus NDS | ✅ |
+| 2026-12-09 | Windows 11 VM: obnova NDS bandů 1–10 | ✅ původní hodnoty, DONE 100 % |
+| 2026-12-09 | Windows 11 VM: obnova configu | ✅ SHA-256 identical s python-backup |
+| 2026-12-09 | Windows 11 VM: wizard na simulátoru | ⚠️ dialog OK, zápis narušen fokusem/update |
 | 2026-12-07 | `npm run tauri dev` (Linux) | ✅ okno spuštěno, bez pádu |
 
 ## Poznámky k prostředí
@@ -192,7 +196,7 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
   ukazuje na něj.
 - Aplikace při startu **nemění** existující Python config; pouze vytvoří
   `config.json.python-backup`. Původní config byl po E2E obnoven.
-- Reálný NDS4831A byl při testu 2026-12-09 zapsán v bandech 1–10; původní hodnoty jsou na `nds-before.png`. Config je v testovacím režimu, zálohy existují.
+- Reálný NDS4831A byl testem přepsán a následně **obnoven** na původní hodnoty; config je obnoven z `python-backup` (hash identical).
 
 ## Odkazy
 

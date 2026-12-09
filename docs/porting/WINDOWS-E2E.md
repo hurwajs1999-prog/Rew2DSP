@@ -106,3 +106,21 @@ Evidence: `docs/porting/evidence/2026-12-09/nds-mouse/`
 Remaining E2E: wizard over multiple channels, DPI 100/125/150 %, clean-machine
 installer. The earlier “VM mouse clicks do not work” limitation was bypassed by
 launching the app manually elevated and using UIAutomation to invoke/focus.
+
+## 2026-12-09 — NDS/config restore
+
+- Real NDS4831A bands 1–10 were restored to the original values from
+  `nds-before.png` (94/188/402/1556/1843/2863/80/100/125/160 Hz, original Q and
+  Gain). App finished DONE / 100 %; screenshot `nds-restore-result.png`.
+- Config was restored from `config.json.python-backup`; SHA-256 is identical
+  (`3B507FC7…986E2B`), 7 profiles, keyboard mode, max 31, 4 calibration points.
+- Evidence: `docs/porting/evidence/2026-12-09/nds-restore/`.
+
+### Wizard attempt (simulator)
+
+A two-profile wizard test was attempted on the native simulator. The dialog
+correctly listed both profiles (FL 10, FR 10), but the write was disrupted by
+window-focus/foreground issues and a Windows “Máme pro vás aktualizaci”
+notification stealing foreground. No NDS writes happened during the wizard
+attempt. Evidence: `nds-restore/wizard-attempt/`. Wizard + DPI matrix remain
+the next E2E items.
