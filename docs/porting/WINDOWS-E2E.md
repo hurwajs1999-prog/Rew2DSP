@@ -78,3 +78,31 @@ the browser to rule out page scrolling. The VM still processed injected clicks
 with a long delay and often left focus on the previous field. Keyboard input
 was immediate. This is recorded as a VM/input-device limitation; mouse mode
 still needs validation on physical Windows or through a SPICE client.
+
+## 2026-12-09 — real NDS4831A, mouse mode: PASS
+
+The Windows VM OpenCode session continued the E2E work directly on the real
+NDS4831A editor:
+
+- Rew2DSP was launched manually **elevated**; UIAutomation invoked the primary
+  “Write active profile” button (cross-integrity), then NDS4831A was focused.
+- Mouse mode with max. filters 10 and 4-point calibration wrote bands 1–10.
+- **Frequencies and gains match exactly**: 247/361/967/1133/1315/1611/2432/
+  4371/7556/9625 Hz and −9.7/−6.6/+6.0/−8.4/+6.0/−3.3/+2.9/−3.2/+5.2/−3.4 dB.
+- App finished with **DONE / 100 %**.
+- NDS displays slightly different Q values (e.g. 1.653 instead of 1.66,
+  6.268 instead of 6.33). `worker.log` confirms Rew2DSP typed the exact strings;
+  NDS quantises Q itself.
+- Bands 11–31 were left unchanged.
+
+Evidence: `docs/porting/evidence/2026-12-09/nds-mouse/`
+(`nds-write-result.png`, `nds-before.png`, crops, `worker.txt`).
+
+> **State warning:** the test intentionally modified the real NDS bands 1–10.
+> The app’s config is currently in test mode (mouse, max 10, NDS calibration).
+> Original config backups remain (`config.json.python-backup` /
+> `config.json.e2e-backup`). Restore the DSP values before normal listening.
+
+Remaining E2E: wizard over multiple channels, DPI 100/125/150 %, clean-machine
+installer. The earlier “VM mouse clicks do not work” limitation was bypassed by
+launching the app manually elevated and using UIAutomation to invoke/focus.

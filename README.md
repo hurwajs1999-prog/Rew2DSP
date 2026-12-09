@@ -41,13 +41,13 @@ rewrite of the original Python/PyQt6 application.
 - Golden parity tests against the Python implementation (parser, curve, grid,
   keyboard sequence, matching, tags, normalization).
 
-Windows keyboard-mode E2E has been verified against the local simulator on a
-Windows 11 VM (10 bands + padding to 31, exact values). Mouse-mode E2E is still
-blocked by the VM's mouse click injection: the injected click does not change
-focus in this VM, although the grid math is golden-tested. Remaining work:
-physical-Windows/SPICE retest of mouse mode, wizard/DPI matrix, installer,
-logging and the full acceptance matrix. See [`PROGRESS.md`](PROGRESS.md) and
-[`docs/porting/PARITY.md`](docs/porting/PARITY.md).
+Windows E2E has been verified in a Windows 11 VM: keyboard mode wrote 10 bands +
+padding to the simulator, and mouse mode wrote 10 bands to the real NDS4831A
+(Freq/Gain exact; NDS quantises Q). Remaining work: wizard across channels,
+DPI 100/125/150 %, clean-machine installer, logging and the full acceptance
+matrix. See [`PROGRESS.md`](PROGRESS.md),
+[`docs/porting/PARITY.md`](docs/porting/PARITY.md) and
+[`docs/porting/WINDOWS-E2E.md`](docs/porting/WINDOWS-E2E.md).
 
 ## Requirements
 

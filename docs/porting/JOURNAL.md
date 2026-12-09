@@ -120,3 +120,18 @@ DPI 100/125/150 %, clean-machine a installer.
   zpožděním několika sekund i mimo aplikaci. Pravděpodobně VM/tablet input.
 **Testy:** mouse mode v VM stále BLOCKED; keyboard E2E PASS.
 **Next:** fyzický Windows / SPICE input, pak wizard a DPI.
+
+
+## 2026-12-09 — real NDS mouse E2E
+
+**Cíl:** ověřit mouse mode přímo na reálném NDS4831A.
+**Hotovo:**
+- Windows OpenCode session importovala tuto session a navázala.
+- Rew2DSP spuštěn elevovaně, UIAutomation vyvolala „Write active profile“,
+  fokus přepnut do NDS4831A.
+- Bandy 1–10 zapsány; Freq/Gain přesně, Q mírně kvantizuje NDS; DONE 100 %.
+- Evidence: `docs/porting/evidence/2026-12-09/nds-mouse/`.
+**Testy:** real NDS mouse PASS.
+**Next:** wizard, DPI matrix, clean-machine/installer; rozhodnout obnovu NDS
+hodnot a configu.
+**Blokery:** NDS bandy 1–10 jsou testem přepsané; config v test režimu.

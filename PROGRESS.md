@@ -2,13 +2,13 @@
 
 | | |
 |---|---|
-| **Aktualizováno** | 2026-12-08 |
-| **Aktuální fáze** | 5 — Windows E2E (keyboard ✅, mouse blocked) |
-| **Tasky** | 18 / 51 ✅ · 7 🟨 · 18 🧪 · 8 ⬜ |
-| **Parita** | 29 / 77 ✅ · 37 🧪 · 8 🟨 · 3 ⬜ |
+| **Aktualizováno** | 2026-12-09 |
+| **Aktuální fáze** | 5 — Windows E2E (keyboard + mouse real NDS ✅) |
+| **Tasky** | 20 / 51 ✅ · 7 🟨 · 16 🧪 · 8 ⬜ |
+| **Parita** | 30 / 77 ✅ · 37 🧪 · 7 🟨 · 3 ⬜ |
 | **Baseline** | Python `005071d` |
 | **GUI rozhodnutí** | Tauri 2 + React/TS (ADR-001) |
-| **Windows build** | `x86_64-pc-windows-msvc` release, hash `0c6ae50b…` (E2E build) |
+| **Windows build** | `x86_64-pc-windows-msvc` release; real NDS test 2026-12-09 |
 
 Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ověření ·
 🟨 částečné · ⬜ nezačato.
@@ -37,26 +37,40 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
   4 kalibrační body); reálný Nakamichi DSP nebyl zapsán, testovalo se pouze do
   simulátoru.
 
+## Co se změnilo 2026-12-09
+
+- **Reálný NDS4831A test PASS (mouse mode):** Windows OpenCode session spustila
+  Rew2DSP elevovaně, UIAutomation vyvolala „Write active profile“ a zápis do
+  NDS proběhl. Bandy 1–10 mají přesné Freq/Gain; NDS mírně kvantizuje Q.
+  Důkazy: `docs/porting/evidence/2026-12-09/nds-mouse/`.
+- **Mouse blocker vyřešen obchvatem:** aplikace musí být spuštěná ručně
+  elevovaně; UIAutomation umí vyvolat tlačítko a přepnout fokus do NDS.
+- **Stav NDS:** bandy 1–10 byly testem skutečně přepsány. Před běžným
+  poslechem je potřeba obnovit původní hodnoty (viz `nds-before.png`).
+- **Config:** aktuálně testovací režim (mouse, max 10, kalibrace NDS).
+  Původní zálohy `config.json.python-backup` / `config.json.e2e-backup`.
+- **Zbývá:** wizard přes více kanálů, DPI 100/125/150 %, clean-machine a
+  installer; poté obnovit NDS/config.
+
 ## Aktuální focus
 
-- [ ] Vyřešit/obejít mouse click injection ve VM (fyzický Windows nebo SPICE).
-- [ ] Ověřit mouse mód na simulátoru; potom wizard a DPI 100/125/150 %.
-- [ ] Vizuální kontrola React UI proti Python screenshotům a installer.
+- [ ] Ověřit wizard přes více kanálů a DPI 100/125/150 %.
+- [ ] Clean-machine build, installer a vizuální kontrola UI.
+- [ ] Rozhodnout obnovu reálných NDS hodnot a původního configu.
 
 ## Další 3 kroky
 
-1. Ověřit mouse klikání na fyzickém Windows nebo přes SPICE (VM injected click
-   nezmění fokus dostatečně rychle, i když `SetCursorPos` funguje).
-2. Projít wizard, DPI matrix, clean-machine build a installer.
-3. Doplnit zbývající překlady (audit 159 stringů) a vizuální screenshoty.
+1. Ověřit wizard přes více kanálů (simulátor nebo NDS) a DPI matrix.
+2. Clean-machine build + installer; vizuální screenshoty proti Pythonu.
+3. Rozhodnout obnovu NDS hodnot a původního configu; doplnit překlady.
 
 ## Blokery / rozhodnutí
 
 | # | Věc | Stav |
 |---|---|---|
-| 1 | Mouse click injection ve VM `boxes-unknown` | otevřeno; fyzický Windows/SPICE |
-| 2 | Reálné DSP | záměrně nezapisováno; test jen simulátor |
-| 3 | Vizuální parita | UI běží na Linuxu i Windows; screenshoty chybí |
+| 1 | Mouse/real NDS ověření | ✅ mouse mode PASS (elevated + UIA) |
+| 2 | Reálné NDS hodnoty | ⚠️ bandy 1–10 přepsány testem; obnova čeká |
+| 3 | Vizuální parita | UI běží; screenshoty chybí |
 | 4 | Všech 159 překladů | zatím stringy používané UI; doplnit audit |
 | 5 | Windows CI | lokální build funguje; CI zatím není |
 
@@ -69,7 +83,7 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 | G2 UI shell | 🟨 | React shell běží v Tauri na Linuxu i Windows; UI testy chybí |
 | G3 Import & analysis | 🟨 | implementováno; vizuální test chybí |
 | G4 Write UI | 🟨 | implementováno; keyboard E2E prošel |
-| G5 Automation E2E | 🟨 | keyboard ✅, calibration/failsafe/UAC ✅, mouse blocked |
+| G5 Automation E2E | 🟨 | keyboard ✅, real NDS mouse ✅, calibration/failsafe/UAC ✅; wizard/DPI chybí |
 | G6 Release | ⬜ | packaging/logging/installer chybí |
 
 ## Task check-list
@@ -128,13 +142,13 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 
 - [x] **A5-01** WritePlan builder + unit testy
 - [x] **A5-02** InputBackend + mock backend
-- [ ] **A5-03** Windows backend (type-check ✅, keyboard E2E ✅, mouse click blocked VM)
+- [x] **A5-03** Windows backend (type-check ✅, keyboard + real NDS mouse E2E ✅)
 - [x] **A5-04** Worker, eventy, cancellation (Windows keyboard E2E ✅)
 - [x] **A5-05** Kalibrační flow (Windows 4 points ✅)
-- [ ] **A5-06** Mouse write executor (grid/plan ✅, E2E blocked VM)
+- [x] **A5-06** Mouse write executor (real NDS E2E ✅)
 - [x] **A5-07** Keyboard write executor (Windows E2E ✅)
 - [ ] **A5-08** Failsafe, beep, UAC (failsafe/UAC ✅, beep netestován)
-- [ ] **A5-09** DSP simulátor + Windows E2E (keyboard ✅, mouse blocked)
+- [ ] **A5-09** DSP simulátor + Windows E2E (keyboard ✅, real NDS mouse ✅; wizard/DPI chybí)
 - [ ] **A5-10** DPI, timing, hardening (chybí)
 
 ### Fáze 6 — Packaging
@@ -160,7 +174,9 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 | 2026-12-08 | Windows 11 VM: calibration 4 points | ✅ |
 | 2026-12-08 | Windows 11 VM: keyboard write 10 bands + padding | ✅ exact values, evidence |
 | 2026-12-08 | Windows 11 VM: failsafe | ✅ interrupted |
-| 2026-12-08 | Windows 11 VM: mouse write | ⛔ blocked by VM click injection |
+| 2026-12-08 | Windows 11 VM: mouse write (simulátor) | ⛔ blocked tehdejším spuštěním |
+| 2026-12-09 | Windows 11 VM: **real NDS4831A mouse write** | ✅ DONE 100 %, Freq/Gain přesně, Q kvantizuje NDS |
+| 2026-12-09 | Windows 11 VM: UIA invoke + fokus NDS | ✅ |
 | 2026-12-07 | `npm run tauri dev` (Linux) | ✅ okno spuštěno, bez pádu |
 
 ## Poznámky k prostředí
@@ -176,7 +192,7 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
   ukazuje na něj.
 - Aplikace při startu **nemění** existující Python config; pouze vytvoří
   `config.json.python-backup`. Původní config byl po E2E obnoven.
-- Reálný Nakamichi DSP nebyl zapsán; testovalo se do simulátoru.
+- Reálný NDS4831A byl při testu 2026-12-09 zapsán v bandech 1–10; původní hodnoty jsou na `nds-before.png`. Config je v testovacím režimu, zálohy existují.
 
 ## Odkazy
 

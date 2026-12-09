@@ -97,7 +97,7 @@ Poslední aktualizace: 2026-12-07.
 | ID | Funkce | Python reference | Rust cíl | Test | Stav |
 |---|---|---|---|---|---|
 | AUT-01 | Mouse grid | `calculate_mouse_grid` | `core::grid` | golden | ✅ |
-| AUT-02 | Mouse akce | `AutomationWorker.run` | `WritePlan` + worker | plan test + VM | 🟨 |
+| AUT-02 | Mouse akce | `AutomationWorker.run` | `WritePlan` + worker | plan test + real NDS | ✅ |
 | AUT-03 | Keyboard sequence | `generate_keyboard_sequence` | `core::sequence` | golden | ✅ |
 | AUT-04 | Wizard pause/prompt | `AutomationWorker` | worker | Windows E2E | 🧪 |
 | AUT-05 | Progress formule | `progress_updated` | `plan` | unit | ✅ |
@@ -130,7 +130,7 @@ Poslední aktualizace: 2026-12-07.
 | PKG-05 | Licence/attribuce | GPLv3 | LICENSE/NOTICE | review | ✅ |
 
 
-## Poznámky k E2E (2026-12-08)
+## Poznámky k E2E (2026-12-08 / 2026-12-09)
 
 - Keyboard write na Windows 11 VM prošel; důkazy jsou v
   `docs/porting/evidence/2026-12-08/`.
@@ -138,3 +138,7 @@ Poslední aktualizace: 2026-12-07.
   (ověřeno i nezávislým PowerShell click testem). Grid matematika a plán jsou
   golden/unit testované; je potřeba fyzický Windows nebo SPICE input.
 - `AUT-08` a `AUT-10` jsou označeny ✅ na základě pozorovaného failsafe a UAC.
+- **2026-12-09:** mouse mode prošel na reálném NDS4831A (bandy 1–10, DONE 100 %,
+  Freq/Gain přesně, Q kvantizuje NDS). Důkazy:
+  `docs/porting/evidence/2026-12-09/nds-mouse/`. Reálné NDS hodnoty byly
+  testem přepsány; obnova čeká na rozhodnutí.
