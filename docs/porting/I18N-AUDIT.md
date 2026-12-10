@@ -1,6 +1,6 @@
 # i18n audit — Python `STRINGS` vs. Rust UI
 
-Baseline: `/home/jakubcwiertka/opencode/Rew2DSP/Rew2DSP.py`, commit `005071d`.
+Baseline: `<path-to-python-rew2dsp>/Rew2DSP.py`, commit `005071d`.
 
 The Python dictionary contains **159 source strings**. The Rust UI uses a
 key-based catalog (`src/i18n.ts`, 151 keys) instead of translating Czech source

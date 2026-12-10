@@ -17,7 +17,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-DEFAULT_PYTHON_PROJECT = Path("/home/jakubcwiertka/opencode/Rew2DSP")
+DEFAULT_PYTHON_PROJECT = Path(os.environ.get("REW2DSP_PYTHON", str(ROOT.parent / "Rew2DSP")))
 OUTPUT = ROOT / "crates" / "rew2dsp-core" / "tests" / "fixtures" / "golden.json"
 
 

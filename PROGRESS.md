@@ -16,11 +16,11 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 ## Co se změnilo 2026-12-08
 
 - **Windows build:** cross-build přes `cargo xwin` + Tauri CLI prošel; aplikace
-  se spustila ve Windows 11 VM (`boxes-unknown`) s WebView2 a původním Python
+  se spustila ve Windows 11 VM (`<windows-vm>`) s WebView2 a původním Python
   configem.
 - **Keyboard E2E PASS:** zápis aktivního profilu do simulátoru zapsal 10 bandů
   přesně podle `Subaru_FL_EQ.txt` a bandy 11–31 doplnil `20 / 1 / 0`.
-  Důkazy: `docs/porting/evidence/2026-12-08/`.
+  Důkazy: archiv (mimo repo).
 - **Kritická oprava vstupu:** `KEYEVENTF_UNICODE` je v Chromiu/WebView2 v některých
   textových polích ignorován. Typování teď používá `VkKeyScanW` + virtuální
   klávesy (podle aktuálního layoutu) s Unicode fallbackem.
@@ -42,13 +42,12 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
 - **Reálný NDS4831A test PASS (mouse mode):** Windows OpenCode session spustila
   Rew2DSP elevovaně, UIAutomation vyvolala „Write active profile“ a zápis do
   NDS proběhl. Bandy 1–10 mají přesné Freq/Gain; NDS mírně kvantizuje Q.
-  Důkazy: `docs/porting/evidence/2026-12-09/nds-mouse/`.
+  Důkazy: archiv (mimo repo).
 - **Mouse blocker vyřešen obchvatem:** aplikace musí být spuštěná ručně
   elevovaně; UIAutomation umí vyvolat tlačítko a přepnout fokus do NDS.
 - **NDS obnoveno:** bandy 1–10 vráceny na původní hodnoty z `nds-before.png`;
   app DONE 100 %. Config obnoven byte-identical z `config.json.python-backup`
-  (SHA-256 `3B507FC7…986E2B`). Důkazy:
-  `docs/porting/evidence/2026-12-09/nds-restore/`.
+  (SHA-256 `3B507FC7…986E2B`). Důkazy: archiv (mimo repo).
 - **Wizard test (simulátor):** první pokus narušily foreground/focus problémy
   a Windows update notifikace; finální test později prošel se 3 kanály
   (FL/FR/Sub) a statusem HOTOVO 100 %. Žádný zápis do NDS při wizard testu.
@@ -60,17 +59,15 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
   Detail: `docs/porting/I18N-AUDIT.md`.
 - **Wizard E2E PASS (150 %):** 3 profily (FL 10, FR 10, Sub 1) zapsány
   v pořadí; historie simulátoru obsahuje přesné FL i FR hodnoty, finální
-  stav Sub + padding, status HOTOVO 100 %. Důkazy:
-  `docs/porting/evidence/2026-12-09/wizard/`.
+  stav Sub + padding, status HOTOVO 100 %. Důkazy: archiv (mimo repo).
 - **DPI matrix PASS:** 100 %, 125 % a 150 %; aktivní zápis FL 10 bandů přesně
-  na 100/125 %, wizard na 150 %. Důkazy:
-  `docs/porting/evidence/2026-12-09/dpi/`.
+  na 100/125 %, wizard na 150 %. Důkazy: archiv (mimo repo).
 - **Installer/portable PASS:** NSIS 2.0.0 per-user install, instalovaná i
   portable verze se spustily s původním configem; clean-config start má
-  6 výchozích profilů. Důkazy: `docs/porting/evidence/2026-12-09/packaging/`.
+  6 výchozích profilů. Důkazy: archiv (mimo repo).
 - **Visual parity:** Python reference vyrenderovaná offscreen (1180×860) a
   Rust UI na 100/125/150 %; informační hierarchie a labely odpovídají.
-  Důkazy: `docs/porting/evidence/2026-12-09/visual/`.
+  Důkazy: archiv (mimo repo).
 - **Window geometry fix:** geometrie se ukládá v logických pixelech + `scale`;
   při změně DPI se okno už nezmenšuje.
 - **Pořadí a automatické přepínání kanálů (A5-11):** horní lišta má dialog
@@ -78,7 +75,7 @@ Legenda: ✅ hotovo + test · 🧪 implementováno, čeká Windows/vizuální ov
   zvolený počet v daném pořadí. Volitelné automatické přepínání kliká na
   zkalibrované přepínače kanálů v DSP před každým kanálem. VM E2E: 2 kanály
   FL → FR, automatické kliknutí CH1/CH2, finální FR hodnoty, HOTOVO 100 %.
-  Důkazy: `docs/porting/evidence/2026-12-09/auto-switch/`.
+  Důkazy: archiv (mimo repo).
 - **UI harness:** přidán Vitest + Testing Library + jsdom; 20 testů pro
   dialogy kanálů, pořadí/limit, overflow, wizard, kalibraci, Stop, import,
   drag & drop, přepnutí jazyka, chybové stavy a Chart tooltip. Spuštění:
@@ -277,14 +274,14 @@ Podrobnosti: [`docs/porting/RELEASE-2.0.0.md`](docs/porting/RELEASE-2.0.0.md).
 
 ## Poznámky k prostředí
 
-- Windows VM je `boxes-unknown` (QEMU/Boxes, Windows 11 26200), SSH přes
-  `127.0.0.1:2222` (hostfwd) a klíč `~/.ssh/rew2dsp_vm`; služba `sshd` je
-  nastavená na AUTO_START. Původní název `win11-2` v poznámkách už neplatí.
+- Windows VM je `<windows-vm>` (QEMU/Boxes, Windows 11 26200), SSH přes
+  `localhost:2222` (hostfwd) a klíč `~/.ssh/<vm-key>`; služba `sshd` je
+  nastavená na AUTO_START. Původní název `<windows-vm>` v poznámkách už neplatí.
 - DPI 150 % je obnoveno; config je byte-identical s `config.json.python-backup`
   (SHA-256 `3B507FC7…986E2B`, max_filters 31).
 - Windows exe: `target/x86_64-pc-windows-msvc/release/rew2dsp.exe`; v VM byl
-  testován jako `C:\Users\Kuba\Desktop\rew2dsp-2.0.0.exe` a nainstalovaný
-  v `C:\Users\Kuba\AppData\Local\Rew2DSP\rew2dsp.exe`.
+  testován jako `C:\Users\<user>\Desktop\rew2dsp-2.0.0.exe` a nainstalovaný
+  v `C:\Users\<user>\AppData\Local\Rew2DSP\rew2dsp.exe`.
 - Rust je nainstalovaný v `~/.cargo` (stable 1.100.1).
 - Pro Linux build Tauri jsou potřeba WebKitGTK devel soubory; v tomto prostředí
   byly bez roota extrahované do `/tmp/opencode/tauri-prefix` a `PKG_CONFIG_PATH`
@@ -303,8 +300,6 @@ Podrobnosti: [`docs/porting/RELEASE-2.0.0.md`](docs/porting/RELEASE-2.0.0.md).
 - [Windows E2E](docs/porting/WINDOWS-E2E.md)
 - [Release 2.0.0](docs/porting/RELEASE-2.0.0.md)
 - [Logo a brand](docs/brand/README.md)
-- [Logo evidence](docs/porting/evidence/2026-12-09/logo/)
-- [Evidence 2026-12-09](docs/porting/evidence/2026-12-09/)
 - [i18n audit](docs/porting/I18N-AUDIT.md)
-- [Evidence](docs/porting/evidence/2026-12-08/)
 - [AGENTS.md](AGENTS.md)
+- Evidence z E2E je archivovaná mimo veřejný repo.

@@ -137,27 +137,23 @@ Poslední aktualizace: 2026-12-07.
 ## Poznámky k E2E (2026-12-08 / 2026-12-09)
 
 - Keyboard write na Windows 11 VM prošel; důkazy jsou v
-  `docs/porting/evidence/2026-12-08/`.
+  archiv (mimo repo).
 - Mouse write je v této VM blokován: injected mouse click nezmění fokus
   (ověřeno i nezávislým PowerShell click testem). Grid matematika a plán jsou
   golden/unit testované; je potřeba fyzický Windows nebo SPICE input.
 - `AUT-08` a `AUT-10` jsou označeny ✅ na základě pozorovaného failsafe a UAC.
 - **2026-12-09:** mouse mode prošel na reálném NDS4831A (bandy 1–10, DONE 100 %,
-  Freq/Gain přesně, Q kvantizuje NDS). Důkazy:
-  `docs/porting/evidence/2026-12-09/nds-mouse/`.
+  Freq/Gain přesně, Q kvantizuje NDS). Důkazy: archiv (mimo repo).
 - **2026-12-09:** reálné NDS4831A bylo po testu obnoveno na původní hodnoty a
   config je byte-identical s `config.json.python-backup`
-  (`3B507FC7…986E2B`, max_filters 31). Důkazy:
-  `docs/porting/evidence/2026-12-09/nds-restore/`.
+  (`3B507FC7…986E2B`, max_filters 31). Důkazy: archiv (mimo repo).
 - **2026-12-09:** wizard 3 kanály (FL/FR/Sub) PASS na simulátoru, DONE 100 %;
   DPI 100/125/150 % PASS; NSIS installer + portable ZIP + clean-config start
-  PASS; vizuální parita Python vs Rust. Důkazy:
-  `docs/porting/evidence/2026-12-09/{wizard,dpi,packaging,visual}/`.
+  PASS; vizuální parita Python vs Rust. Důkazy: archiv (mimo repo).
 
 - **2026-12-09 — pořadí a automatické přepínání:** horní lišta umožňuje
   pořadí kanálů, limit počtu a volitelné automatické klikání na zkalibrované
-  přepínače. VM E2E 2 kanály FL → FR, finální FR, DONE 100 %. Důkazy:
-  `docs/porting/evidence/2026-12-09/auto-switch/`.
+  přepínače. VM E2E 2 kanály FL → FR, finální FR, DONE 100 %. Důkazy: archiv (mimo repo).
 
 - **2026-12-09 — UI harness:** `npm run test:ui` (Vitest + Testing Library)
   pokrývá dialogy kanálů, pořadí/limit, overflow, wizard, kalibraci, Stop,
@@ -172,4 +168,4 @@ Poslední aktualizace: 2026-12-07.
 
 - **2026-12-09 — config rename:** nová cesta `~/.config/rew2dsp/config.json`;
   legacy config se při startu jednorázově kopíruje, stará složka zůstává.
-  Důkazy: `docs/porting/evidence/2026-12-09/config-rename/`.
+  Důkazy: archiv (mimo repo).

@@ -1,9 +1,9 @@
 # AGENTS.md — protokol pro lokální vývoj
 
 Tento projekt je samostatný rewrite. **Nikdy** needituj původní
-`/home/jakubcwiertka/opencode/Rew2DSP`. Rewrite je od 2.0 výchozí verze v
+`<path-to-python-rew2dsp>`. Rewrite je od 2.0 výchozí verze v
 `git@github.com:hurwajs1999-prog/Rew2DSP.git` (branch `main`); stará verze
-zůstává v tagu `v1.0-legacy` a branchi `legacy-ui`. Nikdy nedělej force-push.
+zůstává v tagu `v1.0-legacy` a branchi `legacy-ui`. Force-push jen po výslovném souhlasu uživatele (např. čištění historie).
 
 ## Start session
 
@@ -46,7 +46,7 @@ cargo fmt --all
 npm run build
 npm run tauri dev
 npm run tauri build
-python3 tools/gen_golden.py /home/jakubcwiertka/opencode/Rew2DSP
+python3 tools/gen_golden.py <path-to-python-rew2dsp>
 ```
 
 ## Prostředí
@@ -54,7 +54,7 @@ python3 tools/gen_golden.py /home/jakubcwiertka/opencode/Rew2DSP
 - Rust: `~/.cargo` (stable).
 - Linux Tauri build: `PKG_CONFIG_PATH=/tmp/opencode/tauri-prefix/usr/lib64/pkgconfig`
   v tomto kontejneru; na Windows není potřeba.
-- Windows VM: `win11-2` (QEMU), SSH klíč `~/.ssh/rew2dsp_vm`; před E2E ji zapnout.
+- Windows VM: `<windows-vm>` (QEMU), SSH klíč `~/.ssh/<vm-key>`; před E2E ji zapnout.
 - Config: `~/.config/rew2dsp/config.json`; záloha
   `config.json.python-backup`.
 

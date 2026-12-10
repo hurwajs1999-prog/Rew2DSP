@@ -10,9 +10,9 @@ $form.Location = New-Object System.Drawing.Point(10, 10)
 $form.FormBorderStyle = 'FixedSingle'
 $form.MaximizeBox = $false
 
-$output = 'C:\Users\Kuba\Desktop\native-values.json'
-$focusLog = 'C:\Users\Kuba\Desktop\native-focus.log'
-$channelLog = 'C:\Users\Kuba\Desktop\active-channel.txt'
+$output = "$env:USERPROFILE\Desktop\native-values.json"
+$focusLog = "$env:USERPROFILE\Desktop\native-focus.log"
+$channelLog = "$env:USERPROFILE\Desktop\active-channel.txt"
 $fields = @{}
 
 function Write-Channel([int]$channel) {

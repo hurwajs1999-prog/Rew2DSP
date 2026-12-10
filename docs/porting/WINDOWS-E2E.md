@@ -43,9 +43,9 @@ Record date, build hash, VM snapshot, DPI and screenshots/CSV in this file.
 
 ## 2026-12-08 — first Windows E2E (QEMU/Boxes VM)
 
-Environment: `boxes-unknown`, Windows 11 build 26200, DSP editor NDS4831A
+Environment: `<windows-vm>`, Windows 11 build 26200, DSP editor NDS4831A
 running, local test build from `cargo xwin` + Tauri CLI. Evidence:
-`docs/porting/evidence/2026-12-08/`.
+archiv (mimo repo).
 
 | Scenario | Result | Notes |
 |---|---|---|
@@ -95,7 +95,7 @@ NDS4831A editor:
   NDS quantises Q itself.
 - Bands 11–31 were left unchanged.
 
-Evidence: `docs/porting/evidence/2026-12-09/nds-mouse/`
+Evidence: archiv (mimo repo)
 (`nds-write-result.png`, `nds-before.png`, crops, `worker.txt`).
 
 > **State warning:** the test intentionally modified the real NDS bands 1–10.
@@ -114,7 +114,7 @@ launching the app manually elevated and using UIAutomation to invoke/focus.
   Gain). App finished DONE / 100 %; screenshot `nds-restore-result.png`.
 - Config was restored from `config.json.python-backup`; SHA-256 is identical
   (`3B507FC7…986E2B`), 7 profiles, keyboard mode, max 31, 4 calibration points.
-- Evidence: `docs/porting/evidence/2026-12-09/nds-restore/`.
+- Evidence: archiv (mimo repo).
 
 ### Wizard attempt (simulator)
 
@@ -140,7 +140,7 @@ Subwoofer 1), keyboard mode, max_filters temporarily 10.
 - `worker.log` records `write: start channels=3`, the three
   `write: channel` lines and `write: finished`.
 
-Evidence: `docs/porting/evidence/2026-12-09/wizard/`.
+Evidence: archiv (mimo repo).
 
 ## 2026-12-09 — DPI matrix: 100 / 125 / 150 % PASS
 
@@ -156,7 +156,7 @@ Scaling was changed through Settings > Display > Scale and verified with
 The app was restarted after each scale change; WebView2 repainted correctly.
 Window geometry is now saved in **logical pixels** with a `scale` field, so a
 125/150 % restart no longer shrinks the window. Evidence:
-`docs/porting/evidence/2026-12-09/dpi/`.
+archiv (mimo repo).
 
 ## 2026-12-09 — installer, portable ZIP, clean config
 
@@ -170,7 +170,7 @@ Window geometry is now saved in **logical pixels** with a `scale` field, so a
 - Original config restored afterwards; SHA-256 is byte-identical
   (`3B507FC7…986E2B`, max_filters 31).
 
-Evidence: `docs/porting/evidence/2026-12-09/packaging/`.
+Evidence: archiv (mimo repo).
 
 ## Visual parity
 
@@ -179,7 +179,7 @@ config. Rust UI screenshots at 100 % and 150 % were compared: same app bar,
 tabs, channel pills, file card, EQ chart and footer hierarchy. The Material 3
 refresh adds icon-only actions and the footer version/log link; no functional
 control is missing. Evidence:
-`docs/porting/evidence/2026-12-09/visual/`.
+archiv (mimo repo).
 
 ## 2026-12-09 — channel order, limit and automatic switching
 
@@ -204,7 +204,7 @@ VM E2E (100 % DPI, two-window layout):
   `MoveTo { x: 818, y: 153 } -> Click` before FR.
 - Final simulator values are exactly the FR profile; UI shows
   **HOTOVO — Všech 2 kanálů bylo úspěšně zapsáno**, 100 %.
-- Evidence: `docs/porting/evidence/2026-12-09/auto-switch/`.
+- Evidence: archiv (mimo repo).
 
 Unit tests cover order normalization, the channel limit, no-switch active
 writes, and channel-click actions in the plan.

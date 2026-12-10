@@ -97,9 +97,9 @@ bez GitHub remote.
 **Cíl:** ověřit reálný Windows build proti běžícímu DSP editoru.
 **Hotovo:**
 - Cross-build Windows exe přes `cargo xwin` + Tauri CLI (MSVC target).
-- Windows 11 VM `boxes-unknown`, UAC elevace, existující Python config.
+- Windows 11 VM `<windows-vm>`, UAC elevace, existující Python config.
 - Keyboard write do HTML simulátoru: 10 bandů z REW + padding do 31, hodnoty
-  přesně odpovídají souboru; evidence v `docs/porting/evidence/2026-12-08/`.
+  přesně odpovídají souboru; evidence v archivu (mimo repo).
 - Kalibrace 4 bodů, failsafe zastavení a UAC ověřeny.
 - Zjištěn a opraven problém: `KEYEVENTF_UNICODE` je v Chromiu/WebView2 ignorován;
   implementováno `VkKeyScanW` + virtuální klávesy s Unicode fallbackem.
@@ -130,7 +130,7 @@ DPI 100/125/150 %, clean-machine a installer.
 - Rew2DSP spuštěn elevovaně, UIAutomation vyvolala „Write active profile“,
   fokus přepnut do NDS4831A.
 - Bandy 1–10 zapsány; Freq/Gain přesně, Q mírně kvantizuje NDS; DONE 100 %.
-- Evidence: `docs/porting/evidence/2026-12-09/nds-mouse/`.
+- Evidence: archiv (mimo repo).
 **Testy:** real NDS mouse PASS.
 **Next:** wizard, DPI matrix, clean-machine/installer; rozhodnout obnovu NDS
 hodnot a configu.
@@ -174,16 +174,16 @@ paritu; připravit release 2.0.0.
 - Windows VM odemčena (česká klávesnice: číslice přes Shift); `sshd` nastaven
   na AUTO_START.
 - Wizard E2E PASS: 3 kanály (FL 10, FR 10, Sub 1), HOTOVO 100 %, přesné
-  FL/FR hodnoty v historii simulátoru; důkazy v `evidence/2026-12-09/wizard/`.
+  FL/FR hodnoty v historii simulátoru; důkazy v archivu (mimo repo).
 - DPI matrix PASS: 100 % (96 DPI), 125 % (120 DPI), 150 % (144 DPI); aktivní
-  zápis FL a wizard 3 kanálů; důkazy v `evidence/2026-12-09/dpi/`.
+  zápis FL a wizard 3 kanálů; důkazy v archivu (mimo repo).
 - Oprava geometrie okna: ukládá se logicky + `scale`, restore přes
   `LogicalSize`/`LogicalPosition`; při změně DPI se okno nezmenšuje.
 - NSIS installer 2.0.0 (per-user) a portable ZIP otestovány; instalovaná i
   portable verze načtou původní config. Clean-config start má 6 výchozích
-  profilů; důkazy v `evidence/2026-12-09/packaging/`.
+  profilů; důkazy v archivu (mimo repo).
 - Vizuální parita: Python reference 1180×860 vs Rust UI 100/150 %; důkazy v
-  `evidence/2026-12-09/visual/`.
+  archiv (mimo repo).
 - Config po testech obnoven byte-identical (`3B507FC7…986E2B`, max 31);
   DPI vráceno na 150 %; NDS beze změny.
 **Testy:** `cargo test --workspace` 9+44+7 ✅; clippy/fmt ✅;
@@ -206,7 +206,7 @@ přepínání kanálů při hromadném zápisu myší.
 - Worker: nová kalibrace přepínání (3 s na bod, 1 s pauza), eventy a uložení
   `channel_points`; countdown rozlišuje ruční/automatické přepnutí.
 - VM E2E: 2 kanály FL → FR, automatické kliknutí CH1/CH2, finální FR hodnoty,
-  HOTOVO 100 %. Důkazy: `docs/porting/evidence/2026-12-09/auto-switch/`.
+  HOTOVO 100 %. Důkazy: archiv (mimo repo).
 - RDP proxy vypnuty; config obnoven byte-identical, DPI 150 %.
 **Testy:** 11 app + 48 core + 7 golden ✅; clippy/fmt ✅; `npm run build`;
 `check:i18n` 172/172, 124 used.
@@ -256,7 +256,7 @@ clippy/fmt ✅; i18n 172/172.
   backup, worker.log a logy; legacy složka zůstává beze změny.
 - Testy migrace (kopie, žádné přepsání existujícího configu).
 - VM test: nová složka vznikla, hash stejný jako legacy, UI načetlo původní
-  profily. Důkazy: `docs/porting/evidence/2026-12-09/config-rename/`.
+  profily. Důkazy: archiv (mimo repo).
 - README, manuály, release notes, AGENTS a ADR-008 aktualizované.
 **Testy:** 13 app + 48 core + 7 golden; UI harness 20; build; i18n.
 **Next:** fyzický Windows smoke test; volitelně CI/signing.
@@ -325,7 +325,7 @@ i18n 172/172. Instalace: verze 2.0.0, hash `5847AEC9…F0F6C5`.
   má hover stav. Kanály teď mají stejný 8px průhledný track a
   `--outline-variant` thumb jako scrollbar stránky.
 - Vizuálně ověřeno na Windows VM před/po:
-  `docs/porting/evidence/2026-12-09/ui/channel-scrollbar-*.png`.
+  archiv (mimo repo).
 **Testy:** UI harness 20; build; Rust testy, clippy, fmt; i18n 172/172.
 **Next:** fyzický Windows smoke test; volitelně CI/signing.
 **Blokery:** žádné.
@@ -372,3 +372,20 @@ i18n 172/172. Instalace: verze 2.0.0, hash `5847AEC9…F0F6C5`.
 **Next:** volitelně GitHub Release s installerem.
 **Blokery:** VM nešla nastartovat (qemu EPERM), takže nový installer nebyl
 znovu interaktivně otestovaný; exe hash byl ověřen z payloadu installeru.
+
+
+## 2026-12-10 — čištění repa před publikací
+
+**Cíl:** odstranit osobní screenshoty a zobecnit interní dokumentaci.
+**Hotovo:**
+- `docs/porting/evidence` (26 MB screenshotů s desktopem, reálným configem a
+  NDS editorem) odstraněna z celé historie přes `git filter-repo`; dokumentace
+  na ni odkazuje jako na archiv mimo repo.
+- Zobecněny osobní cesty a VM údaje v AGENTS, PROGRESS, JOURNAL, WINDOWS-E2E,
+  I18N-AUDIT a v tools; `gen_golden.py` bere cestu z `REW2DSP_PYTHON`,
+  `dsp_sim*.ps1` používají `$env:USERPROFILE`.
+- Historie přepsána (force-push), starý tag `v1.0-legacy` a `legacy-ui`
+  zůstávají beze změny. Vytvořen tag `v2.0.0`.
+**Testy:** 13 app + 48 core + 7 golden; UI 20; build; clippy; fmt; i18n.
+**Next:** GitHub Release s installerem a portable ZIP.
+**Blokery:** žádné.

@@ -10,8 +10,8 @@ $form.Location = New-Object System.Drawing.Point(10, 10)
 $form.FormBorderStyle = 'FixedSingle'
 $form.MaximizeBox = $false
 
-$output = 'C:\Users\Kuba\Desktop\native-values.json'
-$focusLog = 'C:\Users\Kuba\Desktop\native-focus.log'
+$output = "$env:USERPROFILE\Desktop\native-values.json"
+$focusLog = "$env:USERPROFILE\Desktop\native-focus.log"
 $fields = @{}
 
 function Write-Values {
