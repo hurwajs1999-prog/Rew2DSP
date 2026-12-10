@@ -9,11 +9,10 @@ rewrite of the original Python/PyQt6 application.
 
 ## Important
 
-- This is a **separate project**. It does not modify the original
-  `/home/jakubcwiertka/opencode/Rew2DSP` project.
-- **No GitHub remote is configured.** The project stays local on this PC.
-- The original Python application is not a runtime dependency. It is only used
-  to generate golden parity fixtures (`tools/gen_golden.py`).
+- The original Python/PyQt6 application stays available as `v1.0-legacy`
+  (GPL-3.0-or-later) and is not modified by the 2.0 rewrite.
+- The Python application is not a runtime dependency. It is only used to
+  generate golden parity fixtures (`tools/gen_golden.py`).
 - The application uses **`~/.config/rew2dsp/config.json`**. On first start it
   copies an existing config from the original Python folder (the old folder is
   left untouched). The JSON schema remains compatible, and a
@@ -50,8 +49,8 @@ padding to the simulator, mouse mode wrote 10 bands to the real NDS4831A
 100 %, and the same flows pass at 100 / 125 / 150 % DPI. The NSIS installer and
 portable ZIP were both tested, including a clean-config start with six default
 profiles. Logging, the full EN/CS translation audit and a Python-vs-Rust visual
-comparison are complete. Remaining items are optional (Windows CI, automated UI
-test harness and documentation polish). See
+comparison are complete. Remaining items are optional (Windows CI and documentation
+polish); the Vitest UI harness is part of the repository. See
 [`PROGRESS.md`](PROGRESS.md), [`docs/porting/PARITY.md`](docs/porting/PARITY.md)
 and [`docs/porting/WINDOWS-E2E.md`](docs/porting/WINDOWS-E2E.md).
 
@@ -111,10 +110,10 @@ npm install
 npm run tauri build
 ```
 
-The Windows bundles are produced under
-`src-tauri/target/release/bundle/` (NSIS installer; MSI can be enabled by
-changing `src-tauri/tauri.windows.conf.json`). The plain executable is
-`src-tauri/target/release/rew2dsp.exe` and can be shipped as a portable ZIP
+The Windows bundles are produced under `target/release/bundle/` (NSIS
+installer; MSI can be enabled by changing
+`src-tauri/tauri.windows.conf.json`). The plain executable is
+`target/release/rew2dsp.exe` and can be shipped as a portable ZIP
 together with the WebView2 runtime if the target machine does not have it.
 
 > The app requests administrator rights at startup on Windows (via a guarded
@@ -143,7 +142,7 @@ cargo check -p rew2dsp
 Regenerate the golden fixtures from the original Python project:
 
 ```bash
-python3 tools/gen_golden.py /home/jakubcwiertka/opencode/Rew2DSP
+python3 tools/gen_golden.py <path-to-python-rew2dsp>
 ```
 
 ## Configuration
