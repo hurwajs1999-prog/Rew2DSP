@@ -1,0 +1,44 @@
+[package]
+name = "rew2dsp"
+version = "2.0.0"
+description = "Rew2DSP — REW parametric EQ exports to DSP settings automation"
+authors = ["Jakub Cwiertka"]
+edition = "2024"
+license = "GPL-3.0-or-later"
+
+[lib]
+# The `_lib` suffix is necessary so the library name does not conflict with the
+# binary name on Windows.
+name = "rew2dsp_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[features]
+# Production builds: makes tauri-build embed the Windows icon, version resource
+# and manifest. Without it `tauri` reports dev mode and the resource is skipped.
+custom-protocol = ["tauri/custom-protocol"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+rew2dsp-core = { path = "../crates/rew2dsp-core" }
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2"
+serde = { workspace = true }
+serde_json = { workspace = true }
+dirs = "6"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Shell",
+  "Win32_UI_HiDpi",
+  "Win32_System_Diagnostics_Debug",
+] }
+
+[dev-dependencies]
+tempfile = "3"

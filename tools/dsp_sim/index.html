@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rew2DSP — DSP simulator</title>
+  <style>
+    :root {
+      --bg: #141218;
+      --surface: #211f26;
+      --surface-low: #1d1b20;
+      --field: #2b2930;
+      --text: #e6e0e9;
+      --muted: #cac4d0;
+      --outline: #49454f;
+      --primary: #d0bcff;
+      --on-primary: #381e72;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 18px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--outline);
+    }
+    h1 { font-size: 18px; margin: 0; font-weight: 500; }
+    .spacer { flex: 1; }
+    button, select {
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--outline);
+      background: var(--field);
+      color: var(--text);
+      padding: 0 10px;
+      font: inherit;
+    }
+    button.primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+    main { padding: 16px 18px 120px; }
+    table { border-collapse: collapse; width: 100%; max-width: 980px; }
+    th, td { padding: 4px 6px; text-align: left; }
+    th { font-size: 12px; color: var(--muted); font-weight: 500; }
+    td:first-child { width: 42px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+    input {
+      width: 100%;
+      height: 32px;
+      border-radius: 6px;
+      border: 1px solid var(--outline);
+      background: var(--surface-low);
+      color: var(--text);
+      padding: 0 8px;
+      font: 13px Consolas, monospace;
+      outline: none;
+    }
+    input:focus { border-color: var(--primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 25%, transparent); }
+    .hint { color: var(--muted); font-size: 12px; max-width: 980px; }
+    #live {
+      width: 100%;
+      max-width: 980px;
+      max-height: 150px;
+      margin: 14px 0 0;
+      overflow: auto;
+      border-radius: 8px;
+      border: 1px solid var(--outline);
+      background: var(--surface-low);
+      color: var(--muted);
+      padding: 10px;
+      font: 11px Consolas, monospace;
+      white-space: pre-wrap;
+    }
+    #output {
+      width: 100%;
+      max-width: 980px;
+      height: 190px;
+      margin-top: 14px;
+      border-radius: 8px;
+      border: 1px solid var(--outline);
+      background: var(--surface-low);
+      color: var(--text);
+      padding: 10px;
+      font: 12px Consolas, monospace;
+      display: none;
+    }
+    #output.visible { display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Rew2DSP — DSP simulator</h1>
+    <label>Bands <input id="band-count" type="number" min="1" max="31" value="31" style="width:64px;height:34px" /></label>
+    <label>Tab order
+      <select id="tab-order">
+        <option value="filters">By filters (F1→Q1→G1)</option>
+        <option value="rows">By rows (Freq1→Freq2→…)</option>
+      </select>
+    </label>
+    <span class="spacer"></span>
+    <button id="export">Export values</button>
+    <button id="reset">Reset</button>
+    <button class="primary" id="apply">Apply bands</button>
+  </header>
+
+  <main>
+    <p class="hint">
+      Test target for Rew2DSP mouse/keyboard automation. Values are stored in the
+      input fields; “Export values” shows them as JSON. This file is local-only
+      and makes no network requests.
+    </p>
+    <table>
+      <thead>
+        <tr><th>#</th><th>Frequency (Hz)</th><th>Q</th><th>Gain (dB)</th></tr>
+      </thead>
+      <tbody id="grid"></tbody>
+    </table>
+    <pre id="live" aria-live="polite"></pre>
+    <textarea id="output" readonly></textarea>
+  </main>
+
+  <script>
+    const grid = document.getElementById("grid");
+    const countInput = document.getElementById("band-count");
+    const orderSelect = document.getElementById("tab-order");
+    const output = document.getElementById("output");
+    const live = document.getElementById("live");
+
+    function values() {
+      const result = [];
+      for (let band = 1; band <= grid.children.length; band++) {
+        result.push({
+          band,
+          freq: document.getElementById(`freq${band}`)?.value ?? "",
+          q: document.getElementById(`q${band}`)?.value ?? "",
+          gain: document.getElementById(`gain${band}`)?.value ?? "",
+        });
+      }
+      return result;
+    }
+
+    function updateLive() {
+      const filled = values().filter((item) => item.freq || item.q || item.gain);
+      live.textContent = filled.length
+        ? JSON.stringify(filled, null, 2)
+        : "No values written yet.";
+    }
+
+    function applyTabOrder() {
+      const inputs = [...grid.querySelectorAll("input")];
+      if (orderSelect.value === "rows") {
+        // F1..Fn, then Q1..Qn, then G1..Gn
+        const freqs = inputs.filter((i) => i.dataset.field === "freq");
+        const qs = inputs.filter((i) => i.dataset.field === "q");
+        const gains = inputs.filter((i) => i.dataset.field === "gain");
+        [...freqs, ...qs, ...gains].forEach((input, index) => {
+          input.tabIndex = index + 1;
+        });
+      } else {
+        inputs.forEach((input, index) => {
+          input.tabIndex = index + 1;
+        });
+      }
+    }
+
+    function render() {
+      const count = Math.max(1, Math.min(31, Number(countInput.value) || 10));
+      const existing = new Map();
+      for (const input of grid.querySelectorAll("input")) {
+        existing.set(input.dataset.key, input.value);
+      }
+      grid.replaceChildren();
+      for (let band = 1; band <= count; band++) {
+        const row = document.createElement("tr");
+        const number = document.createElement("td");
+        number.textContent = band;
+        row.appendChild(number);
+        for (const [field, label] of [["freq", "Fc"], ["q", "Q"], ["gain", "Gain"]]) {
+          const cell = document.createElement("td");
+          const input = document.createElement("input");
+          input.id = `${field}${band}`;
+          input.dataset.field = field;
+          input.dataset.band = String(band);
+          input.dataset.key = `${field}${band}`;
+          input.placeholder = label;
+          input.setAttribute("aria-label", `${label} band ${band}`);
+          input.value = existing.get(input.dataset.key) ?? "";
+          cell.appendChild(input);
+          row.appendChild(cell);
+        }
+        grid.appendChild(row);
+      }
+      applyTabOrder();
+      output.classList.remove("visible");
+      updateLive();
+      // Make the first field easy to focus for keyboard automation tests.
+      requestAnimationFrame(() => document.getElementById("freq1")?.focus());
+    }
+
+    function exportValues() {
+      output.value = JSON.stringify(values(), null, 2);
+      output.classList.add("visible");
+      output.select();
+    }
+
+    document.getElementById("apply").addEventListener("click", render);
+    document.getElementById("reset").addEventListener("click", () => {
+      for (const input of grid.querySelectorAll("input")) input.value = "";
+      output.value = "";
+      updateLive();
+      output.classList.remove("visible");
+    });
+    document.getElementById("export").addEventListener("click", exportValues);
+    orderSelect.addEventListener("change", applyTabOrder);
+    countInput.addEventListener("change", render);
+    grid.addEventListener("input", updateLive);
+
+    render();
+  </script>
+</body>
+</html>

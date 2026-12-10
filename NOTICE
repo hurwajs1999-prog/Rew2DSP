@@ -1,0 +1,13 @@
+Rew2DSP
+Copyright (C) 2026 Jakub Cwiertka
+
+This project is a Rust/Tauri rewrite of the original Python Rew2DSP project
+(commit 005071daeb903047d30714ee213daf22025873fa). The original project is
+not modified by this repository.
+
+Third-party assets:
+- Roboto fonts: Copyright Google, Apache License 2.0.
+- Material Symbols icons: Copyright Google, Apache License 2.0.
+- Rew2DSP logo: original project asset, GPL-3.0-or-later.
+
+The application is licensed under the GNU General Public License v3.0 or later.

@@ -1,0 +1,2 @@
+Filter 1: ON  Fc 120 Hz  Gain -1.0 dB  Q 1.30
+Filter 2: ON  Fc 3000 Hz  Gain +0.5 dB  Q 1.00

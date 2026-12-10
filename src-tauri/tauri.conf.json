@@ -1,0 +1,52 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Rew2DSP",
+  "version": "2.0.0",
+  "identifier": "cz.jakubcwiertka.rew2dsp",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Rew2DSP",
+        "width": 1180,
+        "height": 860,
+        "minWidth": 900,
+        "minHeight": 640,
+        "center": true,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "publisher": "Jakub Cwiertka",
+    "copyright": "Copyright © 2026 Jakub Cwiertka",
+    "category": "Utility",
+    "shortDescription": "REW → Nakamichi DSP automation",
+    "longDescription": "Reads REW parametric EQ exports and writes the filters into the Nakamichi DSP editor through mouse or keyboard automation. Keeps the original Python config format and adds an explicit Stop, config backup and local diagnostics log.",
+    "licenseFile": "../LICENSE",
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico"
+      }
+    }
+  }
+}
