@@ -329,3 +329,16 @@ i18n 172/172. Instalace: verze 2.0.0, hash `5847AEC9…F0F6C5`.
 **Testy:** UI harness 20; build; Rust testy, clippy, fmt; i18n 172/172.
 **Next:** fyzický Windows smoke test; volitelně CI/signing.
 **Blokery:** žádné.
+
+
+## 2026-12-10 — publikace na GitHub (branch rewrite-2.0)
+
+**Cíl:** zveřejnit rewrite, ale zachovat starou verzi.
+**Hotovo:**
+- Rewrite se pushuje jako branch `rewrite-2.0` do existujícího repa
+  `hurwajs1999-prog/Rew2DSP`; `main` zůstává stará verze, nic se nepřepisuje.
+- AGENTS.md upraven: zákaz pushe nahrazen pravidlem „jen branch rewrite-2.0,
+  nikdy main a žádný force-push“.
+**Testy:** beze změny kódu; pracovní strom čistý.
+**Next:** volitelně tag `v2.0.0` a GitHub Release s installerem (ručně v UI).
+**Blokery:** žádné.

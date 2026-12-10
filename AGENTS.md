@@ -1,8 +1,9 @@
 # AGENTS.md — protokol pro lokální vývoj
 
-Tento projekt je samostatný lokální rewrite. **Nikdy** needituj původní
-`/home/jakubcwiertka/opencode/Rew2DSP` a **nikdy** nepřidávej GitHub remote ani
-nepushuj.
+Tento projekt je samostatný rewrite. **Nikdy** needituj původní
+`/home/jakubcwiertka/opencode/Rew2DSP`. Rewrite se publikuje jako branch
+`rewrite-2.0` do `git@github.com:hurwajs1999-prog/Rew2DSP.git`; **nikdy**
+nepushuj do `main` (ta zůstává stará verze) a nikdy nedělej force-push.
 
 ## Start session
 
