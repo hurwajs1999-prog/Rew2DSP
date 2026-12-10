@@ -342,3 +342,17 @@ i18n 172/172. Instalace: verze 2.0.0, hash `5847AEC9…F0F6C5`.
 **Testy:** beze změny kódu; pracovní strom čistý.
 **Next:** volitelně tag `v2.0.0` a GitHub Release s installerem (ručně v UI).
 **Blokery:** žádné.
+
+
+## 2026-12-10 — rewrite je výchozí verze (main)
+
+**Cíl:** nastavit rewrite jako výchozí verzi na GitHubu a starou zachovat.
+**Hotovo:**
+- `main` v `hurwajs1999-prog/Rew2DSP` je nově merge commit s tree rewritu
+  (`e9c2f84`); historie staré verze zůstává jako druhý parent a je dosažitelná
+  přes tag `v1.0-legacy` a branch `legacy-ui`.
+- Branch `rewrite-2.0` zůstává jako pojmenovaný bod rewritu.
+- AGENTS.md aktualizován: main = rewrite, zákaz force-push.
+**Testy:** beze změny kódu; `git diff origin/main origin/rewrite-2.0` prázdný.
+**Next:** volitelně GitHub Release s installerem/portable ZIP.
+**Blokery:** žádné.
