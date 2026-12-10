@@ -77,16 +77,16 @@ Každá odchylka musí být zapsaná v `PARITY.md`.
 ## ADR-006 — Repo a distribuce
 
 **Datum:** 2026-12-07
-**Stav:** přijato
+**Stav:** přijato; licenční část nahrazena ADR-009
 
-**Rozhodnutí:** Samostatný lokální git repo, žádný GitHub remote. Původní
-projekt se needituje. Licence GPL-3.0-or-later. Build na Windows přes
+**Rozhodnutí:** Samostatný lokální git repo. Původní projekt se needituje.
+Licence GPL-3.0-or-later (změněno ADR-009). Build na Windows přes
 `npm run tauri build`; assety jsou součástí frontendu nebo Tauri resources.
 
 ## ADR-007 — Licence assetů
 
 **Datum:** 2026-12-07
-**Stav:** přijato
+**Stav:** přijato; licence loga změněna ADR-009
 
 **Rozhodnutí:** Roboto a Material Symbols jsou Apache-2.0; logo je z původního
 GPL projektu. Attribuce v `NOTICE`.
@@ -108,3 +108,20 @@ a logy. Legacy složku nemazat ani needitovat.
 **Důsledky:** JSON schéma zůstává kompatibilní, ale Python a Rust aplikace mají
 po migraci oddělené configy. Manuál a README popisují migraci i ruční obnovu
 z `config.json.python-backup`.
+
+
+## ADR-009 — Licence MIT
+
+**Datum:** 2026-12-10
+**Stav:** přijato; mění licenční část ADR-006 a licenci loga v ADR-007
+
+**Kontext:** Projekt je od 2.0 vlastní rewrite; commity jsou od držitele práv
+(Jakub Cwiertka, včetně identity `hasacz`). Závislosti jsou MIT/Apache-2.0.
+
+**Rozhodnutí:** Nový kód, assety a dokumentace rewritu jsou pod MIT. Původní
+Python projekt, jeho historie a tag `v1.0-legacy` zůstávají GPL-3.0-or-later;
+MIT se nevztahuje na už vydané GPL verze. Apache-2.0 attribuce zůstávají
+v `NOTICE`.
+
+**Důsledky:** GitHub i installer nově zobrazují MIT. Staré GPL commity a
+releasy zůstávají dostupné a nemění se.

@@ -131,7 +131,7 @@ Poslední aktualizace: 2026-12-07.
 | PKG-02 | Exe/installer/ikona | `Rew2DSP.spec` | Tauri icons/bundle | NSIS installer 2.0.0 | ✅ |
 | PKG-03 | Logy/diagnostika | — | `logging.rs` + footer link | unit test | ✅ |
 | PKG-04 | Dokumentace | docs | README/docs + `docs/manual` | review | ✅ |
-| PKG-05 | Licence/attribuce | GPLv3 | LICENSE/NOTICE | review | ✅ |
+| PKG-05 | Licence/attribuce | MIT (staré verze GPLv3) | LICENSE/NOTICE | review | ✅ |
 
 
 ## Poznámky k E2E (2026-12-08 / 2026-12-09)

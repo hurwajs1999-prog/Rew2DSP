@@ -356,3 +356,19 @@ i18n 172/172. Instalace: verze 2.0.0, hash `5847AEC9…F0F6C5`.
 **Testy:** beze změny kódu; `git diff origin/main origin/rewrite-2.0` prázdný.
 **Next:** volitelně GitHub Release s installerem/portable ZIP.
 **Blokery:** žádné.
+
+
+## 2026-12-10 — licence MIT
+
+**Cíl:** přepnout rewrite z GPL-3.0-or-later na MIT a staré verze zachovat.
+**Hotovo:**
+- `LICENSE` → MIT; `Cargo.toml`, `src-tauri/Cargo.toml` a `package.json` na
+  MIT; README, NOTICE a PARITY (PKG-05) aktualizované.
+- ADR-009: MIT pro 2.0; původní Python projekt, historie a `v1.0-legacy`
+  zůstávají GPL-3.0-or-later, MIT není retroaktivní.
+- Installer a portable ZIP znovu postavené (license page a LICENSE/NOTICE);
+  nové hashe v PROGRESS/RELEASE/packaging.
+**Testy:** 13 app + 48 core + 7 golden; UI 20; build; clippy; fmt; i18n.
+**Next:** volitelně GitHub Release s installerem.
+**Blokery:** VM nešla nastartovat (qemu EPERM), takže nový installer nebyl
+znovu interaktivně otestovaný; exe hash byl ověřen z payloadu installeru.

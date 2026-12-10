@@ -193,4 +193,4 @@ AGENTS.md              Session protocol for local AI-assisted development
 
 ## License
 
-GPL-3.0-or-later. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
+MIT. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).

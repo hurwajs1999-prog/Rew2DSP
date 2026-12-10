@@ -1,15 +1,16 @@
 # Rew2DSP 2.0.0
 
 Windows release of the Rust/Tauri rewrite. Same config format and path as the
-Python application; no GitHub remote, local project only.
+Python application. Published in `hurwajs1999-prog/Rew2DSP`; the original
+Python app stays available as `v1.0-legacy` (GPL-3.0-or-later).
 
 ## Artifacts
 
 | Artifact | Path | SHA-256 |
 |---|---|---|
-| NSIS installer (per-user) | `target/x86_64-pc-windows-msvc/release/bundle/nsis/Rew2DSP_2.0.0_x64-setup.exe` | `c5ab1c4a8171d9de5230696dc843ade826b9604bf92d887285eeb92a98dbbbff` |
-| Portable ZIP | `target/x86_64-pc-windows-msvc/release/bundle/portable/Rew2DSP_2.0.0_portable.zip` | `6a544dffc9a09afc45b548e8bb4d5e79a7285425ab82e75c6f3f37388f009bf0` |
-| Plain executable | `target/x86_64-pc-windows-msvc/release/rew2dsp.exe` | `0e1a43b7d26a1e18952fc9b33c4ad53db1b07abff537bd3dcdb7641bf03f2c61` |
+| NSIS installer (per-user) | `target/x86_64-pc-windows-msvc/release/bundle/nsis/Rew2DSP_2.0.0_x64-setup.exe` | `86297f465e205f9235310a361378f5a0c747a41d4056db25f8fe08d4d7480a9d` |
+| Portable ZIP | `target/x86_64-pc-windows-msvc/release/bundle/portable/Rew2DSP_2.0.0_portable.zip` | `efb3048e45ca0666a9a9918d74a0de75c3f24ecd73b779ee7655faf0b0ce37e2` |
+| Plain executable | `target/x86_64-pc-windows-msvc/release/rew2dsp.exe` | `348dd68cf71df8b01dd0d7a4c8e83903631c3f291d489a7ec5f4b20b5f5f5349` |
 
 The NSIS installer installs to `%LOCALAPPDATA%\Rew2DSP` and does not require
 administrator rights for installation. The app still requests elevation at
@@ -26,9 +27,9 @@ startup for input into elevated DSP editors.
 - Config migration from the original Python folder to `~/.config/rew2dsp` (legacy folder untouched).
 - Python-vs-Rust visual comparison at 1180×860 and 150 % DPI.
 - New 2.0.0 logo (VectorCraft 0.25.3): DSP chip outline with a response curve inside; editable source in `docs/brand/`.
-- `cargo test --workspace`: 11 app + 48 core + 7 golden tests.
+- `cargo test --workspace`: 13 app + 48 core + 7 golden tests.
 - `npm run build` and `npm run check:i18n`: 172 EN/CS keys, 124 used.
-- `npm run test:ui`: 18 App + 2 Chart tests (Vitest + Testing Library).
+- `npm run test:ui`: 20 tests (Vitest + Testing Library).
 
 ## Config and DSP safety
 
@@ -41,6 +42,12 @@ startup for input into elevated DSP editors.
 
 - [Český manuál](../manual/cs.md)
 - [English manual](../manual/en.md)
+
+## License
+
+- Rew2DSP 2.0 (code, assets, docs): MIT, see `LICENSE` and `NOTICE`.
+- The original Python app, its history and `v1.0-legacy` remain
+  GPL-3.0-or-later; the MIT license is not retroactive.
 
 ## Known limitations
 

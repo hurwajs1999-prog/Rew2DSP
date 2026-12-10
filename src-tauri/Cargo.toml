@@ -4,7 +4,7 @@ version = "2.0.0"
 description = "Rew2DSP — REW parametric EQ exports to DSP settings automation"
 authors = ["Jakub Cwiertka"]
 edition = "2024"
-license = "GPL-3.0-or-later"
+license = "MIT"
 
 [lib]
 # The `_lib` suffix is necessary so the library name does not conflict with the
