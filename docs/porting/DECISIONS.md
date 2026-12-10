@@ -77,9 +77,9 @@ Každá odchylka musí být zapsaná v `PARITY.md`.
 ## ADR-006 — Repo a distribuce
 
 **Datum:** 2026-12-07
-**Stav:** přijato; licenční část nahrazena ADR-009
+**Stav:** přijato; licenční část nahrazena ADR-009, publikace upravena ADR-010
 
-**Rozhodnutí:** Samostatný lokální git repo. Původní projekt se needituje.
+**Rozhodnutí:** Samostatný git repo. Původní projekt se needituje.
 Licence GPL-3.0-or-later (změněno ADR-009). Build na Windows přes
 `npm run tauri build`; assety jsou součástí frontendu nebo Tauri resources.
 
@@ -125,3 +125,18 @@ v `NOTICE`.
 
 **Důsledky:** GitHub i installer nově zobrazují MIT. Staré GPL commity a
 releasy zůstávají dostupné a nemění se.
+
+
+## ADR-010 — Publikace na GitHubu
+
+**Datum:** 2026-12-10
+**Stav:** přijato; mění repo/remote část ADR-006
+
+**Kontext:** Rewrite 2.0 je hotový a uživatel ho chce mít jako výchozí verzi.
+
+**Rozhodnutí:** Rewrite je `main` v `hurwajs1999-prog/Rew2DSP`; původní Python
+verze zůstává v tagu `v1.0-legacy` a branchi `legacy-ui`. Force-push je
+zakázaný. Interní portovací dokumentace a evidence zůstávají součástí repa.
+
+**Důsledky:** GitHub je kanonický zdroj 2.0; staré GPL commity a releasy
+zůstávají dostupné. Binárky se publikují jako GitHub Release, ne v gitu.
